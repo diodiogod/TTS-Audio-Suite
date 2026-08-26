@@ -14,6 +14,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterator, Mapping, Optional, Sequence, Tuple
 
 
+# Catalog promotion is intentionally independent from runtime promotion. These
+# specs and the Suite allowlist were validated against 0.5.1 and remain frozen
+# while the newer runtime is exercised with that compatible subset.
 AUDIO_CPP_RELEASE_VERSION = "0.5.1"
 AUDIO_CPP_RELEASE_TAG = "release-0.5.1"
 AUDIO_CPP_RELEASE_COMMIT = "238ab6a9e321c17de8e120559f57efeedaeb1345"

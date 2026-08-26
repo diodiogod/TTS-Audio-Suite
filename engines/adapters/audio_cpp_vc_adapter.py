@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from typing import Any, Dict, Mapping
@@ -10,6 +11,11 @@ import torch
 
 from engines.adapters.audio_cpp_adapter import AudioCppEngineAdapter
 from utils.audio.processing import AudioProcessingUtils
+
+
+# Preserve intermediate refinement results so changing the requested pass count
+# can resume exactly like the Suite's Chatterbox, CosyVoice, and RVC backends.
+GLOBAL_AUDIO_CPP_VC_ITERATION_CACHE: Dict[str, Dict[int, Dict[str, Any]]] = {}
 
 
 def _advanced_options(config: Mapping[str, Any]) -> Dict[str, Any]:
@@ -51,6 +57,31 @@ class AudioCppVoiceConversionAdapter:
             config["task"] = "vc"
         return config
 
+    @staticmethod
+    def _audio_hash(audio: Mapping[str, Any]) -> str:
+        waveform = audio.get("waveform")
+        if not torch.is_tensor(waveform):
+            raise TypeError("audio.cpp VC cache input must contain a waveform tensor")
+        waveform = waveform.detach().cpu()
+        if waveform.dtype == torch.bfloat16:
+            waveform = waveform.float()
+        digest = hashlib.md5(waveform.contiguous().numpy().tobytes()).hexdigest()
+        return f"{digest}:{int(audio.get('sample_rate', 0))}"
+
+    def _cache_key(
+        self,
+        source_audio: Mapping[str, Any],
+        target_audio: Mapping[str, Any],
+        config: Mapping[str, Any],
+    ) -> str:
+        cache_data = {
+            "source": self._audio_hash(source_audio),
+            "target": self._audio_hash(target_audio),
+            "config": config,
+        }
+        encoded = json.dumps(cache_data, sort_keys=True, default=str).encode("utf-8")
+        return hashlib.md5(encoded).hexdigest()
+
     def convert_voice(
         self,
         source_audio: Dict[str, Any],
@@ -72,15 +103,41 @@ class AudioCppVoiceConversionAdapter:
                 f"'{session.task}', not voice conversion"
             )
 
-        for pass_index in range(passes):
+        cache_key = self._cache_key(source_audio, target_audio, config)
+        cached_iterations = GLOBAL_AUDIO_CPP_VC_ITERATION_CACHE.get(cache_key, {})
+        if passes in cached_iterations:
+            print(f"💾 CACHE HIT: Using cached audio.cpp VC result for {passes} passes")
+            current = cached_iterations[passes]
+            output_rate = int(current["sample_rate"])
+            info = (
+                f"Model family: {family or getattr(session, 'family', 'external')}\n"
+                f"Model ID: {session.model_id}\n"
+                "Task: voice conversion\n"
+                f"Refinement passes: {passes} (cache hit)\n"
+                f"Output sample rate: {output_rate} Hz\n"
+                "Conversion completed successfully"
+            )
+            return current, info
+
+        start_pass = 0
+        for cached_pass in range(passes - 1, 0, -1):
+            if cached_pass in cached_iterations:
+                start_pass = cached_pass
+                current = cached_iterations[cached_pass]
+                output_rate = int(current["sample_rate"])
+                print(
+                    f"💾 CACHE: Resuming audio.cpp VC from cached iteration "
+                    f"{cached_pass}/{passes}"
+                )
+                break
+
+        for pass_index in range(start_pass, passes):
             source_path = _materialize(current, "source audio")
             target_path = _materialize(target_audio, "target reference audio")
             try:
                 request = {
                     "audio": source_path,
                     "voice_ref": target_path,
-                    "source_audio": source_path,
-                    "target_voice": target_path,
                     "options": _advanced_options(config),
                 }
                 print(
@@ -90,6 +147,9 @@ class AudioCppVoiceConversionAdapter:
                 result = session.run(request)
                 waveform, output_rate = AudioCppEngineAdapter._normalize_result(result)
                 current = {"waveform": waveform.unsqueeze(0), "sample_rate": output_rate}
+                iteration = pass_index + 1
+                if iteration <= 5:
+                    GLOBAL_AUDIO_CPP_VC_ITERATION_CACHE.setdefault(cache_key, {})[iteration] = current
             finally:
                 for path in (source_path, target_path):
                     try:
@@ -97,11 +157,12 @@ class AudioCppVoiceConversionAdapter:
                     except FileNotFoundError:
                         pass
 
+        cache_info = f" (resumed from cached pass {start_pass})" if start_pass else ""
         info = (
             f"Model family: {family or getattr(session, 'family', 'external')}\n"
             f"Model ID: {session.model_id}\n"
             f"Task: voice conversion\n"
-            f"Refinement passes: {passes}\n"
+            f"Refinement passes: {passes}{cache_info}\n"
             f"Output sample rate: {output_rate} Hz\n"
             "Conversion completed successfully"
         )

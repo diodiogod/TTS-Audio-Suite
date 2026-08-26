@@ -348,6 +348,8 @@ class AudioCppEngineAdapter:
                 with _CACHE_SAMPLE_RATES_LOCK:
                     cached_rate = _CACHE_SAMPLE_RATES.get(cache_key)
                 if cached is not None and cached_rate is not None:
+                    label = character_name or "narrator"
+                    print(f"💾 CACHE HIT for {label}: '{stripped[:30]}...'")
                     self._last_sample_rate = cached_rate
                     return cached[0].clone(), cached_rate
 

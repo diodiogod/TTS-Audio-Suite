@@ -287,7 +287,7 @@ def _installed_runtime_binary(runtime_root: Any, backend: str, runtime_api) -> O
         return direct.resolve()
     if backend not in {"cpu", "cuda"}:
         return None
-    candidate = runtime_api.runtime_install_path(root, backend) / "audiocpp_server.exe"
+    candidate = runtime_api.active_runtime_path(root, backend) / "audiocpp_server.exe"
     if candidate.is_file() and candidate.stat().st_size > 0:
         return candidate.resolve()
     return None

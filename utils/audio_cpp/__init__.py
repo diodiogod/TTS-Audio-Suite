@@ -1,9 +1,11 @@
 """Pinned audio.cpp integration data, discovery, and installation helpers."""
 
-from .catalog import (
+from .releases import (
     AUDIO_CPP_RELEASE_COMMIT,
     AUDIO_CPP_RELEASE_TAG,
     AUDIO_CPP_RELEASE_VERSION,
+)
+from .catalog import (
     AudioCppCatalog,
     FamilyRecord,
     PackageRecord,

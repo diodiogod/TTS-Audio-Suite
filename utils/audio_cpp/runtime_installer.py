@@ -1,8 +1,9 @@
-"""Verified Windows audio.cpp release-0.5.1 runtime installer."""
+"""Verified, side-by-side Windows audio.cpp runtime installer."""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import stat
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Mapping, Optional, Sequence, Union
 
-from .catalog import AUDIO_CPP_RELEASE_COMMIT, AUDIO_CPP_RELEASE_TAG, AUDIO_CPP_RELEASE_VERSION
+from .releases import STABLE_RELEASE_VERSION, get_release
 from .downloader import AudioCppDownloadError, ProgressCallback, download_url_to_path
 
 
@@ -35,42 +36,45 @@ class RuntimeManifest:
     backend: str
     assets: tuple[RuntimeAsset, ...]
     required_files: tuple[str, ...]
-    release_version: str = AUDIO_CPP_RELEASE_VERSION
-    release_tag: str = AUDIO_CPP_RELEASE_TAG
-    release_commit: str = AUDIO_CPP_RELEASE_COMMIT
+    release_version: str = STABLE_RELEASE_VERSION
+    release_tag: str = ""
+    release_commit: str = ""
     profile: str = "balance"
     platform: str = "windows"
 
 
-_RELEASE_URL = "https://github.com/0xShug0/audio.cpp/releases/download/release-0.5.1"
+_RELEASE_061 = get_release("0.6.1")
+_RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_RELEASE_061.tag}"
 
 WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
     "cpu": RuntimeManifest(
         backend="cpu",
         assets=(
             RuntimeAsset(
-                filename="audiocpp-windows-cpu-balance-238ab6a9.zip",
-                url=f"{_RELEASE_URL}/audiocpp-windows-cpu-balance-238ab6a9.zip",
-                size=11_435_334,
-                sha256="c9db54d75becfc9dfa6930d469b6f201f0f3919e36dfa7f488d0ee754ab5fe23",
+                filename="audiocpp-windows-cpu-balance-26dcb5c4.zip",
+                url=f"{_RELEASE_URL}/audiocpp-windows-cpu-balance-26dcb5c4.zip",
+                size=20_266_110,
+                sha256="bc2945bb107d95f1ffc5be8c24376a6a1711e92af90cf0ab7e19fa655c7ef1c7",
             ),
         ),
         required_files=("audiocpp_server.exe", "audiocpp_cli.exe"),
+        release_tag=_RELEASE_061.tag,
+        release_commit=_RELEASE_061.commit,
     ),
     "cuda": RuntimeManifest(
         backend="cuda",
         assets=(
             RuntimeAsset(
-                filename="audiocpp-windows-cuda-balance-238ab6a9.zip",
-                url=f"{_RELEASE_URL}/audiocpp-windows-cuda-balance-238ab6a9.zip",
-                size=248_519_503,
-                sha256="7e20f1fa984960b327700365a9a8434dc8effa0fcaa8d871c6cf5a35bf77b2a7",
+                filename="audiocpp-windows-cuda-balance-26dcb5c4.zip",
+                url=f"{_RELEASE_URL}/audiocpp-windows-cuda-balance-26dcb5c4.zip",
+                size=257_604_825,
+                sha256="5e6b6389a05be228f89ba15c5f5f037351a8e2d2be82d1bec363d26dfa55b373",
             ),
             RuntimeAsset(
                 filename="audiocpp-windows-cuda-runtime.zip",
                 url=f"{_RELEASE_URL}/audiocpp-windows-cuda-runtime.zip",
                 size=575_505_446,
-                sha256="46016655aff8f050806d81efd0fe256c15b86527935bfb3896208d4cac6b5ff8",
+                sha256="4104167de457dd3d20bd6e2de172c41f84cd15d0b3e8835649849710a863d10d",
             ),
         ),
         required_files=(
@@ -80,6 +84,8 @@ WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
             "cublasLt64_13.dll",
             "cufft64_12.dll",
         ),
+        release_tag=_RELEASE_061.tag,
+        release_commit=_RELEASE_061.commit,
     ),
 }
 
@@ -100,8 +106,10 @@ def get_runtime_manifest(backend: str) -> RuntimeManifest:
         raise RuntimeInstallError("audio.cpp runtime backend must be 'cpu' or 'cuda'") from exc
 
 
-def runtime_install_path(runtime_root: Union[str, Path], backend: str) -> Path:
-    manifest = get_runtime_manifest(backend)
+def runtime_install_path(
+    runtime_root: Union[str, Path], backend: str, manifest: Optional[RuntimeManifest] = None
+) -> Path:
+    manifest = manifest or get_runtime_manifest(backend)
     return (
         Path(runtime_root).expanduser()
         / f"release-{manifest.release_version}"
@@ -115,6 +123,46 @@ def runtime_is_complete(path: Union[str, Path], manifest: RuntimeManifest) -> bo
         (root / relative).is_file() and (root / relative).stat().st_size > 0
         for relative in manifest.required_files
     )
+
+
+def active_runtime_path(runtime_root: Union[str, Path], backend: str) -> Path:
+    """Resolve a valid explicitly selected runtime, falling back to stable."""
+    root = Path(runtime_root).expanduser()
+    marker = root / "active.json"
+    if marker.is_file():
+        try:
+            value = json.loads(marker.read_text(encoding="utf-8"))
+            version = str(value.get("version", ""))
+            selected_backend = str(value.get("backend", ""))
+            profile = str(value.get("profile", "balance"))
+            if selected_backend == backend and version in {"0.5.1", "0.6.1"}:
+                candidate = root / f"release-{version}" / f"windows-{backend}-{profile}"
+                if candidate.is_dir():
+                    return candidate
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+    return runtime_install_path(root, backend)
+
+
+def select_installed_runtime(
+    runtime_root: Union[str, Path], version: str, backend: str, profile: str = "balance"
+) -> Path:
+    """Atomically select an already installed runtime, enabling rollback."""
+    get_release(version)
+    root = Path(runtime_root).expanduser()
+    candidate = root / f"release-{version}" / f"windows-{backend}-{profile}"
+    required = get_runtime_manifest(backend).required_files
+    if not candidate.is_dir() or any(not (candidate / item).is_file() for item in required):
+        raise RuntimeInstallError(f"Cannot select incomplete audio.cpp runtime: {candidate}")
+    root.mkdir(parents=True, exist_ok=True)
+    marker = root / "active.json"
+    temporary = root / ".active.json.tmp"
+    temporary.write_text(
+        json.dumps({"version": version, "backend": backend, "profile": profile}, indent=2),
+        encoding="utf-8",
+    )
+    os.replace(temporary, marker)
+    return candidate
 
 
 def _sha256(path: Path) -> str:
@@ -200,8 +248,9 @@ def install_windows_runtime(
     selected = manifest or get_runtime_manifest(backend)
     if selected.backend != str(backend).strip().lower():
         raise RuntimeInstallError("Runtime manifest backend does not match the requested backend")
-    target = runtime_install_path(runtime_root, selected.backend)
+    target = runtime_install_path(runtime_root, selected.backend, selected)
     if runtime_is_complete(target, selected) and not overwrite:
+        select_installed_runtime(runtime_root, selected.release_version, selected.backend, selected.profile)
         return RuntimeInstallResult(
             selected, target, target / "audiocpp_server.exe", already_present=True
         )
@@ -247,6 +296,17 @@ def install_windows_runtime(
             ]
             raise RuntimeInstallError(f"Runtime staging validation failed; missing: {missing}")
         _publish_directory(payload, target, overwrite=overwrite)
-        return RuntimeInstallResult(selected, target, target / "audiocpp_server.exe")
+        result = RuntimeInstallResult(selected, target, target / "audiocpp_server.exe")
+        marker = Path(runtime_root).expanduser() / "active.json"
+        marker_tmp = marker.with_suffix(".tmp")
+        marker_tmp.write_text(
+            json.dumps(
+                {"version": selected.release_version, "backend": selected.backend, "profile": selected.profile},
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        os.replace(marker_tmp, marker)
+        return result
     finally:
         _remove_path(work)
