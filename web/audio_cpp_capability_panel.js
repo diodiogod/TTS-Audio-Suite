@@ -8,6 +8,33 @@ const PANEL_HEIGHT = 210;
 const PANEL_MIN_WIDTH = 360;
 const PANEL_BOTTOM_PADDING = 14;
 const PANEL_LAYOUT_HEIGHT = PANEL_HEIGHT + PANEL_BOTTOM_PADDING;
+const FILTER_LAYOUT_HEIGHT = 34;
+const JOB_FILTERS = [
+    {
+        id: "all",
+        label: "All",
+        suiteTask: null,
+        title: "Show every audio.cpp family integrated with the Suite.",
+    },
+    {
+        id: "tts",
+        label: "TTS",
+        suiteTask: "tts",
+        title: "Show families wired to TTS Text and TTS SRT.",
+    },
+    {
+        id: "asr",
+        label: "ASR",
+        suiteTask: "asr",
+        title: "Show families wired to ASR Transcribe.",
+    },
+    {
+        id: "vc",
+        label: "VC",
+        suiteTask: "voice_conversion",
+        title: "Show families wired to the Voice Changer.",
+    },
+];
 const REQUEST_ADVANCED_WIDGETS = [
     "temperature", "top_p", "top_k", "repetition_penalty",
     "max_tokens", "max_steps", "num_inference_steps", "guidance_scale",
@@ -293,6 +320,108 @@ function setWidgetHeight(widget, height) {
     try { widget.computedHeight = height; } catch (_error) { /* getter-only on some builds */ }
 }
 
+function familyIdsForFilter(data, filterId) {
+    const definition = JOB_FILTERS.find((item) => item.id === filterId) || JOB_FILTERS[0];
+    return Object.values(data.families || {})
+        .filter((capability) => (
+            !definition.suiteTask
+            || (capability.suite_tasks || []).includes(definition.suiteTask)
+        ))
+        .map((capability) => capability.id)
+        .sort((left, right) => left.localeCompare(right));
+}
+
+function syncFamilyChoices(node, data, selectFallback = false) {
+    const familyWidget = widget(node, "family");
+    if (!familyWidget) return "";
+    const filterId = node.__ttsAudioCppJobFilter || "all";
+    const allowed = familyIdsForFilter(data, filterId);
+    familyWidget.options ??= {};
+    familyWidget.options.values = allowed;
+    const current = String(familyWidget.value || "");
+    if (!allowed.includes(current) && selectFallback) {
+        const remembered = String(node.__ttsAudioCppFamiliesByJob?.[filterId] || "");
+        familyWidget.value = allowed.includes(remembered) ? remembered : (allowed[0] || current);
+    }
+    return String(familyWidget.value || "");
+}
+
+function refreshJobFilterButtons(node, element) {
+    const active = node.__ttsAudioCppJobFilter || "all";
+    for (const button of element.querySelectorAll(".tts-acpp-job-button")) {
+        const selected = button.dataset.job === active;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+    }
+}
+
+function makeJobFilter(node, onChange) {
+    node.__ttsAudioCppJobFilter = "all";
+    node.__ttsAudioCppFamiliesByJob = {};
+    const element = document.createElement("div");
+    element.className = "tts-acpp-job-filter";
+    element.innerHTML = `<style>
+      .tts-acpp-job-filter{box-sizing:border-box;width:100%;height:30px;display:flex;align-items:center;gap:5px;padding:1px 4px;color:var(--descrip-text,#aaa);font:11px/1.2 sans-serif}
+      .tts-acpp-job-label{flex:0 0 auto;margin-right:2px}
+      .tts-acpp-job-button{flex:1 1 0;min-width:0;height:24px;padding:0 8px;border:1px solid var(--border-color,#555);border-radius:999px;background:color-mix(in srgb,var(--comfy-menu-bg,#202020) 82%,#50657a 18%);color:var(--descrip-text,#bbb);cursor:pointer;font:600 11px/1 sans-serif}
+      .tts-acpp-job-button:hover{border-color:#718ba4;color:var(--input-text,#eee)}
+      .tts-acpp-job-button.active{border-color:#4d9bea;background:color-mix(in srgb,#28638b 72%,var(--comfy-menu-bg,#202020));color:#e3f3ff;box-shadow:0 0 0 1px color-mix(in srgb,#4d9bea 25%,transparent) inset}
+    </style><span class="tts-acpp-job-label">Models</span>`;
+    for (const definition of JOB_FILTERS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tts-acpp-job-button";
+        button.dataset.job = definition.id;
+        button.textContent = definition.label;
+        button.title = definition.title;
+        button.addEventListener("click", () => {
+            const previousFilter = node.__ttsAudioCppJobFilter || "all";
+            const familyWidget = widget(node, "family");
+            node.__ttsAudioCppFamiliesByJob[previousFilter] = String(familyWidget?.value || "");
+            node.__ttsAudioCppJobFilter = definition.id;
+            manifest().then((data) => {
+                syncFamilyChoices(node, data, true);
+                node.__ttsAudioCppFamiliesByJob[definition.id] = String(familyWidget?.value || "");
+                refreshJobFilterButtons(node, element);
+                onChange();
+            });
+        });
+        element.append(button);
+    }
+    refreshJobFilterButtons(node, element);
+
+    const filterWidget = node.addDOMWidget("audio_cpp_job_filter", "div", element, {
+        serialize: false,
+        hideOnZoom: false,
+        getMinHeight: () => FILTER_LAYOUT_HEIGHT,
+        getHeight: () => FILTER_LAYOUT_HEIGHT,
+    });
+    filterWidget.serialize = false;
+    filterWidget.serializeValue = () => undefined;
+    filterWidget.computeSize = (inputWidth) => {
+        const width = Array.isArray(inputWidth) ? inputWidth[0] : inputWidth;
+        return [Math.max(PANEL_MIN_WIDTH, Number(width) || PANEL_MIN_WIDTH), FILTER_LAYOUT_HEIGHT];
+    };
+    filterWidget.getHeight = () => FILTER_LAYOUT_HEIGHT;
+    setWidgetHeight(filterWidget, FILTER_LAYOUT_HEIGHT);
+    if (filterWidget.element) {
+        filterWidget.element.style.boxSizing = "border-box";
+        filterWidget.element.style.width = "100%";
+        filterWidget.element.style.maxWidth = "100%";
+        filterWidget.element.style.height = "30px";
+        filterWidget.element.style.overflow = "hidden";
+    }
+
+    const widgets = node.widgets || [];
+    const filterIndex = widgets.indexOf(filterWidget);
+    const connectionIndex = widgets.indexOf(widget(node, "connection_mode"));
+    if (filterIndex >= 0 && connectionIndex >= 0) {
+        widgets.splice(filterIndex, 1);
+        widgets.splice(connectionIndex + 1, 0, filterWidget);
+    }
+    return element;
+}
+
 function makePanel(node) {
     const panel = document.createElement("div");
     panel.className = "tts-acpp-panel";
@@ -420,9 +549,14 @@ app.registerExtension({
             addAdvancedToggle(this);
             const panel = makePanel(this);
             const family = widget(this, "family");
-            const update = () => manifest().then((data) => render(this, panel, data, data.families?.[family?.value])).catch((error) => {
+            const update = () => manifest().then((data) => {
+                const familyId = syncFamilyChoices(this, data);
+                this.__ttsAudioCppFamiliesByJob[this.__ttsAudioCppJobFilter || "all"] = familyId;
+                render(this, panel, data, data.families?.[familyId]);
+            }).catch((error) => {
                 panel.querySelector(".tts-acpp-summary").textContent = error.message;
             });
+            makeJobFilter(this, update);
             hookWidgetCallback(this, "family", update);
             hookWidgetCallback(this, "package_id", update);
             hookWidgetCallback(this, "task", update);
