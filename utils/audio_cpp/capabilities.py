@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
+import re
 from typing import Any, Dict, Mapping
 
 import yaml
@@ -14,6 +15,19 @@ from .catalog import AUDIO_CPP_RELEASE_TAG, PackageRecord, load_catalog
 
 class CapabilityError(ValueError):
     pass
+
+
+_RELEASE_DATE_PATTERN = re.compile(r"^\d{4}(?:-\d{2})?(?:-\d{2})?$")
+_RELEASE_PRECISIONS = {"day", "month", "year"}
+_RELEASE_SOURCES = {
+    "official_changelog",
+    "official_model_card",
+    "official_paper",
+    "official_release",
+    "official_repository",
+    "hf_commit_proxy",
+}
+_RELEASE_CONFIDENCE = {"high", "medium", "low"}
 
 
 def get_capability_path() -> Path:
@@ -42,6 +56,28 @@ def _merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> Dict[str, An
     return value
 
 
+def _validate_original_release(family_id: str, value: Any) -> None:
+    if not isinstance(value, Mapping):
+        raise CapabilityError(f"audio.cpp {family_id} original_release must be an object")
+    date = str(value.get("date", "")).strip()
+    precision = str(value.get("precision", "")).strip().lower()
+    source_url = str(value.get("source_url", "")).strip()
+    source_type = str(value.get("source_type", "")).strip()
+    confidence = str(value.get("confidence", "")).strip().lower()
+    if not _RELEASE_DATE_PATTERN.fullmatch(date):
+        raise CapabilityError(
+            f"audio.cpp {family_id} original_release.date must use YYYY, YYYY-MM, or YYYY-MM-DD"
+        )
+    if precision not in _RELEASE_PRECISIONS:
+        raise CapabilityError(f"audio.cpp {family_id} has invalid original release precision: {precision}")
+    if not source_url.startswith(("https://", "http://")):
+        raise CapabilityError(f"audio.cpp {family_id} original_release.source_url must be an HTTP URL")
+    if source_type not in _RELEASE_SOURCES:
+        raise CapabilityError(f"audio.cpp {family_id} has invalid original release source type: {source_type}")
+    if confidence not in _RELEASE_CONFIDENCE:
+        raise CapabilityError(f"audio.cpp {family_id} has invalid original release confidence: {confidence}")
+
+
 @lru_cache(maxsize=1)
 def load_capabilities() -> Dict[str, Dict[str, Any]]:
     raw = _load_overlay()
@@ -66,6 +102,8 @@ def load_capabilities() -> Dict[str, Dict[str, Any]]:
             packages=[package.id for package in family.packages],
             recommended_package_id=family.recommended_package_id,
         )
+        if item.get("original_release") is not None:
+            _validate_original_release(family_id, item["original_release"])
         asr_features = item.get("asr_features") or {}
         if not isinstance(asr_features, Mapping):
             raise CapabilityError(

@@ -136,97 +136,324 @@ defaults:
 families:
   citrinet_asr:
     suite_tasks: [asr]
+    original_release:
+      date: "2022-07-15"
+      precision: day
+      source_url: "https://huggingface.co/nvidia/stt_en_citrinet_256_ls"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First official checkpoint commit proxy; the Citrinet architecture paper predates this checkpoint."
     summary: "Compact English transcription using a Citrinet CTC model."
   chatterbox:
     reference_audio: required
     suite_tasks: [tts, srt, character_switching, voice_conversion]
+    original_release:
+      date: "2025-04-24"
+      precision: day
+      source_url: "https://huggingface.co/ResembleAI/chatterbox/commits/main/README.md"
+      source_type: hf_commit_proxy
+      confidence: high
+      notes: "Initial official model-card commit; no separate release announcement was found."
     summary: "Voice cloning and reference-targeted voice conversion."
-  confucius4_tts: {reference_audio: required, summary: "Voice cloning from reference audio."}
-  dramabox: {reference_audio: optional, summary: "TTS and optional voice cloning."}
-  fish_audio: {reference_audio: optional, summary: "Reference-conditioned TTS."}
+  confucius4_tts:
+    reference_audio: required
+    original_release:
+      date: "2026-05"
+      precision: month
+      source_url: "https://github.com/netease-youdao/Confucius4-TTS"
+      source_type: official_repository
+      confidence: medium
+      notes: "Earliest official repository availability proxy; exact public release date is unclear."
+    summary: "Voice cloning from reference audio."
+  dramabox:
+    reference_audio: optional
+    original_release:
+      date: "2026-04-16"
+      precision: day
+      source_url: "https://github.com/resemble-ai/DramaBox"
+      source_type: official_repository
+      confidence: medium
+      notes: "Initial official repository commit proxy; the HF model repository followed on April 17."
+    summary: "TTS and optional voice cloning."
+  fish_audio:
+    reference_audio: optional
+    original_release:
+      date: "2026-03-09"
+      precision: day
+      source_url: "https://huggingface.co/fishaudio/s2-pro"
+      source_type: official_model_card
+      confidence: high
+    summary: "Reference-conditioned TTS."
   fun_asr_nano:
     suite_tasks: [asr]
+    original_release:
+      date: "2025-12"
+      precision: month
+      source_url: "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512"
+      source_type: official_model_card
+      confidence: high
+      notes: "The official README explicitly identifies the 2025/12 release."
     summary: "Multilingual speech recognition for Chinese, English, and Japanese."
   glm_tts:
     reference_audio: required
     reference_transcript: required
+    original_release:
+      date: "2025-12-11"
+      precision: day
+      source_url: "https://github.com/zai-org/GLM-TTS"
+      source_type: official_release
+      confidence: high
     summary: "Zero-shot cloning; reference audio and its transcript are required."
   higgs_audio_tts:
     reference_audio: optional
     reference_transcript: optional
     inline_controls: true
+    original_release:
+      date: "2026-06"
+      precision: month
+      source_url: "https://huggingface.co/bosonai/higgs-tts-3-4b"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "HF repository creation month proxy; the card cites 2026 but does not state a clean release date."
     summary: "Expressive multilingual TTS, cloning, and inline style/sound controls."
   higgs_audio_stt:
     suite_tasks: [asr]
+    original_release:
+      date: "2026-03-25"
+      precision: day
+      source_url: "https://huggingface.co/bosonai/higgs-audio-v3-stt"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "Initial official checkpoint commit; a later updated checkpoint is dated June 2026."
     summary: "English transcription using the Higgs Audio v3 speech model."
   hviske_asr:
     suite_tasks: [asr]
+    original_release:
+      date: "2026-04-28"
+      precision: day
+      source_url: "https://huggingface.co/syvai/hviske-v5.3"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First official checkpoint commit proxy; this is a v5.3 fine-tune of v5.1."
     summary: "Multilingual transcription across 16 languages."
-  index_tts2: {reference_audio: optional, summary: "TTS with optional voice cloning."}
-  inflect_v2: {summary: "Reference-free expressive TTS."}
+  index_tts2:
+    reference_audio: optional
+    original_release:
+      date: "2025-09-08"
+      precision: day
+      source_url: "https://github.com/index-tts/index-tts/blob/main/README.md"
+      source_type: official_release
+      confidence: high
+    summary: "TTS with optional voice cloning."
+  inflect_v2:
+    original_release:
+      date: "2026-07"
+      precision: month
+      source_url: "https://huggingface.co/owensong/Inflect-Micro-v2"
+      source_type: official_model_card
+      confidence: medium
+      notes: "Public release activity and final release documentation are from July 2026; no exact day was found."
+    summary: "Reference-free expressive TTS."
   irodori_tts:
     reference_audio: optional
     voice_design: true
+    original_release:
+      date: "2026-08-01"
+      precision: day
+      source_url: "https://github.com/Aratako/Irodori-TTS"
+      source_type: official_release
+      confidence: high
+      notes: "Date refers to the current default v4 Small checkpoint; v3 was released earlier."
     summary: "TTS, optional cloning, and voice design."
   kroko_asr:
     suite_tasks: [asr]
     asr_features: {timing: native_word}
+    original_release:
+      date: "2025-01-29"
+      precision: day
+      source_url: "https://huggingface.co/Banafo/Kroko-ASR"
+      source_type: hf_commit_proxy
+      confidence: low
+      notes: "First public community checkpoint proxy; it may not represent the commercial Kroko model."
     summary: "Small multilingual community ASR model."
-  miotts: {reference_audio: optional, summary: "Reference-conditioned TTS."}
-  moss_tts_local: {reference_audio: optional, summary: "TTS with optional voice cloning."}
-  moss_tts_nano: {reference_audio: optional, summary: "Compact TTS with optional cloning."}
+  miotts:
+    reference_audio: optional
+    original_release:
+      date: "2026-02"
+      precision: month
+      source_url: "https://huggingface.co/Aratako/MioTTS-1.7B"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "HF repository creation month proxy; the model card cites 2026 without an exact release date."
+    summary: "Reference-conditioned TTS."
+  moss_tts_local:
+    reference_audio: optional
+    original_release:
+      date: "2026-06-18"
+      precision: day
+      source_url: "https://github.com/OpenMOSS/MOSS-TTS"
+      source_type: official_release
+      confidence: high
+    summary: "TTS with optional voice cloning."
+  moss_tts_nano:
+    reference_audio: optional
+    original_release:
+      date: "2026-04-10"
+      precision: day
+      source_url: "https://github.com/OpenMOSS/MOSS-TTS-Nano"
+      source_type: official_release
+      confidence: high
+    summary: "Compact TTS with optional cloning."
   nemotron_asr:
     suite_tasks: [asr]
     asr_features: {timing: native_word}
+    original_release:
+      date: "2026-06-04"
+      precision: day
+      source_url: "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+      source_type: official_model_card
+      confidence: high
     summary: "Streaming-capable multilingual NVIDIA Nemotron transcription."
   omnivoice:
     reference_audio: optional
     reference_transcript: optional
     voice_design: true
+    original_release:
+      date: "2026-04"
+      precision: month
+      source_url: "https://github.com/k2-fsa/OmniVoice/releases"
+      source_type: official_release
+      confidence: medium
+      notes: "April 2026 is the first formal public release month; HF repository creation was March 30."
     summary: "Reference cloning or instruction-based voice design."
   outetts:
     reference_audio: optional
     reference_transcript: optional
+    original_release:
+      date: "2025-04-07"
+      precision: day
+      source_url: "https://github.com/edwko/OuteTTS/releases/tag/0.4.0"
+      source_type: official_release
+      confidence: high
     summary: "Multilingual TTS; a transcript improves reference cloning."
   parakeet_tdt:
     suite_tasks: [asr]
     asr_features: {timing: native_word}
+    original_release:
+      date: "2025-08-14"
+      precision: day
+      source_url: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+      source_type: official_model_card
+      confidence: high
     summary: "Fast multilingual Parakeet-TDT transcription."
-  pocket_tts: {reference_audio: optional, summary: "Small CPU-friendly TTS and cloning."}
+  pocket_tts:
+    reference_audio: optional
+    original_release:
+      date: "2026-01-13"
+      precision: day
+      source_url: "https://kyutai.org/blog/2026-01-13-pocket-tts/"
+      source_type: official_release
+      confidence: high
+      notes: "Date refers to the English/base release; catalog language variants were published later."
+    summary: "Small CPU-friendly TTS and cloning."
   qwen3_tts:
     reference_audio: optional
     voice_design: true
+    original_release:
+      date: "2026-01-22"
+      precision: day
+      source_url: "https://github.com/QwenLM/Qwen3-TTS"
+      source_type: official_release
+      confidence: high
     summary: "TTS with package-dependent cloning or voice design."
   qwen3_asr:
     suite_tasks: [asr]
     asr_features: {timing: optional_forced_aligner}
+    original_release:
+      date: "2026-01-29"
+      precision: day
+      source_url: "https://github.com/QwenLM/Qwen3-ASR"
+      source_type: official_release
+      confidence: high
     summary: "Broad multilingual Qwen3 transcription; word timestamps require an optional forced aligner."
   seed_vc:
     suite_tasks: [voice_conversion]
     reference_audio: required
+    original_release:
+      date: "2024-04-16"
+      precision: day
+      source_url: "https://github.com/Plachtaa/seed-vc#changelogs"
+      source_type: official_release
+      confidence: high
+      notes: "Date refers to Seed-VC v2; the family also contains v1 and SVC routes."
     summary: "Reference-targeted voice conversion through Seed-VC."
   supertonic:
     built_in_voices: true
+    original_release:
+      date: "2026-04-29"
+      precision: day
+      source_url: "https://github.com/supertone-inc/supertonic"
+      source_type: official_release
+      confidence: high
     summary: "Fast multilingual TTS using built-in voices."
   vevo2:
     reference_audio: optional
     suite_tasks: [tts, srt, character_switching, voice_conversion]
+    original_release:
+      date: "2025-08-22"
+      precision: day
+      source_url: "https://arxiv.org/abs/2508.16332"
+      source_type: official_paper
+      confidence: high
+      notes: "Model announcement/paper date; official weights became available in September 2025."
     summary: "TTS and reference-targeted voice conversion; S2S/SVC remain advanced upstream routes."
   vibevoice:
     reference_audio: required_per_speaker
     native_multi_speaker: {supported: true, max_speakers: 4, suite_status: partial}
+    original_release:
+      date: "2025-08-25"
+      precision: day
+      source_url: "https://github.com/microsoft/VibeVoice"
+      source_type: official_release
+      confidence: high
     summary: "Long-form dialogue for up to four speakers. Native single-request mode is not wired yet."
   vibevoice_asr:
     suite_tasks: [asr, diarization]
     asr_features: {diarization: native, timing: native_segment}
+    original_release:
+      date: "2026-01-21"
+      precision: day
+      source_url: "https://huggingface.co/microsoft/VibeVoice-ASR"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First official checkpoint commit proxy; the technical report followed on January 26."
     summary: "Multilingual transcription with native timestamped speaker turns."
   vietneu_tts:
     voice_design: true
+    original_release:
+      date: "2026-06"
+      precision: month
+      source_url: "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "Official HF repository creation month proxy; no exact public release day was found."
     summary: "Vietnamese TTS and voice design."
   voxcpm2:
     reference_audio: optional
     voice_design: true
+    original_release:
+      date: "2026-04-06"
+      precision: day
+      source_url: "https://github.com/OpenBMB/VoxCPM/releases/tag/2.0.0"
+      source_type: official_release
+      confidence: high
     summary: "TTS with reference conditioning and voice design."
   voxtral_realtime:
     suite_tasks: [asr]
+    original_release:
+      date: "2026-02-04"
+      precision: day
+      source_url: "https://docs.mistral.ai/resources/changelogs"
+      source_type: official_changelog
+      confidence: high
     summary: "Multilingual realtime-oriented Voxtral transcription."

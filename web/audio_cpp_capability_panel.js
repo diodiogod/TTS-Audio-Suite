@@ -4,7 +4,7 @@ import { api } from "../../scripts/api.js";
 const TARGET = "AudioCppEngineNode";
 const ENDPOINT = "/api/tts-audio-suite/audio-cpp-capabilities";
 const STATUS_ENDPOINT = "/api/tts-audio-suite/audio-cpp-status";
-const PANEL_HEIGHT = 210;
+const PANEL_HEIGHT = 230;
 const PANEL_MIN_WIDTH = 360;
 const PANEL_BOTTOM_PADDING = 14;
 const PANEL_LAYOUT_HEIGHT = PANEL_HEIGHT + PANEL_BOTTOM_PADDING;
@@ -150,6 +150,51 @@ function formatBytes(bytes) {
     if (!Number.isFinite(value) || value <= 0) return "unavailable";
     if (value >= 1073741824) return `${(value / 1073741824).toFixed(2)} GB`;
     return `${(value / 1048576).toFixed(1)} MB`;
+}
+
+function formatOriginalRelease(release) {
+    const raw = String(release?.date || "").trim();
+    if (!raw) return "";
+    const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(raw);
+    if (!match) return raw;
+    const [, year, month] = match;
+    if (!month || release?.precision === "year") return year;
+    const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+    });
+}
+
+function originalReleaseIsApproximate(release) {
+    return release?.confidence !== "high" || release?.source_type === "hf_commit_proxy";
+}
+
+function originalReleaseTooltip(release) {
+    if (!release) return "";
+    const precision = String(release.precision || "unknown");
+    const confidence = String(release.confidence || "unknown");
+    const source = String(release.source_url || "");
+    const notes = String(release.notes || "").trim();
+    return [
+        "Original model release date (not the Audio.cpp GGUF package date).",
+        `Date precision: ${precision}. Confidence: ${confidence}.`,
+        source ? `Source: ${source}` : "",
+        notes,
+    ].filter(Boolean).join(" ");
+}
+
+function makeOriginalReleaseDetail(release) {
+    const formatted = formatOriginalRelease(release);
+    if (!formatted) return null;
+    const detail = document.createElement("div");
+    detail.className = "tts-acpp-detail tts-acpp-release";
+    const approximate = originalReleaseIsApproximate(release);
+    detail.textContent = `Original release: ${formatted}${approximate ? " (approx.)" : ""}`;
+    detail.title = originalReleaseTooltip(release);
+    detail.setAttribute("aria-label", detail.title);
+    return detail;
 }
 
 function syncPackageChoices(node, data, capability) {
@@ -432,7 +477,7 @@ function makePanel(node) {
       .tts-acpp-runtime{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin:-1px 0 6px;color:var(--descrip-text,#aaa);font-size:11px}.tts-acpp-stop{border:1px solid #6d4b4b;border-radius:5px;background:#3d2929;color:#efc5c5;padding:2px 6px;cursor:pointer}.tts-acpp-stop:hover{background:#543232}
       .tts-acpp-pills{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
       .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:999px;background:#3a4652;color:#dcecff;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.special{border-color:#685485;background:#46385d;color:#e8d9ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
-      .tts-acpp-detail{color:var(--descrip-text,#b8b8b8);margin-top:2px}.tts-acpp-summary{margin-top:6px;color:var(--input-text,#ddd)}
+      .tts-acpp-detail{color:var(--descrip-text,#b8b8b8);margin-top:2px}.tts-acpp-release{color:var(--input-text,#c5c5c5)}.tts-acpp-summary{margin-top:6px;color:var(--input-text,#ddd)}
     </style><div class="tts-acpp-head"><div class="tts-acpp-title">audio.cpp capabilities</div><div class="tts-acpp-status"><span class="tts-acpp-light" data-state="unchecked"></span><span class="tts-acpp-status-text">Not checked</span></div></div><div class="tts-acpp-runtime"><span class="tts-acpp-memory" hidden></span><button class="tts-acpp-stop" type="button" hidden>Stop owned server</button></div><div class="tts-acpp-pills"></div><div class="tts-acpp-details"></div><div class="tts-acpp-summary"></div>`;
     panel.querySelector(".tts-acpp-stop").addEventListener("click", async () => {
         const sessionId = node.__ttsAudioCppSessionId;
@@ -517,11 +562,14 @@ function render(node, panel, data, capability) {
     } else if (suiteTasks.has("voice_conversion")) {
         taskDetails = `<div class="tts-acpp-detail">Inputs: source audio + target reference audio</div>`;
     }
-    panel.querySelector(".tts-acpp-details").innerHTML =
+    const details = panel.querySelector(".tts-acpp-details");
+    details.innerHTML =
         `<div class="tts-acpp-detail">Package: ${selectedPackage?.display_name || "external server / unresolved"}</div>` +
         `<div class="tts-acpp-detail">Estimated download: ${formatBytes(selectedPackage?.estimated_download_bytes)}</div>` +
         taskDetails +
         `<div class="tts-acpp-detail">Suite: ${(capability.suite_tasks || []).join(" · ")}</div>`;
+    const releaseDetail = makeOriginalReleaseDetail(capability.original_release);
+    if (releaseDetail) details.insertBefore(releaseDetail, details.children[1] || null);
     panel.querySelector(".tts-acpp-summary").textContent = capability.summary || capability.description;
     syncSpeakers(node, capability);
     applyWidgetVisibility(node, capability);

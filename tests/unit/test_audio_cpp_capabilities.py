@@ -21,6 +21,11 @@ from utils.audio_cpp.catalog import load_catalog
 def test_capability_overlay_covers_the_pinned_catalog():
     capabilities = load_capabilities()
     assert set(capabilities) == set(load_catalog().families)
+    assert all(
+        set((family.get("original_release") or {}))
+        >= {"date", "precision", "source_url", "source_type", "confidence"}
+        for family in capabilities.values()
+    )
     assert capabilities["vibevoice"]["native_multi_speaker"] == {
         "supported": True,
         "max_speakers": 4,
@@ -38,6 +43,14 @@ def test_capability_overlay_covers_the_pinned_catalog():
     assert capabilities["voxtral_realtime"]["asr_features"] == {
         "diarization": "none",
         "timing": "none",
+    }
+    assert capabilities["seed_vc"]["original_release"] == {
+        "date": "2024-04-16",
+        "precision": "day",
+        "source_url": "https://github.com/Plachtaa/seed-vc#changelogs",
+        "source_type": "official_release",
+        "confidence": "high",
+        "notes": "Date refers to Seed-VC v2; the family also contains v1 and SVC routes.",
     }
     public = public_capabilities()
     assert set(public["packages"]) == set(load_catalog().packages)
