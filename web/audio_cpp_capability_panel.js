@@ -167,10 +167,6 @@ function formatOriginalRelease(release) {
     });
 }
 
-function originalReleaseIsApproximate(release) {
-    return release?.confidence !== "high" || release?.source_type === "hf_commit_proxy";
-}
-
 function originalReleaseTooltip(release) {
     if (!release) return "";
     const precision = String(release.precision || "unknown");
@@ -190,8 +186,7 @@ function makeOriginalReleaseDetail(release) {
     if (!formatted) return null;
     const detail = document.createElement("div");
     detail.className = "tts-acpp-detail tts-acpp-release";
-    const approximate = originalReleaseIsApproximate(release);
-    detail.textContent = `Original release: ${formatted}${approximate ? " (approx.)" : ""}`;
+    detail.textContent = `Original release: ${formatted}`;
     detail.title = originalReleaseTooltip(release);
     detail.setAttribute("aria-label", detail.title);
     return detail;
