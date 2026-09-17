@@ -5,6 +5,97 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.8.10] - 2026-09-04
+
+### Fixed
+
+- Fix Step Audio EditX failing when its speech recognition model is missing
+- Remove unused dependency constraints that could break installation on newer Python versions
+- Improve Echo-TTS and FAISS dependency handling through the extension installer
+## [5.8.9] - 2026-09-03
+
+### Fixed
+
+- Fix TTS model discovery when extra_model_paths.yaml defines a shared TTS directory
+- Fix local ComfyUI models/TTS installations being hidden by shared storage configuration.
+- Fix download path ordering so the configured default directory remains preferred.
+## [5.8.8] - 2026-08-31
+
+### Added
+
+- Clarify that parallel workers are available only for ChatterBox Classic
+- Prevent unsupported TTS engines from entering experimental parallel processing
+
+### Changed
+
+- Improve legacy ChatterBox parallel-worker guidance
+- Explain that the option is not true model batching and may not improve speed
+## [5.8.7] - 2026-08-28
+
+### Added
+
+- Add native Transformers 5 support for VibeVoice and KugelAudio
+- Run VibeVoice and KugelAudio directly in the main ComfyUI environment
+
+### Fixed
+
+- Fix VibeVoice 1.5B and KugelAudio model loading and generation on current ComfyUI installations
+- Remove misleading compatibility warnings during VibeVoice loading and generation
+
+### Removed
+
+- Remove the VibeVoice runtime isolation setting
+## [5.8.6] - 2026-08-28
+
+### Changed
+
+- Improve Vocal Removal cache hashing without temporary WAV encoding
+
+### Fixed
+
+- Fix Vocal Removal crashing before audio separation on systems with incompatible SoundFile virtual I/O
+## [5.8.5] - 2026-08-26
+
+### Added
+
+- Add support for loading RVC models from nested folders
+- Add automatic matching for index files stored beside nested RVC models
+- Preserve support for the existing shared RVC index folder
+
+### Changed
+
+- Improve RVC character model organization
+## [5.8.4] - 2026-08-21
+
+### Added
+
+- Keep the example workflow reliable by disabling DeepSpeed by default
+- Automatically use standard inference when the optional DeepSpeed path is unsupported
+
+### Fixed
+
+- Fix IndexTTS DeepSpeed failures
+## [5.8.3] - 2026-08-18
+
+### Changed
+
+- Improve long-running ChatterBox session stability
+
+### Fixed
+
+- Fix ChatterBox generations degrading after extended use
+- Fix English ChatterBox returning very short audio after many generations
+- Fix Official 23-Lang v1/v2 accumulating background processing hooks
+## [5.8.2] - 2026-08-18
+
+### Added
+
+- Keep trained adapters visible and selectable with the matching community model
+
+### Fixed
+
+- Fix MOSS Voice Acting LoRA selection
+- Fix LoRA controls appearing unavailable when the LAION Voice Acting 8B model is selected
 ## [5.8.1] - 2026-08-11
 
 ### Added
