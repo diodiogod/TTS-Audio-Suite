@@ -27,14 +27,21 @@ SUPPORTED_RELEASES: Mapping[str, AudioCppRelease] = {
         version="0.6.1",
         tag="release-0.6.1",
         commit="26dcb5c4cf5aa016ae6285096a7b45f2671e5d17",
-        channel="stable",
-        # The Suite keeps its validated family allowlist until the 0.6.1 spec
+        channel="previous",
+        # The Suite keeps its validated family allowlist until the runtime spec
         # delta is audited. Runtime promotion must not silently expose models.
+        catalog_version="0.5.1",
+    ),
+    "0.8.0": AudioCppRelease(
+        version="0.8.0",
+        tag="v0.8.0",
+        commit="4af143229384fb6da3f373dc87de145ae954609b",
+        channel="stable",
         catalog_version="0.5.1",
     ),
 }
 
-STABLE_RELEASE_VERSION = "0.6.1"
+STABLE_RELEASE_VERSION = "0.8.0"
 
 
 def get_release(version: str = STABLE_RELEASE_VERSION) -> AudioCppRelease:

@@ -1,5 +1,6 @@
 import hashlib
 import io
+import json
 from pathlib import Path
 import sys
 import zipfile
@@ -14,6 +15,7 @@ from utils.audio_cpp.runtime_installer import (
     RuntimeAsset,
     RuntimeInstallError,
     RuntimeManifest,
+    active_runtime_path,
     get_runtime_manifest,
     install_windows_runtime,
     runtime_install_path,
@@ -55,9 +57,9 @@ def test_pinned_windows_manifests_include_verified_cuda_runtime_asset():
 
     assert len(cpu.assets) == 1
     assert len(cuda.assets) == 2
-    assert cuda.assets[1].filename == "audiocpp-windows-cuda-runtime.zip"
+    assert cuda.assets[1].filename == "audio-v0.8.0-cudart-windows-x64-cuda13.3.zip"
     assert cuda.assets[1].sha256 == (
-        "46016655aff8f050806d81efd0fe256c15b86527935bfb3896208d4cac6b5ff8"
+        "17fc9b2098d8167b6207be838e15187412f070429b6174b7353404e7131897fc"
     )
     assert "cublas64_13.dll" in cuda.required_files
 
@@ -86,7 +88,7 @@ def test_cuda_runtime_installs_two_verified_archives_atomically(tmp_path):
         opener=opener,
     )
 
-    assert result.path == runtime_install_path(tmp_path, "cuda")
+    assert result.path == runtime_install_path(tmp_path, "cuda", manifest)
     assert result.executable.read_bytes() == b"server"
     assert (result.path / "cublas64_13.dll").read_bytes() == b"cublas"
     assert not list(result.path.parent.glob("*.staging"))
@@ -143,3 +145,29 @@ def test_runtime_rejects_archive_path_traversal(tmp_path):
             opener=lambda request, timeout: FakeResponse(archive),
         )
     assert not (tmp_path / "escape.dll").exists()
+
+
+@pytest.mark.unit
+def test_automatic_old_active_marker_advances_to_current_stable(tmp_path):
+    old = tmp_path / "release-0.6.1" / "windows-cpu-balance"
+    old.mkdir(parents=True)
+    (tmp_path / "active.json").write_text(
+        json.dumps({"version": "0.6.1", "backend": "cpu", "profile": "balance"}),
+        encoding="utf-8",
+    )
+
+    assert active_runtime_path(tmp_path, "cpu") == runtime_install_path(tmp_path, "cpu")
+
+
+@pytest.mark.unit
+def test_explicit_old_runtime_pin_is_preserved(tmp_path):
+    old = tmp_path / "release-0.6.1" / "windows-cpu-balance"
+    old.mkdir(parents=True)
+    (tmp_path / "active.json").write_text(
+        json.dumps(
+            {"version": "0.6.1", "backend": "cpu", "profile": "balance", "pinned": True}
+        ),
+        encoding="utf-8",
+    )
+
+    assert active_runtime_path(tmp_path, "cpu") == old

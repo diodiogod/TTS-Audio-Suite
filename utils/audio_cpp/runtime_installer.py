@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Mapping, Optional, Sequence, Union
 
-from .releases import STABLE_RELEASE_VERSION, get_release
+from .releases import STABLE_RELEASE_VERSION, SUPPORTED_RELEASES, get_release
 from .downloader import AudioCppDownloadError, ProgressCallback, download_url_to_path
 
 
@@ -39,42 +39,42 @@ class RuntimeManifest:
     release_version: str = STABLE_RELEASE_VERSION
     release_tag: str = ""
     release_commit: str = ""
-    profile: str = "balance"
+    profile: str = "default"
     platform: str = "windows"
 
 
-_RELEASE_061 = get_release("0.6.1")
-_RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_RELEASE_061.tag}"
+_STABLE_RELEASE = get_release()
+_RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_STABLE_RELEASE.tag}"
 
 WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
     "cpu": RuntimeManifest(
         backend="cpu",
         assets=(
             RuntimeAsset(
-                filename="audiocpp-windows-cpu-balance-26dcb5c4.zip",
-                url=f"{_RELEASE_URL}/audiocpp-windows-cpu-balance-26dcb5c4.zip",
-                size=20_266_110,
-                sha256="bc2945bb107d95f1ffc5be8c24376a6a1711e92af90cf0ab7e19fa655c7ef1c7",
+                filename="audio-v0.8.0-bin-windows-x64-cpu.zip",
+                url=f"{_RELEASE_URL}/audio-v0.8.0-bin-windows-x64-cpu.zip",
+                size=23_241_685,
+                sha256="7a082ef179e9c05e7957c07fd01e4b3f86031e856e6722df79da85c08f378e80",
             ),
         ),
         required_files=("audiocpp_server.exe", "audiocpp_cli.exe"),
-        release_tag=_RELEASE_061.tag,
-        release_commit=_RELEASE_061.commit,
+        release_tag=_STABLE_RELEASE.tag,
+        release_commit=_STABLE_RELEASE.commit,
     ),
     "cuda": RuntimeManifest(
         backend="cuda",
         assets=(
             RuntimeAsset(
-                filename="audiocpp-windows-cuda-balance-26dcb5c4.zip",
-                url=f"{_RELEASE_URL}/audiocpp-windows-cuda-balance-26dcb5c4.zip",
-                size=257_604_825,
-                sha256="5e6b6389a05be228f89ba15c5f5f037351a8e2d2be82d1bec363d26dfa55b373",
+                filename="audio-v0.8.0-bin-windows-x64-cuda13.3.zip",
+                url=f"{_RELEASE_URL}/audio-v0.8.0-bin-windows-x64-cuda13.3.zip",
+                size=269_563_691,
+                sha256="98ccbc3f5e6c73a6ffffa7ae32e1e204f4d12b15cac8a7901fb6be24d943fde6",
             ),
             RuntimeAsset(
-                filename="audiocpp-windows-cuda-runtime.zip",
-                url=f"{_RELEASE_URL}/audiocpp-windows-cuda-runtime.zip",
-                size=575_505_446,
-                sha256="4104167de457dd3d20bd6e2de172c41f84cd15d0b3e8835649849710a863d10d",
+                filename="audio-v0.8.0-cudart-windows-x64-cuda13.3.zip",
+                url=f"{_RELEASE_URL}/audio-v0.8.0-cudart-windows-x64-cuda13.3.zip",
+                size=575_457_454,
+                sha256="17fc9b2098d8167b6207be838e15187412f070429b6174b7353404e7131897fc",
             ),
         ),
         required_files=(
@@ -84,8 +84,9 @@ WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
             "cublasLt64_13.dll",
             "cufft64_12.dll",
         ),
-        release_tag=_RELEASE_061.tag,
-        release_commit=_RELEASE_061.commit,
+        release_tag=_STABLE_RELEASE.tag,
+        release_commit=_STABLE_RELEASE.commit,
+        profile="cuda13.3",
     ),
 }
 
@@ -134,8 +135,13 @@ def active_runtime_path(runtime_root: Union[str, Path], backend: str) -> Path:
             value = json.loads(marker.read_text(encoding="utf-8"))
             version = str(value.get("version", ""))
             selected_backend = str(value.get("backend", ""))
-            profile = str(value.get("profile", "balance"))
-            if selected_backend == backend and version in {"0.5.1", "0.6.1"}:
+            profile = str(value.get("profile", "default"))
+            explicitly_pinned = value.get("pinned") is True
+            if (
+                selected_backend == backend
+                and version in set(SUPPORTED_RELEASES)
+                and (version == STABLE_RELEASE_VERSION or explicitly_pinned)
+            ):
                 candidate = root / f"release-{version}" / f"windows-{backend}-{profile}"
                 if candidate.is_dir():
                     return candidate
@@ -145,7 +151,12 @@ def active_runtime_path(runtime_root: Union[str, Path], backend: str) -> Path:
 
 
 def select_installed_runtime(
-    runtime_root: Union[str, Path], version: str, backend: str, profile: str = "balance"
+    runtime_root: Union[str, Path],
+    version: str,
+    backend: str,
+    profile: str = "default",
+    *,
+    pinned: bool = True,
 ) -> Path:
     """Atomically select an already installed runtime, enabling rollback."""
     get_release(version)
@@ -158,7 +169,10 @@ def select_installed_runtime(
     marker = root / "active.json"
     temporary = root / ".active.json.tmp"
     temporary.write_text(
-        json.dumps({"version": version, "backend": backend, "profile": profile}, indent=2),
+        json.dumps(
+            {"version": version, "backend": backend, "profile": profile, "pinned": pinned},
+            indent=2,
+        ),
         encoding="utf-8",
     )
     os.replace(temporary, marker)
@@ -250,7 +264,13 @@ def install_windows_runtime(
         raise RuntimeInstallError("Runtime manifest backend does not match the requested backend")
     target = runtime_install_path(runtime_root, selected.backend, selected)
     if runtime_is_complete(target, selected) and not overwrite:
-        select_installed_runtime(runtime_root, selected.release_version, selected.backend, selected.profile)
+        select_installed_runtime(
+            runtime_root,
+            selected.release_version,
+            selected.backend,
+            selected.profile,
+            pinned=False,
+        )
         return RuntimeInstallResult(
             selected, target, target / "audiocpp_server.exe", already_present=True
         )
@@ -301,7 +321,12 @@ def install_windows_runtime(
         marker_tmp = marker.with_suffix(".tmp")
         marker_tmp.write_text(
             json.dumps(
-                {"version": selected.release_version, "backend": selected.backend, "profile": selected.profile},
+                {
+                    "version": selected.release_version,
+                    "backend": selected.backend,
+                    "profile": selected.profile,
+                    "pinned": False,
+                },
                 indent=2,
             ),
             encoding="utf-8",

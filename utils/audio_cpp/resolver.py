@@ -287,7 +287,14 @@ def _installed_runtime_binary(runtime_root: Any, backend: str, runtime_api) -> O
         return direct.resolve()
     if backend not in {"cpu", "cuda"}:
         return None
-    candidate = runtime_api.active_runtime_path(root, backend) / "audiocpp_server.exe"
+    active_path = getattr(runtime_api, "active_runtime_path", None)
+    if callable(active_path):
+        runtime_path = active_path(root, backend)
+    else:
+        # Compatibility with injected/minimal installer APIs and older Suite
+        # builds that predate explicit active-version selection.
+        runtime_path = runtime_api.runtime_install_path(root, backend)
+    candidate = runtime_path / "audiocpp_server.exe"
     if candidate.is_file() and candidate.stat().st_size > 0:
         return candidate.resolve()
     return None
@@ -575,7 +582,7 @@ def resolve_audio_cpp_config(
                 )
             except Exception as exc:
                 raise AudioCppResolutionError(
-                    f"Failed to install the pinned audio.cpp {backend} balance runtime in "
+                    f"Failed to install the pinned audio.cpp {backend} runtime in "
                     f"{managed_runtime_root}: {exc}"
                 ) from exc
             binary_path = Path(runtime_result.executable).resolve()
