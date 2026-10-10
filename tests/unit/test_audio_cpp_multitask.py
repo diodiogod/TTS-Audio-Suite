@@ -254,7 +254,7 @@ def test_vc_adapter_forces_vc_task_and_uses_source_target_audio(monkeypatch, tmp
 
     assert converted["waveform"].shape == (1, 1, 2400)
     assert converted["sample_rate"] == 24000
-    assert captured["source_audio"] == captured["audio"]
-    assert captured["target_voice"] == captured["voice_ref"]
+    assert "source_audio" not in captured
+    assert "target_voice" not in captured
     assert "Seed-VC" not in info or "seed_vc" in info
     assert paths and all(not path.exists() for path in paths)

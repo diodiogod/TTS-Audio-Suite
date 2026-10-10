@@ -15,6 +15,9 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 
 from .client import AudioCppClient, AudioCppClientError
 from .windows_job import WindowsKillOnCloseJob
+from .settings import load_settings
+from .setup import prepared_binary
+from .configuration import permitted_model_path
 
 
 class AudioCppProcessError(RuntimeError):
@@ -120,6 +123,14 @@ class AudioCppServerProcess:
             self.backend = "cuda"
         if self.backend not in {"cuda", "hip", "cpu", "vulkan", "metal"}:
             raise AudioCppProcessStartupError(f"Unsupported audio.cpp backend: {self.backend}")
+        self._machine_settings = load_settings(strict=True)
+        try:
+            trusted_binary = prepared_binary(self._machine_settings, self.backend)
+            if self.binary_path != trusted_binary:
+                raise ValueError("Workflow executable does not match the configured audio.cpp runtime.")
+            permitted_model_path(self.model_path, self._machine_settings)
+        except ValueError as exc:
+            raise AudioCppProcessStartupError(str(exc)) from exc
         self.device = self._resolve_device_index(
             _first(self.config, "device_index", "device", default=0)
         )
@@ -192,8 +203,8 @@ class AudioCppServerProcess:
         return self._process is not None and self._process.poll() is None
 
     def _model_spec_override(self) -> Optional[Path]:
-        if "model_spec_override" in self.config:
-            explicit = self.config.get("model_spec_override")
+        if "model_spec_override" in self._machine_settings.extras:
+            explicit = self._machine_settings.extras.get("model_spec_override")
             if explicit in (None, "", False):
                 return None
             path = _resolve_existing_path(explicit, "model spec override")
@@ -248,7 +259,7 @@ class AudioCppServerProcess:
         return server
 
     def _prepare_files(self) -> None:
-        temp_root = _first(self.config, "temp_root", "runtime_temp_root")
+        temp_root = _first(self._machine_settings.extras, "temp_root", "runtime_temp_root")
         if temp_root:
             Path(str(temp_root)).expanduser().resolve().mkdir(parents=True, exist_ok=True)
         self._temp_dir = tempfile.TemporaryDirectory(
@@ -257,7 +268,7 @@ class AudioCppServerProcess:
         )
         temp_path = Path(self._temp_dir.name)
         self._config_path = temp_path / "server.json"
-        log_dir = _first(self.config, "log_dir")
+        log_dir = _first(self._machine_settings.extras, "log_dir")
         if log_dir:
             resolved_log_dir = Path(str(log_dir)).expanduser().resolve()
             resolved_log_dir.mkdir(parents=True, exist_ok=True)
@@ -270,7 +281,7 @@ class AudioCppServerProcess:
         self._log_handle = self._log_path.open("ab", buffering=0)
 
     def _command(self) -> list[str]:
-        binary_args = _first(self.config, "binary_args", "launcher_args", default=[])
+        binary_args = _first(self._machine_settings.extras, "binary_args", "launcher_args", default=[])
         if binary_args is None:
             binary_args = []
         if isinstance(binary_args, (str, bytes)) or not isinstance(binary_args, Sequence):
@@ -293,7 +304,7 @@ class AudioCppServerProcess:
             try:
                 self._prepare_files()
                 env = os.environ.copy()
-                extra_env = _first(self.config, "environment", "env", default={})
+                extra_env = _first(self._machine_settings.extras, "environment", "env", default={})
                 if extra_env:
                     if not isinstance(extra_env, Mapping):
                         raise AudioCppProcessStartupError(

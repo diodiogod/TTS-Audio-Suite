@@ -107,3 +107,60 @@ def test_discovery_prefers_existing_external_model_without_copying(tmp_path):
     assert resolved.root == external
     assert resolved.path == installed
     assert not managed.exists()
+
+
+@pytest.mark.unit
+def test_install_preference_defaults_off_and_requires_boolean(tmp_path):
+    from utils.audio_cpp.settings import SettingsError
+    assert AudioCppSettings().install_runtime is False
+    with pytest.raises(SettingsError, match="true or false"):
+        AudioCppSettings.from_mapping({"install_runtime": "false"})
+    path = tmp_path / "settings.json"
+    save_settings(AudioCppSettings(install_runtime=True, runtime_backend="cpu"), path)
+    assert load_settings(path, strict=True).install_runtime is True
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("backend", [[], {}, None, 1])
+def test_setup_rejects_non_string_backend_without_writing(monkeypatch, backend):
+    from utils.audio_cpp import setup
+    monkeypatch.setattr(setup, "save_settings", lambda *args: pytest.fail("Invalid request wrote settings"))
+    with pytest.raises(ValueError, match="Invalid"):
+        setup.save_install_preference({"install_runtime": True, "runtime_backend": backend})
+
+
+@pytest.mark.unit
+def test_installer_uses_remembered_comfyui_user_settings(monkeypatch, tmp_path):
+    from utils.audio_cpp import settings
+    from utils.runtimes import settings as shared_settings
+    monkeypatch.setattr(settings, "_import_folder_paths", lambda: None)
+    monkeypatch.setattr(shared_settings, "settings_path", lambda: tmp_path / "custom-user" / "__tts_audio_suite" / "runtime_settings.json")
+    assert settings.get_settings_path() == tmp_path / "custom-user" / "__tts_audio_suite" / "audio_cpp" / "settings.json"
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_setup_http_only_saves_preferences_and_rejects_foreign_origin(monkeypatch):
+    from types import SimpleNamespace
+    from utils.audio_cpp import setup, setup_api, runtime_installer
+    handlers = {}
+    class Routes:
+        def get(self, path):
+            return lambda function: handlers.setdefault(("GET", path), function)
+        def post(self, path):
+            return lambda function: handlers.setdefault(("POST", path), function)
+    web = SimpleNamespace(json_response=lambda value, status=200, **kwargs: SimpleNamespace(data=value, status=status))
+    monkeypatch.setattr(setup, "setup_status", lambda: {"runtime_ready": False})
+    saved = []
+    monkeypatch.setattr(setup, "save_install_preference", lambda value: saved.append(value))
+    monkeypatch.setattr(runtime_installer, "install_windows_runtime", lambda *args, **kwargs: pytest.fail("HTTP invoked installer"))
+    setup_api.register_audio_cpp_setup_routes(Routes(), web)
+    async def body():
+        return {"install_runtime": True, "runtime_backend": "cpu"}
+    request = SimpleNamespace(headers={"Origin": "http://foreign.example"}, scheme="http", host="127.0.0.1:8188", json=body)
+    handler = handlers[("POST", "/api/tts-audio-suite/audio-cpp-setup")]
+    assert (await handler(request)).status == 403
+    assert saved == []
+    request.headers["Origin"] = "http://127.0.0.1:8188"
+    assert (await handler(request)).status == 200
+    assert saved == [{"install_runtime": True, "runtime_backend": "cpu"}]

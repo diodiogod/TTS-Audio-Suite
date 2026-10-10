@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Sequence
 
 from .settings import AudioCppSettings, load_settings
+from .configuration import workflow_configuration, permitted_model_path
+from .setup import prepared_binary
 
 
 class AudioCppResolutionError(RuntimeError):
@@ -278,28 +280,6 @@ def _explicit_roots(config: Mapping[str, Any]) -> Optional[Sequence[Any]]:
     raise AudioCppResolutionError("audio.cpp model_roots must be a path or list of paths")
 
 
-def _installed_runtime_binary(runtime_root: Any, backend: str, runtime_api) -> Optional[Path]:
-    if not _has_value(runtime_root):
-        return None
-    root = Path(_path_text(runtime_root)).resolve()
-    direct = root / "audiocpp_server.exe"
-    if direct.is_file() and direct.stat().st_size > 0:
-        return direct.resolve()
-    if backend not in {"cpu", "cuda"}:
-        return None
-    active_path = getattr(runtime_api, "active_runtime_path", None)
-    if callable(active_path):
-        runtime_path = active_path(root, backend)
-    else:
-        # Compatibility with injected/minimal installer APIs and older Suite
-        # builds that predate explicit active-version selection.
-        runtime_path = runtime_api.runtime_install_path(root, backend)
-    candidate = runtime_path / "audiocpp_server.exe"
-    if candidate.is_file() and candidate.stat().st_size > 0:
-        return candidate.resolve()
-    return None
-
-
 def _external_task(config: Mapping[str, Any]) -> str:
     requested = str(
         _first_value(config, "requested_task", "task", default="auto") or "auto"
@@ -318,24 +298,19 @@ def resolve_audio_cpp_config(
 ) -> dict[str, Any]:
     """Return a complete canonical config without starting an audio.cpp session.
 
-    External mode intentionally returns before importing model discovery or either
-    installer.  Owned mode may install only when the corresponding workflow flag
-    explicitly permits it, and all installs target suite-managed storage.
+    External mode returns before model discovery or downloading weights.
+    Owned mode only resolves a server prepared through Manager.
+    Model weights may still download on demand.
     """
 
-    workflow = _flatten_config(config)
     settings = load_settings()
+    try:
+        workflow = workflow_configuration(_flatten_config(config), settings)
+    except ValueError as exc:
+        raise AudioCppResolutionError(str(exc)) from exc
     merged = _merge_settings(workflow, settings)
     workflow_mode = _normalize_mode(_first_value(workflow, "connection_mode", "source", default="auto"))
-    workflow_url = _first_value(
-        workflow, "server_url", "endpoint", "base_url", "external_server_url"
-    )
-    merged_url = _first_value(
-        merged, "server_url", "endpoint", "base_url", "external_server_url"
-    )
-    workflow_binary = _first_value(
-        workflow, "binary_path", "server_binary", "executable_path", "audio_cpp_binary"
-    )
+    merged_url = settings.external_server_url
 
     if external is True:
         mode = "external_server"
@@ -343,11 +318,6 @@ def resolve_audio_cpp_config(
         mode = "owned_process"
     elif workflow_mode != "auto":
         mode = workflow_mode
-    elif _has_value(workflow_url):
-        # A URL deliberately supplied by the workflow outranks machine defaults.
-        mode = "external_server"
-    elif _has_value(workflow_binary):
-        mode = "owned_process"
     elif settings.connection_mode == "external" and _has_value(merged_url):
         mode = "external_server"
     elif _has_value(settings.executable_path):
@@ -390,7 +360,7 @@ def resolve_audio_cpp_config(
 
     if not family or family.lower() == "auto":
         raise AudioCppResolutionError(
-            "Owned audio.cpp mode requires a model family from the pinned release-0.5.1 catalog"
+            "Owned audio.cpp mode requires a model family from the pinned catalog"
         )
 
     catalog_api = _catalog_module()
@@ -417,12 +387,16 @@ def resolve_audio_cpp_config(
         raise AudioCppResolutionError(f"Invalid audio.cpp model selection: {exc}") from exc
 
     backend = _resolve_backend(workflow, settings, owned=True)
+    try:
+        binary_path = prepared_binary(settings, backend, hashes=False)
+    except ValueError as exc:
+        raise AudioCppResolutionError(str(exc)) from exc
     discovery_api = _discovery_module()
     managed_model_root = discovery_api.default_managed_model_root(settings=settings)
 
     explicit_model = _first_value(workflow, "model_path", "package_path", "gguf_path")
     if _has_value(explicit_model):
-        model_path = _existing_path(explicit_model, "model path")
+        model_path = _existing_path(permitted_model_path(explicit_model, settings), "model path")
     else:
         resolved_model = discovery_api.resolve_model(
             package,
@@ -527,66 +501,6 @@ def resolve_audio_cpp_config(
         dependency_session_options[str(dependency["session_option"])] = str(
             Path(dependency_path).resolve()
         )
-
-    explicit_binary = _first_value(
-        workflow, "binary_path", "server_binary", "executable_path", "audio_cpp_binary"
-    )
-    managed_runtime_root = Path(managed_model_root).expanduser().resolve().parent / "runtime"
-    if _has_value(explicit_binary):
-        binary_path = _existing_path(explicit_binary, "server executable", file_only=True)
-    elif _has_value(settings.executable_path):
-        binary_path = _existing_path(
-            settings.executable_path, "configured server executable", file_only=True
-        )
-    else:
-        runtime_api = _runtime_installer_module()
-        binary_path = _installed_runtime_binary(settings.runtime_root, backend, runtime_api)
-        if binary_path is None:
-            binary_path = _installed_runtime_binary(managed_runtime_root, backend, runtime_api)
-        if binary_path is None and backend == "cpu":
-            # The official CUDA profile also contains the CPU backend. Reuse it
-            # before downloading a second executable profile solely for CPU mode.
-            binary_path = _installed_runtime_binary(settings.runtime_root, "cuda", runtime_api)
-        if binary_path is None and backend == "cpu":
-            binary_path = _installed_runtime_binary(managed_runtime_root, "cuda", runtime_api)
-        if binary_path is None:
-            if backend not in {"cpu", "cuda"}:
-                raise AudioCppResolutionError(
-                    f"The pinned managed audio.cpp runtime has no {backend!r} Windows artifact. "
-                    "Provide binary_path for this backend."
-                )
-            if not _as_bool(_first_value(workflow, "auto_download_runtime", default=False)):
-                expected = runtime_api.runtime_install_path(managed_runtime_root, backend)
-                raise AudioCppResolutionError(
-                    f"audio.cpp {backend} server runtime is not installed at {expected}. "
-                    "Provide binary_path or enable auto_download_runtime."
-                )
-            runtime_manifest = runtime_api.get_runtime_manifest(backend)
-            _print_download_block(
-                "audio.cpp Runtime Download",
-                model=f"audio.cpp {runtime_manifest.release_version} ({backend})",
-                description=(
-                    f"Official Windows {runtime_manifest.profile} runtime, "
-                    f"pinned to {runtime_manifest.release_tag}"
-                ),
-                repository="0xShug0/audio.cpp",
-                target=runtime_api.runtime_install_path(managed_runtime_root, backend),
-                size_bytes=sum(asset.size for asset in runtime_manifest.assets),
-            )
-            print(f"📥 Downloading audio.cpp {backend} runtime directly (no cache)")
-            try:
-                runtime_result = runtime_api.install_windows_runtime(
-                    managed_runtime_root,
-                    backend,
-                    progress=_SuiteDownloadProgress(),
-                )
-            except Exception as exc:
-                raise AudioCppResolutionError(
-                    f"Failed to install the pinned audio.cpp {backend} runtime in "
-                    f"{managed_runtime_root}: {exc}"
-                ) from exc
-            binary_path = Path(runtime_result.executable).resolve()
-            print(f"✅ Downloaded: {binary_path}")
 
     result = dict(merged)
     session_options = dict(result.get("session_options") or {})

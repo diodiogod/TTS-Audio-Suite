@@ -1,14 +1,14 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { openAudioCppSetup } from "./audio_cpp_setup.js";
 
 const TARGET = "AudioCppEngineNode";
 const ENDPOINT = "/api/tts-audio-suite/audio-cpp-capabilities";
 const STATUS_ENDPOINT = "/api/tts-audio-suite/audio-cpp-status";
-const PANEL_HEIGHT = 230;
+const PANEL_HEIGHT = 264;
 const PANEL_MIN_WIDTH = 360;
 const PANEL_BOTTOM_PADDING = 14;
 const PANEL_LAYOUT_HEIGHT = PANEL_HEIGHT + PANEL_BOTTOM_PADDING;
-const FILTER_LAYOUT_HEIGHT = 34;
 const JOB_FILTERS = [
     {
         id: "all",
@@ -41,9 +41,10 @@ const REQUEST_ADVANCED_WIDGETS = [
     "advanced_json",
 ];
 const OWNED_ADVANCED_WIDGETS = [
-    "auto_download_runtime", "auto_download_model", "show_server_console",
+    "auto_download_model", "show_server_console",
 ];
 let manifestPromise;
+let backendWidgetDefinitions = [];
 
 function manifest() {
     manifestPromise ??= api.fetchApi(ENDPOINT).then((response) => {
@@ -113,8 +114,9 @@ function applyWidgetVisibility(node, capability) {
     setWidgetVisible(node, "device", !external && backend !== "cpu" && advanced);
     setWidgetVisible(node, "threads", !external && (backend === "cpu" || advanced));
     setWidgetVisible(node, "language", suiteTasks.has("tts") || suiteTasks.has("asr"));
-    setWidgetVisible(node, "server_url", external);
-    setWidgetVisible(node, "binary_path", existingBinary || (!external && advanced));
+    setWidgetVisible(node, "server_url", false);
+    setWidgetVisible(node, "binary_path", false);
+    setWidgetVisible(node, "auto_download_runtime", false);
     setWidgetVisible(node, "model_path", existingBinary || (!external && advanced));
     setWidgetVisible(node, "model_id", external);
     setWidgetVisible(node, "voice_id", Boolean(capability.built_in_voices));
@@ -430,35 +432,6 @@ function makeJobFilter(node, onChange) {
     }
     refreshJobFilterButtons(node, element);
 
-    const filterWidget = node.addDOMWidget("audio_cpp_job_filter", "div", element, {
-        serialize: false,
-        hideOnZoom: false,
-        getMinHeight: () => FILTER_LAYOUT_HEIGHT,
-        getHeight: () => FILTER_LAYOUT_HEIGHT,
-    });
-    filterWidget.serialize = false;
-    filterWidget.serializeValue = () => undefined;
-    filterWidget.computeSize = (inputWidth) => {
-        const width = Array.isArray(inputWidth) ? inputWidth[0] : inputWidth;
-        return [Math.max(PANEL_MIN_WIDTH, Number(width) || PANEL_MIN_WIDTH), FILTER_LAYOUT_HEIGHT];
-    };
-    filterWidget.getHeight = () => FILTER_LAYOUT_HEIGHT;
-    setWidgetHeight(filterWidget, FILTER_LAYOUT_HEIGHT);
-    if (filterWidget.element) {
-        filterWidget.element.style.boxSizing = "border-box";
-        filterWidget.element.style.width = "100%";
-        filterWidget.element.style.maxWidth = "100%";
-        filterWidget.element.style.height = "30px";
-        filterWidget.element.style.overflow = "hidden";
-    }
-
-    const widgets = node.widgets || [];
-    const filterIndex = widgets.indexOf(filterWidget);
-    const connectionIndex = widgets.indexOf(widget(node, "connection_mode"));
-    if (filterIndex >= 0 && connectionIndex >= 0) {
-        widgets.splice(filterIndex, 1);
-        widgets.splice(connectionIndex + 1, 0, filterWidget);
-    }
     return element;
 }
 
@@ -474,6 +447,12 @@ function makePanel(node) {
       .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:999px;background:#3a4652;color:#dcecff;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.special{border-color:#685485;background:#46385d;color:#e8d9ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
       .tts-acpp-detail{color:var(--descrip-text,#b8b8b8);margin-top:2px}.tts-acpp-release{color:var(--input-text,#c5c5c5)}.tts-acpp-summary{margin-top:6px;color:var(--input-text,#ddd)}
     </style><div class="tts-acpp-head"><div class="tts-acpp-title">audio.cpp capabilities</div><div class="tts-acpp-status"><span class="tts-acpp-light" data-state="unchecked"></span><span class="tts-acpp-status-text">Not checked</span></div></div><div class="tts-acpp-runtime"><span class="tts-acpp-memory" hidden></span><button class="tts-acpp-stop" type="button" hidden>Stop owned server</button></div><div class="tts-acpp-pills"></div><div class="tts-acpp-details"></div><div class="tts-acpp-summary"></div>`;
+    const setupButton = document.createElement("button");
+    setupButton.type = "button";
+    setupButton.textContent = "Runtime setup";
+    setupButton.title = "Install or repair the optional server through Manager.";
+    setupButton.addEventListener("click", openAudioCppSetup);
+    panel.querySelector(".tts-acpp-runtime").prepend(setupButton);
     panel.querySelector(".tts-acpp-stop").addEventListener("click", async () => {
         const sessionId = node.__ttsAudioCppSessionId;
         if (!sessionId) return;
@@ -494,6 +473,8 @@ function makePanel(node) {
         getMinHeight: () => PANEL_LAYOUT_HEIGHT,
         getHeight: () => PANEL_LAYOUT_HEIGHT,
     });
+    panelWidget.serialize = false;
+    panelWidget.serializeValue = () => undefined;
     panelWidget.computeSize = (inputWidth) => {
         const width = Array.isArray(inputWidth) ? inputWidth[0] : inputWidth;
         return [Math.max(PANEL_MIN_WIDTH, Number(width) || PANEL_MIN_WIDTH), PANEL_LAYOUT_HEIGHT];
@@ -584,8 +565,31 @@ function hookWidgetCallback(node, name, callback) {
 
 app.registerExtension({
     name: "TTS_Audio_Suite.AudioCppCapabilities",
+    async beforeConfigureGraph(graphData) {
+        const affected = (graphData.nodes || []).filter((node) => node.type === TARGET
+            && Array.isArray(node.widgets_values) && node.widgets_values[1] == null);
+        if (!affected.length) return;
+        const data = await manifest();
+        const families = new Set(Object.keys(data.families || {}));
+        for (const node of affected) {
+            const values = node.widgets_values;
+            let familyIndex = 1;
+            while (values[familyIndex] == null && familyIndex < values.length) familyIndex += 1;
+            if (familyIndex <= 1 || !families.has(values[familyIndex])) continue;
+            // Previous job-filter DOM widgets occupied an input slot. LiteGraph
+            // saved their null placeholders while ComfyUI skipped them on load.
+            values.splice(1, familyIndex - 1);
+            backendWidgetDefinitions.forEach(([_name, definition], index) => {
+                if (definition[0] === "BOOLEAN" && typeof values[index] !== "boolean") {
+                    values[index] = definition[1]?.default ?? false;
+                }
+            });
+        }
+    },
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if ((nodeData?.name || nodeData?.comfyClass) !== TARGET) return;
+        backendWidgetDefinitions = Object.entries({ ...nodeData.input.required, ...nodeData.input.optional })
+            .filter(([_name, definition]) => Array.isArray(definition[0]) || ["STRING", "INT", "FLOAT", "BOOLEAN"].includes(definition[0]));
         const original = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function() {
             const result = original?.apply(this, arguments);
@@ -599,7 +603,7 @@ app.registerExtension({
             }).catch((error) => {
                 panel.querySelector(".tts-acpp-summary").textContent = error.message;
             });
-            makeJobFilter(this, update);
+            panel.querySelector(".tts-acpp-pills").before(makeJobFilter(this, update));
             hookWidgetCallback(this, "family", update);
             hookWidgetCallback(this, "package_id", update);
             hookWidgetCallback(this, "task", update);

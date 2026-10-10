@@ -28,6 +28,7 @@ class AudioCppSettings:
     managed_model_root: str = ""
     runtime_root: str = ""
     runtime_backend: str = "auto"
+    install_runtime: bool = False
     host: str = "127.0.0.1"
     port: int = 0
     extras: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
@@ -45,6 +46,7 @@ class AudioCppSettings:
             "managed_model_root",
             "runtime_root",
             "runtime_backend",
+            "install_runtime",
             "host",
             "port",
         }
@@ -59,6 +61,9 @@ class AudioCppSettings:
         backend = str(values.get("runtime_backend", "auto")).strip().lower()
         if backend not in {"auto", "cpu", "cuda"}:
             raise SettingsError("runtime_backend must be 'auto', 'cpu', or 'cuda'")
+        install_runtime = values.get("install_runtime", False)
+        if type(install_runtime) is not bool:
+            raise SettingsError("install_runtime must be true or false")
         try:
             port = int(values.get("port", 0))
         except (TypeError, ValueError) as exc:
@@ -80,6 +85,7 @@ class AudioCppSettings:
             managed_model_root=str(values.get("managed_model_root", "")).strip(),
             runtime_root=str(values.get("runtime_root", "")).strip(),
             runtime_backend=backend,
+            install_runtime=install_runtime,
             host=str(values.get("host", "127.0.0.1")).strip() or "127.0.0.1",
             port=port,
             extras={key: value for key, value in values.items() if key not in known},
@@ -104,6 +110,14 @@ def _import_folder_paths():
 
 
 def _fallback_settings_directory() -> Path:
+    # Manager's installer does not import folder_paths. Use the same remembered
+    # ComfyUI user directory as the shared-runtime installer, including custom paths.
+    try:
+        from utils.runtimes.settings import settings_path
+
+        return settings_path().parent / "audio_cpp"
+    except RuntimeError:
+        pass
     if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "TTS Audio Suite" / "audio_cpp"
     if os.environ.get("XDG_CONFIG_HOME"):

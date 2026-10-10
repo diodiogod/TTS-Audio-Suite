@@ -73,6 +73,11 @@ FL-MCP process-control permission is not required for this loop. An authorized c
 
 REST access does not imply browser/canvas access. Before starting the implementation session:
 
+When starting a customized validation server yourself, wait until that server owns
+its port before running the launcher with `-AttachOnly`. For an isolated user
+directory, also pass `-ExpectedUserDirectory <directory>`. This checks the live
+server arguments and refuses to start a second default server during startup.
+
 1. Open ComfyUI and obtain the persistent FL-MCP browser session ID from its panel or the backend session endpoint.
 2. Configure the MCP client process with:
 

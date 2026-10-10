@@ -192,14 +192,14 @@ class AudioCppEngineNode:
                     "STRING",
                     {
                         "default": "",
-                        "tooltip": "Required only for external_server mode, for example http://127.0.0.1:8080.",
+                        "tooltip": "Legacy field. Configure the external server in machine-local audio.cpp settings; leave this blank in new workflows.",
                     },
                 ),
                 "binary_path": (
                     "STRING",
                     {
                         "default": "",
-                        "tooltip": "Optional path to an existing audiocpp_server executable. Leave blank to use the Suite-managed runtime.",
+                        "tooltip": "Legacy field. Configure existing binaries in machine-local audio.cpp settings; leave this blank to use the prepared runtime.",
                     },
                 ),
                 "model_path": (
@@ -257,8 +257,8 @@ class AudioCppEngineNode:
                 "auto_download_runtime": (
                     "BOOLEAN",
                     {
-                        "default": True,
-                        "tooltip": "Automatically install the pinned audio.cpp runtime into Suite-managed storage when no usable runtime is found. Existing external binaries are never copied.",
+                        "default": False,
+                        "tooltip": "Legacy flag, kept for workflow compatibility. Runtime setup is requested through Audio.cpp setup and performed by Manager, never by generation.",
                     },
                 ),
                 "auto_download_model": (
@@ -328,12 +328,10 @@ class AudioCppEngineNode:
         model = os.path.abspath(os.path.expanduser(model_path)) if model_path.strip() else ""
         if mode == "external_server":
             parsed = urlparse(url)
-            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            if url and (parsed.scheme not in {"http", "https"} or not parsed.netloc):
                 raise ValueError("audio.cpp external_server mode requires a valid HTTP(S) server_url")
         if mode == "existing_binary":
-            if not binary:
-                raise ValueError("audio.cpp existing_binary mode requires binary_path")
-            if not os.path.isfile(binary):
+            if binary and not os.path.isfile(binary):
                 raise FileNotFoundError(f"audio.cpp binary not found: {binary}")
 
         try:

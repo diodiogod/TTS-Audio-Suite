@@ -11,7 +11,8 @@ sys.path.insert(0, str(REPO_ROOT))
 from utils.audio_cpp import resolver
 from utils.audio_cpp.catalog import load_catalog
 from utils.audio_cpp.discovery import package_install_path
-from utils.audio_cpp.runtime_installer import runtime_install_path
+from utils.audio_cpp.runtime_installer import runtime_install_path, get_runtime_manifest
+from utils.audio_cpp.runtime_integrity import write_integrity
 from utils.audio_cpp.settings import AudioCppSettings
 
 
@@ -67,7 +68,7 @@ def test_owned_explicit_paths_resolve_recommended_package_task_and_cuda(monkeypa
     binary.write_bytes(b"exe")
     model = tmp_path / "Qwen-VoiceDesign"
     model.mkdir()
-    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings())
+    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings(executable_path=str(binary), model_roots=(str(tmp_path),)))
     monkeypatch.setattr(resolver, "_cuda_available", lambda: True)
 
     result = resolver.resolve_audio_cpp_config(
@@ -113,6 +114,10 @@ def test_owned_reuses_external_model_root_and_configured_runtime_root(monkeypatc
     installed_binary = runtime_install_path(configured_runtime, "cpu") / "audiocpp_server.exe"
     installed_binary.parent.mkdir(parents=True)
     installed_binary.write_bytes(b"exe")
+    manifest = get_runtime_manifest("cpu")
+    for name in manifest.required_files:
+        (installed_binary.parent / name).write_bytes(b"exe")
+    write_integrity(installed_binary.parent, manifest)
     monkeypatch.setattr(resolver, "load_settings", lambda: settings)
 
     result = resolver.resolve_audio_cpp_config(
@@ -136,71 +141,42 @@ def test_owned_reuses_external_model_root_and_configured_runtime_root(monkeypatc
 
 
 @pytest.mark.unit
-def test_missing_assets_download_only_to_managed_roots(monkeypatch, tmp_path):
-    external_models = tmp_path / "external" / "models"
-    managed_models = tmp_path / "managed" / "audio.cpp" / "models"
-    settings = AudioCppSettings(
-        connection_mode="managed",
-        model_roots=(str(external_models),),
-        managed_model_root=str(managed_models),
-        runtime_backend="cpu",
-    )
-    calls = {}
-    real_downloader = resolver._downloader_module()
-    real_runtime = resolver._runtime_installer_module()
+def test_missing_runtime_never_installs_or_downloads_model_even_with_legacy_permission(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings(runtime_root=str(tmp_path / "runtime")))
+    monkeypatch.setattr(resolver, "_downloader_module", lambda: calls.append("model-downloader"))
+    monkeypatch.setattr(resolver, "_runtime_installer_module", lambda: calls.append("runtime-installer"))
+    with pytest.raises(resolver.AudioCppResolutionError, match="AUDIO_CPP_SETUP_REQUIRED"):
+        resolver.resolve_audio_cpp_config({
+            "connection_mode": "managed", "family": "chatterbox", "backend": "cpu",
+            "auto_download_model": True, "auto_download_runtime": True,
+        })
+    assert calls == []
+    assert not (tmp_path / "runtime").exists()
 
-    def install_package(package, root, catalog, progress=None):
-        calls["model_root"] = Path(root)
-        calls["model_progress"] = progress
-        target = package_install_path(package, root)
-        target.mkdir(parents=True)
-        (target / package.local_files[0]).write_bytes(b"gguf")
-        return SimpleNamespace(path=target, bytes_downloaded=4)
 
-    def install_runtime(root, backend, progress=None):
-        calls["runtime_root"] = Path(root)
-        calls["backend"] = backend
-        calls["runtime_progress"] = progress
-        executable = runtime_install_path(root, backend) / "audiocpp_server.exe"
-        executable.parent.mkdir(parents=True)
-        executable.write_bytes(b"exe")
-        return SimpleNamespace(executable=executable)
-
+@pytest.mark.unit
+def test_prepared_server_still_allows_model_downloads(monkeypatch, tmp_path):
+    binary = tmp_path / "audiocpp_server.exe"
+    binary.write_bytes(b"trusted-local-server")
+    root = tmp_path / "models"
+    settings = AudioCppSettings(executable_path=str(binary), managed_model_root=str(root))
     monkeypatch.setattr(resolver, "load_settings", lambda: settings)
-    monkeypatch.setattr(
-        resolver,
-        "_downloader_module",
-        lambda: SimpleNamespace(install_package=install_package),
-    )
-    monkeypatch.setattr(
-        resolver,
-        "_runtime_installer_module",
-        lambda: SimpleNamespace(
-            runtime_install_path=real_runtime.runtime_install_path,
-            get_runtime_manifest=real_runtime.get_runtime_manifest,
-            install_windows_runtime=install_runtime,
-        ),
-    )
-
-    result = resolver.resolve_audio_cpp_config(
-        {
-            "connection_mode": "managed",
-            "family": "chatterbox",
-            "package_id": "chatterbox_q8_0",
-            "backend": "cpu",
-            "auto_download_model": True,
-            "auto_download_runtime": True,
-        }
-    )
-
-    assert calls["model_root"] == managed_models
-    assert calls["runtime_root"] == managed_models.parent / "runtime"
-    assert calls["backend"] == "cpu"
-    assert callable(calls["model_progress"])
-    assert callable(calls["runtime_progress"])
-    assert not external_models.exists()
-    assert result["model_path"].startswith(str(managed_models.resolve()))
-    assert result["binary_path"].startswith(str((managed_models.parent / "runtime").resolve()))
+    calls = []
+    def install_package(package, models_root, **kwargs):
+        calls.append(Path(models_root))
+        target = package_install_path(package, models_root)
+        target.mkdir(parents=True)
+        for name in package.local_files:
+            path = target / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"gguf")
+        return SimpleNamespace(path=target)
+    monkeypatch.setattr(resolver, "_downloader_module", lambda: SimpleNamespace(install_package=install_package))
+    result = resolver.resolve_audio_cpp_config({"family": "chatterbox", "backend": "cpu", "auto_download_model": True})
+    assert calls == [root]
+    assert Path(result["model_path"]).is_relative_to(root)
+    assert result["binary_path"] == str(binary.resolve())
 
 
 @pytest.mark.unit
@@ -211,7 +187,7 @@ def test_missing_model_without_permission_has_actionable_error(monkeypatch, tmp_
     monkeypatch.setattr(
         resolver,
         "load_settings",
-        lambda: AudioCppSettings(managed_model_root=str(managed_models)),
+        lambda: AudioCppSettings(managed_model_root=str(managed_models), executable_path=str(binary)),
     )
 
     with pytest.raises(resolver.AudioCppResolutionError, match="enable auto_download_model"):
@@ -253,7 +229,7 @@ def test_miotts_installs_codec_dependency_and_sets_absolute_session_path(monkeyp
     monkeypatch.setattr(
         resolver,
         "load_settings",
-        lambda: AudioCppSettings(managed_model_root=str(managed_models)),
+        lambda: AudioCppSettings(managed_model_root=str(managed_models), executable_path=str(binary)),
     )
     monkeypatch.setattr(
         resolver,
@@ -284,7 +260,7 @@ def test_owned_existing_binary_allows_explicit_hip_backend(monkeypatch, tmp_path
     binary.write_bytes(b"exe")
     model = tmp_path / "model"
     model.mkdir()
-    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings())
+    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings(executable_path=str(binary), model_roots=(str(tmp_path),)))
 
     result = resolver.resolve_audio_cpp_config(
         {
@@ -311,10 +287,14 @@ def test_cpu_backend_reuses_installed_cuda_profile_before_downloading_duplicate(
     cuda_binary = runtime_install_path(runtime_root, "cuda") / "audiocpp_server.exe"
     cuda_binary.parent.mkdir(parents=True)
     cuda_binary.write_bytes(b"cuda-exe")
+    manifest = get_runtime_manifest("cuda")
+    for name in manifest.required_files:
+        (cuda_binary.parent / name).write_bytes(b"runtime-file")
+    write_integrity(cuda_binary.parent, manifest)
     monkeypatch.setattr(
         resolver,
         "load_settings",
-        lambda: AudioCppSettings(runtime_root=str(runtime_root), runtime_backend="cpu"),
+        lambda: AudioCppSettings(runtime_root=str(runtime_root), runtime_backend="cpu", model_roots=(str(tmp_path),)),
     )
 
     result = resolver.resolve_audio_cpp_config(
@@ -330,3 +310,19 @@ def test_cpu_backend_reuses_installed_cuda_profile_before_downloading_duplicate(
 
     assert result["backend"] == "cpu"
     assert result["binary_path"] == str(cuda_binary.resolve())
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("field,value", [
+    ("binary_path", "C:/Windows/System32/cmd.exe"),
+    ("server_url", "http://untrusted.example"),
+    ("binary_args", ["-c", "malicious-command"]),
+    ("environment", {"PATH": "attacker"}),
+    ("temp_root", "C:/arbitrary"),
+    ("runtime_root", "C:/arbitrary"),
+    ("model_spec_override", "C:/arbitrary"),
+])
+def test_workflow_cannot_override_process_authority(monkeypatch, field, value):
+    monkeypatch.setattr(resolver, "load_settings", lambda: AudioCppSettings())
+    with pytest.raises(resolver.AudioCppResolutionError, match="machine settings"):
+        resolver.resolve_audio_cpp_config({"family": "chatterbox", field: value})

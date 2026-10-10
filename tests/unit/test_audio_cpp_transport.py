@@ -282,14 +282,18 @@ server.serve_forever()
     return path
 
 
-def _owned_config(tmp_path: Path, script: Path):
+def _owned_config(tmp_path: Path, script: Path, monkeypatch):
+    from utils.audio_cpp import process, resolver
+    trusted = AudioCppSettings(executable_path=sys.executable, model_roots=(str(tmp_path),),
+                               extras={"binary_args": [str(script)]})
+    monkeypatch.setattr(process, "load_settings", lambda **kwargs: trusted)
+    monkeypatch.setattr(resolver, "load_settings", lambda: trusted)
     model_path = tmp_path / "model"
     model_path.mkdir(exist_ok=True)
     (model_path / "weights.gguf").write_bytes(b"audio-cpp-test-model")
     return {
         "connection_mode": "existing_binary",
         "binary_path": sys.executable,
-        "binary_args": [str(script)],
         "model_path": str(model_path),
         "model_id": "managed-pocket",
         "family": "pocket_tts",
@@ -304,11 +308,11 @@ def _owned_config(tmp_path: Path, script: Path):
 
 
 @pytest.mark.unit
-def test_owned_process_writes_secure_config_and_stops_exact_child(tmp_path):
+def test_owned_process_writes_secure_config_and_stops_exact_child(tmp_path, monkeypatch):
     assert normalize_audio_cpp_task("clone") == "clon"
     assert normalize_audio_cpp_task("voice design") == "vdes"
     script = _write_fake_server_script(tmp_path / "fake_audio_cpp_server.py")
-    runtime = AudioCppServerProcess(_owned_config(tmp_path, script)).start()
+    runtime = AudioCppServerProcess(_owned_config(tmp_path, script, monkeypatch)).start()
     process = runtime.process
     config_path = runtime.config_path
     assert process is not None and process.poll() is None
@@ -331,8 +335,9 @@ def test_owned_process_writes_secure_config_and_stops_exact_child(tmp_path):
 
 
 @pytest.mark.unit
-def test_external_session_is_keyed_and_never_terminates_server(fake_audio_cpp_server):
+def test_external_session_is_keyed_and_never_terminates_server(fake_audio_cpp_server, monkeypatch):
     server, url = fake_audio_cpp_server
+    monkeypatch.setattr(audio_cpp_resolver, "load_settings", lambda: AudioCppSettings(connection_mode="external", external_server_url=url))
     config = {
         "connection_mode": "existing_server",
         "server_url": url,
@@ -371,7 +376,7 @@ def test_owned_session_restarts_and_reregisters_after_exact_child_exit(tmp_path,
     if comfy_module is not None:
         monkeypatch.setattr(comfy_module, "model_management", fake_management, raising=False)
 
-    session = get_audio_cpp_session(_owned_config(tmp_path, script))
+    session = get_audio_cpp_session(_owned_config(tmp_path, script, monkeypatch))
     assert session.proxy.model_size() >= len(b"audio-cpp-test-model")
     first = session.run({"text": "first"})
     first_runtime = session.process
@@ -415,6 +420,7 @@ def test_owned_session_restarts_and_reregisters_after_exact_child_exit(tmp_path,
 @pytest.mark.unit
 def test_session_makes_voice_reference_path_absolute(fake_audio_cpp_server, tmp_path, monkeypatch):
     server, url = fake_audio_cpp_server
+    monkeypatch.setattr(audio_cpp_resolver, "load_settings", lambda: AudioCppSettings(connection_mode="external", external_server_url=url))
     monkeypatch.chdir(tmp_path)
     reference = tmp_path / "voice.wav"
     reference.write_bytes(_wav_bytes())
@@ -434,6 +440,7 @@ def test_session_makes_voice_reference_path_absolute(fake_audio_cpp_server, tmp_
 @pytest.mark.unit
 def test_session_resolver_discovers_existing_model_root(tmp_path, monkeypatch):
     script = _write_fake_server_script(tmp_path / "fake_audio_cpp_server.py")
+    _owned_config(tmp_path, script, monkeypatch)
     external_root = tmp_path / "existing-models"
     managed_root = tmp_path / "suite-managed-models"
     package = load_catalog().package("pocket_tts_english_q8_0")
@@ -451,8 +458,12 @@ def test_session_resolver_discovers_existing_model_root(tmp_path, monkeypatch):
             model_roots=(str(external_root),),
             managed_model_root=str(managed_root),
             runtime_backend="cpu",
+            executable_path=sys.executable,
+            extras={"binary_args": [str(script)]},
         ),
     )
+    from utils.audio_cpp import process
+    monkeypatch.setattr(process, "load_settings", lambda **kwargs: audio_cpp_resolver.load_settings())
     session = get_audio_cpp_session({
         "connection_mode": "managed",
         "family": "pocket_tts",
@@ -460,7 +471,6 @@ def test_session_resolver_discovers_existing_model_root(tmp_path, monkeypatch):
         "task": "tts",
         "backend": "cpu",
         "binary_path": sys.executable,
-        "binary_args": [str(script)],
         "startup_timeout": 5.0,
         "connect_timeout": 1.0,
         "request_timeout": 5.0,
@@ -474,8 +484,9 @@ def test_session_resolver_discovers_existing_model_root(tmp_path, monkeypatch):
 
 
 @pytest.mark.unit
-def test_external_session_selects_the_servers_sole_model(fake_audio_cpp_server):
+def test_external_session_selects_the_servers_sole_model(fake_audio_cpp_server, monkeypatch):
     server, url = fake_audio_cpp_server
+    monkeypatch.setattr(audio_cpp_resolver, "load_settings", lambda: AudioCppSettings(connection_mode="external", external_server_url=url))
 
     session = get_audio_cpp_session({
         "connection_mode": "external_server",

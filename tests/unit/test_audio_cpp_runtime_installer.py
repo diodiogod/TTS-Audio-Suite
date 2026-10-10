@@ -20,6 +20,7 @@ from utils.audio_cpp.runtime_installer import (
     install_windows_runtime,
     runtime_install_path,
 )
+from utils.audio_cpp.runtime_integrity import verify_integrity
 
 
 class FakeResponse(io.BytesIO):
@@ -171,3 +172,38 @@ def test_explicit_old_runtime_pin_is_preserved(tmp_path):
     )
 
     assert active_runtime_path(tmp_path, "cpu") == old
+
+
+@pytest.mark.unit
+def test_reused_runtime_checks_contents_and_extra_executable_files(tmp_path):
+    archive = make_zip({"audiocpp_server.exe": b"server", "audiocpp_cli.exe": b"cli"})
+    manifest = fake_manifest("cpu", {"runtime.zip": archive}, ("audiocpp_server.exe", "audiocpp_cli.exe"))
+    first = install_windows_runtime(tmp_path, "cpu", manifest=manifest, platform_name="win32",
+                                    opener=lambda request, timeout: FakeResponse(archive))
+    assert verify_integrity(first.path, manifest)
+    reused = install_windows_runtime(tmp_path, "cpu", manifest=manifest, platform_name="win32",
+                                     opener=lambda *args: pytest.fail("Verified runtime was downloaded again"))
+    assert reused.already_present
+    (first.path / "unexpected.dll").write_bytes(b"extra")
+    assert not verify_integrity(first.path, manifest)
+    (first.path / "unexpected.dll").unlink()
+    first.executable.write_bytes(b"tampered")
+    assert not verify_integrity(first.path, manifest)
+    for invalid_metadata in ([], None, "invalid"):
+        (first.path / "runtime_integrity.json").write_text(json.dumps(invalid_metadata), encoding="utf-8")
+        assert not verify_integrity(first.path, manifest)
+
+
+@pytest.mark.unit
+def test_optional_setup_is_disabled_by_default_and_only_installer_prepares_it(monkeypatch, tmp_path):
+    from utils.audio_cpp import setup, runtime_installer
+    from utils.audio_cpp.settings import AudioCppSettings
+    monkeypatch.setattr(setup, "load_settings", lambda **kwargs: AudioCppSettings())
+    calls = []
+    monkeypatch.setattr(runtime_installer, "install_windows_runtime", lambda *args, **kwargs: calls.append((args, kwargs)))
+    assert setup.prepare_runtime() is None
+    assert calls == []
+    monkeypatch.setattr(setup, "load_settings", lambda **kwargs: AudioCppSettings(
+        install_runtime=True, runtime_backend="cpu", runtime_root=str(tmp_path)))
+    setup.prepare_runtime()
+    assert calls == [((tmp_path, "cpu"), {"overwrite": False})]

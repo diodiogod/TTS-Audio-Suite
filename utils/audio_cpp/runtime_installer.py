@@ -17,6 +17,7 @@ from typing import Callable, Mapping, Optional, Sequence, Union
 
 from .releases import STABLE_RELEASE_VERSION, SUPPORTED_RELEASES, get_release
 from .downloader import AudioCppDownloadError, ProgressCallback, download_url_to_path
+from .runtime_integrity import verify_integrity, write_integrity
 
 
 class RuntimeInstallError(RuntimeError):
@@ -263,7 +264,7 @@ def install_windows_runtime(
     if selected.backend != str(backend).strip().lower():
         raise RuntimeInstallError("Runtime manifest backend does not match the requested backend")
     target = runtime_install_path(runtime_root, selected.backend, selected)
-    if runtime_is_complete(target, selected) and not overwrite:
+    if runtime_is_complete(target, selected) and verify_integrity(target, selected) and not overwrite:
         select_installed_runtime(
             runtime_root,
             selected.release_version,
@@ -315,6 +316,7 @@ def install_windows_runtime(
                 if not (payload / item).is_file() or (payload / item).stat().st_size == 0
             ]
             raise RuntimeInstallError(f"Runtime staging validation failed; missing: {missing}")
+        write_integrity(payload, selected)
         _publish_directory(payload, target, overwrite=overwrite)
         result = RuntimeInstallResult(selected, target, target / "audiocpp_server.exe")
         marker = Path(runtime_root).expanduser() / "active.json"
