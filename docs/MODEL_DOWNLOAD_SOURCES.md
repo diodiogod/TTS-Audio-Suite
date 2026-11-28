@@ -105,7 +105,10 @@ Use this as the canonical list of model repositories/links for offline setup.
 
 | Component | Source | Size | Auto-Download | Notes |
 |---|---|---|---|---|
-| GigaAM Multilingual-v2 INT8 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) | ~810MB | ✅ | CPU RNN-T with the formatted-text tokenizer |
+| GigaAM Multilingual-v2 INT8 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) | ~811MB | ✅ | CPU RNN-T with the formatted-text tokenizer |
+| GigaAM Multilingual-v2 INT4 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4) | ~519MB | ✅ | Smallest variant |
+| GigaAM Multilingual-v2 FP16 storage | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16) | ~1.60GB | ✅ | External weights can expand to FP32 in memory |
+| GigaAM Multilingual-v2 FP32 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32) | ~3.12GB | ✅ | FP32 encoder with external weights |
 
 ## Step Audio EditX
 

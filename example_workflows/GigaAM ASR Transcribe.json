@@ -13,7 +13,7 @@
       ],
       "size": [
         300,
-        60
+        86
       ],
       "flags": {},
       "order": 0,
@@ -33,7 +33,9 @@
         "ver": "5.11.4",
         "Node name for S&R": "GigaAMASREngineNode"
       },
-      "widgets_values": [],
+      "widgets_values": [
+        "int8"
+      ],
       "color": "#332922",
       "bgcolor": "#593930"
     },
@@ -228,7 +230,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "Upload a speech clip in **Load Audio**, then run. Select **Auto** or a known GigaAM language in **ASR Transcribe**. On first use the engine needs ONNX Runtime, SentencePiece, and the INT8 model. Keep **timestamps** set to **none**."
+        "Upload a speech clip in **Load Audio**. Leave **precision** at **int8** on the engine for the default download. Set **language** to **Auto** or a known GigaAM language and keep **timestamps** at **none**, then run."
       ],
       "color": "#432",
       "bgcolor": "#653"

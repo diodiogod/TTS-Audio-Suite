@@ -1,5 +1,7 @@
 """Configuration for GigaAM Multilingual-v2 in the unified ASR node."""
 
+from engines.gigaam_asr import DEFAULT_PRECISION, GIGAAM_PRECISIONS
+
 
 class GigaAMASREngineNode:
     @classmethod
@@ -8,23 +10,35 @@ class GigaAMASREngineNode:
 
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {}}
+        return {
+            "required": {},
+            "optional": {
+                "precision": (list(GIGAAM_PRECISIONS), {
+                    "default": DEFAULT_PRECISION,
+                    "tooltip": (
+                        "ONNX weight format. INT8 is the default. INT4 has the smallest download. "
+                        "FP16 compresses the model on disk and can expand weights to FP32 in memory."
+                    ),
+                }),
+            },
+        }
 
     RETURN_TYPES = ("TTS_ENGINE",)
     RETURN_NAMES = ("TTS_engine",)
     FUNCTION = "create_engine_config"
     CATEGORY = "TTS Audio Suite/⚙️ Engines"
     DESCRIPTION = (
-        "GigaAM Multilingual-v2 INT8 runs on CPU. Connect to ASR Transcribe and "
+        "GigaAM Multilingual-v2 runs on CPU. Connect to ASR Transcribe and "
         "set task to transcribe, timestamps to none, and diarization off."
     )
 
-    def create_engine_config(self):
+    def create_engine_config(self, precision=DEFAULT_PRECISION):
         return ({
             "engine_type": "gigaam_asr",
             "config": {
                 "engine_type": "gigaam_asr",
                 "model_name": "gigaam-multilingual-v2",
+                "precision": precision,
                 "device": "cpu",
             },
             "capabilities": ["asr"],

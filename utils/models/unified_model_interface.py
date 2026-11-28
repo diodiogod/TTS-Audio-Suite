@@ -163,6 +163,11 @@ class UnifiedModelInterface:
                     from utils.models.comfyui_model_wrapper.cache_utils import invalidate_all_caches
                     invalidate_all_caches()
 
+        if config.engine_name == "gigaam_asr" and config.model_type == "asr":
+            for existing_key in list(tts_model_manager._model_cache):
+                if existing_key.startswith("gigaam_asr_asr_") and existing_key != cache_key:
+                    tts_model_manager.remove_model(existing_key)
+
         # Get existing model if cached
         wrapper = tts_model_manager.get_model(cache_key)
         if wrapper is not None:
@@ -2034,11 +2039,13 @@ def register_gigaam_asr_factory():
         if config.device != "cpu":
             raise ValueError("GigaAM ASR requires device=cpu.")
 
+        from engines.gigaam_asr import DEFAULT_PRECISION
         from engines.gigaam_asr.runtime import GigaAMASRRuntime
 
-        print("🔄 Loading GigaAM ASR on CPU")
-        runtime = GigaAMASRRuntime()
-        print("✅ GigaAM ASR loaded on CPU")
+        precision = config.additional_params.get("precision", DEFAULT_PRECISION)
+        print(f"🔄 Loading GigaAM ASR on CPU (precision={precision})")
+        runtime = GigaAMASRRuntime(precision=precision)
+        print(f"✅ GigaAM ASR loaded on CPU (precision={precision})")
         return runtime
 
     unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)

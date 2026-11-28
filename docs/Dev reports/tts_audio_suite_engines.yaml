@@ -1032,8 +1032,8 @@ engines:
 
   - id: gigaam-asr
     name: GigaAM ASR
-    models: "GigaAM Multilingual-v2 INT8"
-    size: "~810MB"
+    models: "Multilingual-v2 INT8, INT4, FP16 storage, FP32"
+    size: "~519MB–3.12GB"
     license: "MIT (Apache-2.0 components)"
     commercial: true
     language_summary_compact: "🌐 21 languages"
@@ -1053,9 +1053,27 @@ engines:
       - component: "GigaAM Multilingual-v2 INT8"
         source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1"
         source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef"
-        size: "~810MB"
+        size: "~811MB"
         auto_download: true
         notes: "CPU RNN-T with the formatted-text tokenizer"
+      - component: "GigaAM Multilingual-v2 INT4"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4"
+        size: "~519MB"
+        auto_download: true
+        notes: "Smallest variant"
+      - component: "GigaAM Multilingual-v2 FP16 storage"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16"
+        size: "~1.60GB"
+        auto_download: true
+        notes: "External weights can expand to FP32 in memory"
+      - component: "GigaAM Multilingual-v2 FP32"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32"
+        size: "~3.12GB"
+        auto_download: true
+        notes: "FP32 encoder with external weights"
 
     languages:
       ru: { supported: true, flag: "🇷🇺", notes: "" }
@@ -2131,7 +2149,7 @@ readme_model_download_table:
   - engine: "GigaAM ASR"
     primary_model_path: "ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/"
     auto_download: "✅"
-    notes: "CPU INT8 downloads on first use. Requires optional ONNX Runtime and SentencePiece."
+    notes: "Downloads the selected CPU format on first use. Defaults to INT8."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2534,7 +2552,15 @@ model_layouts_markdown: |
   └── NOTICE
   ```
 
-  See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for optional packages and offline setup.
+  INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+  | Subdirectory | Encoder files from that package |
+  | --- | --- |
+  | `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+  | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+  | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+  See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 
   ## Echo-TTS
 

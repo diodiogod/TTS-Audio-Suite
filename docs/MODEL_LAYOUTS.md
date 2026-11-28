@@ -374,7 +374,15 @@ ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
 └── NOTICE
 ```
 
-See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for optional packages and offline setup.
+INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+| Subdirectory | Encoder files from that package |
+| --- | --- |
+| `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+| `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+| `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 
 ## Echo-TTS
 

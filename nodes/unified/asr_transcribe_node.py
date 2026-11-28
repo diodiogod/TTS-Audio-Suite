@@ -23,6 +23,7 @@ base_spec.loader.exec_module(base_module)
 
 BaseChatterBoxNode = base_module.BaseChatterBoxNode
 
+from engines.gigaam_asr import DEFAULT_PRECISION as GIGAAM_DEFAULT_PRECISION
 from utils.asr.types import ASRRequest, asr_result_to_json
 from utils.asr.pipeline import run_asr, format_asr_info, append_info_items
 from utils.audio.audio_hash import generate_stable_audio_component
@@ -208,6 +209,10 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "overlap": req.overlap,
                 "audio_component": audio_component,
             }
+            if cache_data["engine_type"] == "gigaam_asr":
+                precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
+                if precision != GIGAAM_DEFAULT_PRECISION:
+                    cache_data["precision"] = precision
             cache_key = str(sorted(cache_data.items()))
             cached = GLOBAL_ASR_CACHE.get(cache_key)
             if cached is not None:

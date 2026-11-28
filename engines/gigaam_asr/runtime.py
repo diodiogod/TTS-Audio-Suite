@@ -1,4 +1,4 @@
-"""CPU runtime for the published GigaAM Multilingual-v2 RNN-T INT8 package.
+"""CPU runtime for the published GigaAM Multilingual-v2 RNN-T ONNX packages.
 
 Adapted from the v0.3.1 ONNX client, packaged by Maksim Popkov:
 https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/blob/2ba2f3882940b11703320abcbf3163b0247a57ef/multi_client.py
@@ -28,7 +28,9 @@ https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/blob/2ba2f3882940b11
 
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from engines.gigaam_asr import DEFAULT_PRECISION, GIGAAM_PRECISIONS
 
 
 ENGINE_NAME = "gigaam_asr"
@@ -65,12 +67,24 @@ GIGAAM_LANGUAGES = {
 }
 
 _PREFIX = "multilingual_v2_rnnt"
-_ENCODER = f"{_PREFIX}_encoder.int8.onnx"
+_FLOAT_ENCODER_FILES = (f"{_PREFIX}_encoder.onnx", f"{_PREFIX}_encoder.weights.bin")
+_ENCODER_FILES = {
+    "int8": (f"{_PREFIX}_encoder.int8.onnx",),
+    "int4": (f"{_PREFIX}_encoder.int4.onnx",),
+    "fp16": _FLOAT_ENCODER_FILES,
+    "fp32": _FLOAT_ENCODER_FILES,
+}
 _ADVANCE = f"{_PREFIX}_advance.onnx"
 _MEL = f"{_PREFIX}_mel.npz"
 _TOKENIZER = f"{_PREFIX}_e2e_tokenizer.model"
-_MODEL_FILES = ("config.json", "manifest.json", _ENCODER, _ADVANCE, _MEL, _TOKENIZER)
+_COMMON_FILES = ("config.json", "manifest.json", _ADVANCE, _MEL, _TOKENIZER)
 _LICENSE_FILES = ("LICENSE", "LICENSE-APACHE-2.0", "NOTICE")
+
+
+def validate_precision(precision):
+    if precision not in GIGAAM_PRECISIONS:
+        raise ValueError(f"GigaAM precision must be one of {', '.join(GIGAAM_PRECISIONS)}.")
+    return precision
 
 
 def normalize_language(language):
@@ -85,54 +99,65 @@ def normalize_language(language):
     raise ValueError(f"GigaAM does not support '{language}'. Select Auto or a GigaAM language.")
 
 
-def _has_model_files(directory):
-    return all((directory / name).is_file() and (directory / name).stat().st_size > 0 for name in _MODEL_FILES)
+def _has_model_files(directory, model_files):
+    return all((directory / name).is_file() and (directory / name).stat().st_size > 0 for name in model_files)
 
 
-def resolve_model_dir():
+def resolve_model_dir(precision=DEFAULT_PRECISION):
     from utils.models.extra_paths import get_all_tts_model_paths
     from utils.security.path_access import allowed_path
 
-    relative_dir = Path(ENGINE_NAME) / MODEL_NAME
+    encoder_files = _ENCODER_FILES[validate_precision(precision)]
+    model_files = (*encoder_files, *_COMMON_FILES)
+    subfolder = "" if precision == DEFAULT_PRECISION else precision
+    relative_base = Path(ENGINE_NAME) / MODEL_NAME
     roots = get_all_tts_model_paths("TTS")
     for root in roots:
-        directory = Path(root) / relative_dir
-        if _has_model_files(directory):
+        directory = Path(root) / relative_base / subfolder
+        if _has_model_files(directory, model_files):
             return Path(allowed_path(directory))
 
     from huggingface_hub import try_to_load_from_cache
-    from huggingface_hub.constants import HF_HUB_OFFLINE
 
-    cached = try_to_load_from_cache(MODEL_REPO_ID, _ENCODER, revision=MODEL_REVISION)
+    encoder_path = PurePosixPath(subfolder, encoder_files[0]).as_posix()
+    cached = try_to_load_from_cache(MODEL_REPO_ID, encoder_path, revision=MODEL_REVISION)
     if isinstance(cached, str):
         directory = Path(cached).parent
-        if _has_model_files(directory):
+        if _has_model_files(directory, model_files):
             return directory
 
+    return _download_model_dir(Path(roots[0]) / relative_base, subfolder, model_files)
+
+
+def _download_model_dir(target_base, subfolder, model_files):
+    from huggingface_hub.constants import HF_HUB_OFFLINE
+
+    target_dir = target_base / subfolder
     # Suite's HTTP fallback needs an explicit guard when the host is offline.
     if HF_HUB_OFFLINE or os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "ON", "YES", "TRUE"}:
         raise FileNotFoundError(
             f"GigaAM model assets are missing in offline mode. Place {MODEL_REPO_ID} "
-            f"at revision {MODEL_REVISION} in {Path(roots[0]) / relative_dir} "
+            f"at revision {MODEL_REVISION} in {target_dir} "
             "or populate the pinned Hugging Face cache."
         )
 
     from utils.downloads.unified_downloader import unified_downloader
 
-    directory = unified_downloader.download_huggingface_model(
+    # The Suite downloader preserves repo-relative paths when using the HF CLI.
+    paths = [PurePosixPath(subfolder, name).as_posix() for name in (*model_files, *_LICENSE_FILES)]
+    base = unified_downloader.download_huggingface_model(
         repo_id=MODEL_REPO_ID,
         model_name=MODEL_NAME,
-        files=[{"remote": name, "local": name} for name in (*_MODEL_FILES, *_LICENSE_FILES)],
+        files=[{"remote": path, "local": path} for path in paths],
         engine_type=ENGINE_NAME,
         revision=MODEL_REVISION,
-        target_dir=str(Path(roots[0]) / relative_dir),
+        target_dir=str(target_base),
     )
-    if not directory or not _has_model_files(Path(directory)):
-        raise FileNotFoundError(
-            f"GigaAM model download is incomplete. Install {MODEL_REPO_ID} "
-            f"at revision {MODEL_REVISION} in {Path(roots[0]) / relative_dir}."
-        )
-    return Path(directory)
+    if base and _has_model_files(Path(base) / subfolder, model_files):
+        return Path(base) / subfolder
+    raise FileNotFoundError(
+        f"GigaAM model download is incomplete. Install {MODEL_REPO_ID} at revision {MODEL_REVISION} in {target_dir}."
+    )
 
 
 def _onnx_session(ort, path):
@@ -149,7 +174,8 @@ def _onnx_session(ort, path):
 class GigaAMASRRuntime:
     """Run the full-context encoder and advance graph for the formatted e2e head."""
 
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir=None, *, precision=DEFAULT_PRECISION):
+        encoder_files = _ENCODER_FILES[validate_precision(precision)]
         try:
             import numpy as np
             import onnxruntime as ort
@@ -160,9 +186,9 @@ class GigaAMASRRuntime:
                 "Install onnxruntime and sentencepiece in ComfyUI's Python environment."
             ) from exc
 
-        directory = Path(model_dir) if model_dir is not None else resolve_model_dir()
-        if not _has_model_files(directory):
-            raise FileNotFoundError(f"Incomplete GigaAM Multilingual-v2 INT8 package in {directory}.")
+        directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)
+        if not _has_model_files(directory, (*encoder_files, *_COMMON_FILES)):
+            raise FileNotFoundError(f"Incomplete GigaAM Multilingual-v2 {precision.upper()} package in {directory}.")
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         cfg = json.loads((directory / "config.json").read_text(encoding="utf-8"))["cfg"]
         language = cfg["language_conditioning"]
@@ -174,7 +200,7 @@ class GigaAMASRRuntime:
             self._window = mel["window"]
             self._filterbank = mel["filterbank"]
         self._tokenizer = spm.SentencePieceProcessor(model_file=str(directory / _TOKENIZER))
-        encoder = _onnx_session(ort, directory / _ENCODER)
+        encoder = _onnx_session(ort, directory / encoder_files[0])
         inputs = encoder.get_inputs()
         if len(inputs) != 3 or inputs[2].name != "language_vector":
             raise ValueError("Expected the GigaAM full-context ONNX encoder with language conditioning.")

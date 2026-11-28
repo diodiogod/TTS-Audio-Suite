@@ -1,5 +1,6 @@
-"""GigaAM Multilingual-v2 INT8 adapter for the unified ASR pipeline."""
+"""GigaAM Multilingual-v2 ONNX adapter for the unified ASR pipeline."""
 
+from engines.gigaam_asr import DEFAULT_PRECISION
 from engines.gigaam_asr.runtime import (
     ENGINE_NAME,
     MAX_CLIP_SECONDS,
@@ -7,6 +8,7 @@ from engines.gigaam_asr.runtime import (
     MODEL_NAME,
     SAMPLE_RATE,
     normalize_language,
+    validate_precision,
 )
 from utils.asr.types import ASRRequest, ASRResult
 
@@ -94,16 +96,20 @@ class GigaAMASREngineAdapter:
         config = engine_data.get("config", engine_data)
         if (config.get("device", "cpu"), config.get("model_name", MODEL_NAME)) != ("cpu", MODEL_NAME):
             raise ValueError(f"GigaAM supports {MODEL_NAME} on CPU only.")
+        self.precision = validate_precision(config.get("precision", DEFAULT_PRECISION))
 
     def _get_model(self):
         from utils.models.unified_model_interface import ModelLoadConfig, unified_model_interface
 
+        # Keep the existing cache key for workflows using the INT8 default.
+        additional_params = {} if self.precision == DEFAULT_PRECISION else {"precision": self.precision}
         return unified_model_interface.load_model(ModelLoadConfig(
             engine_name=ENGINE_NAME,
             model_type="asr",
             model_name=MODEL_NAME,
             model_path=MODEL_NAME,
             device="cpu",
+            additional_params=additional_params,
         ))
 
     def transcribe(self, req: ASRRequest) -> ASRResult:
