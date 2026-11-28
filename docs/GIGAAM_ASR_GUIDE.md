@@ -54,6 +54,8 @@ Choose `precision` in **⚙️ GigaAM ASR Engine**. Both models default to `int8
 
 FP16 stores selected weights in half precision and can expand them to FP32 in memory. For offline use, place the selected files in the model's folder under a configured Suite TTS model root. Keep the Multilingual-v2 external weights file beside the encoder for `fp16` and `fp32`. GigaAM also recognizes complete Hugging Face caches at the pinned revisions. Set `HF_HUB_OFFLINE=1` before starting ComfyUI to require local files. [Multilingual-v2 ONNX release](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) · [v4 CTC ONNX release](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) · [Model file layouts](MODEL_LAYOUTS.md#gigaam-asr)
 
+If ONNX Runtime rejects the external weights path in a manually staged Multilingual-v2 model, place the encoder and its `.weights.bin` side by side as regular files in the Suite model directory. If a hardlink fails on macOS, an APFS clone of the weights file gives it a separate inode while sharing storage blocks.
+
 ## Unload and reload
 
 On ComfyUI launched with `--cpu`, use **Unload Models** in the ComfyUI queue controls to release the ONNX sessions. On hosts where ComfyUI's unload action only scans accelerator devices, restart ComfyUI to release the CPU model from the UI. Suite code can release it directly with `unified_model_interface.clear_engine_models("gigaam_asr")`.

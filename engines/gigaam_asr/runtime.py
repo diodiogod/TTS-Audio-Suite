@@ -132,6 +132,17 @@ def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *,
         if _has_model_files(directory, model_files):
             return Path(allowed_path(directory))
 
+    cached = _cached_model_dir(repo_id, revision, subfolder, model_files)
+    if cached is not None:
+        return cached
+
+    return _download_model_dir(
+        model_name, repo_id, revision, Path(roots[0]) / relative_base,
+        subfolder, model_files, license_subfolder,
+    )
+
+
+def _cached_model_dir(repo_id, revision, subfolder, model_files):
     from huggingface_hub import try_to_load_from_cache
 
     graph_path = PurePosixPath(subfolder, model_files[0]).as_posix()
@@ -141,9 +152,10 @@ def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *,
         if _has_model_files(directory, model_files):
             return directory
 
+
+def _download_model_dir(model_name, repo_id, revision, target_base, subfolder, model_files, license_subfolder):
     from huggingface_hub.constants import HF_HUB_OFFLINE
 
-    target_base = Path(roots[0]) / relative_base
     target_dir = target_base / subfolder
     # Suite's HTTP fallback needs an explicit guard when the host is offline.
     if HF_HUB_OFFLINE or os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "ON", "YES", "TRUE"}:
@@ -193,6 +205,21 @@ def _onnx_session(ort, path):
     return session
 
 
+def _multilingual_encoder_session(ort, directory, encoder_files):
+    from onnxruntime.capi.onnxruntime_pybind11_state import Fail
+
+    try:
+        return _onnx_session(ort, directory / encoder_files[0])
+    except Fail as exc:
+        if len(encoder_files) == 1 or "escapes model directory" not in str(exc):
+            raise
+        raise RuntimeError(
+            "ONNX Runtime rejected the GigaAM external weights path. Place the encoder and "
+            f"{encoder_files[1]} as regular files in the same Suite model directory. "
+            "If a hardlink fails on macOS, use a filesystem clone or copy for the weights file."
+        ) from exc
+
+
 class _OnnxClipRuntime:
     def unload(self):
         self._sessions = None
@@ -235,7 +262,7 @@ class GigaAMASRRuntime(_OnnxClipRuntime):
             self._window = mel["window"]
             self._filterbank = mel["filterbank"]
         self._tokenizer = spm.SentencePieceProcessor(model_file=str(directory / _TOKENIZER))
-        encoder = _onnx_session(ort, directory / encoder_files[0])
+        encoder = _multilingual_encoder_session(ort, directory, encoder_files)
         inputs = encoder.get_inputs()
         if len(inputs) != 3 or inputs[2].name != "language_vector":
             raise ValueError("Expected the GigaAM full-context ONNX encoder with language conditioning.")
