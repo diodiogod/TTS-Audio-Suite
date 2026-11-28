@@ -109,6 +109,10 @@ Use this as the canonical list of model repositories/links for offline setup.
 | GigaAM Multilingual-v2 INT4 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4) | ~519MB | ✅ | Smallest variant |
 | GigaAM Multilingual-v2 FP16 storage | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16) | ~1.60GB | ✅ | External weights can expand to FP32 in memory |
 | GigaAM Multilingual-v2 FP32 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32) | ~3.12GB | ✅ | FP32 encoder with external weights |
+| GigaAM v4 CTC INT8 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~243MB | ✅ | Default v4 CTC format |
+| GigaAM v4 CTC INT4 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~152MB | ✅ | Smallest v4 CTC format |
+| GigaAM v4 CTC FP16 storage | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~488MB | ✅ | FP16 storage |
+| GigaAM v4 CTC FP32 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~952MB | ✅ | FP32 weights |
 
 ## Step Audio EditX
 

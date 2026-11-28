@@ -111,6 +111,7 @@
 
 **Notes:**
 
+- **GigaAM ASR**: Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English.
 - **CosyVoice3 Chinese**: Includes 18+ dialects (Cantonese, Sichuan, Dongbei, Shanghai, etc.)
 - **Higgs Audio 2**: Trained on EN, ZH (Mandarin), KO, DE, ES (English majority) - 10M hours AudioVerse dataset
 - **Higgs Audio v3**: Official model card lists 102 languages total: 85 polished-production languages and 17 usable but less polished languages.

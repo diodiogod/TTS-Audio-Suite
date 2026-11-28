@@ -1,15 +1,15 @@
-"""GigaAM Multilingual-v2 ONNX adapter for the unified ASR pipeline."""
+"""GigaAM ONNX adapter for the unified ASR pipeline."""
 
-from engines.gigaam_asr import DEFAULT_PRECISION
+from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
 from engines.gigaam_asr.runtime import (
     ENGINE_NAME,
     MAX_CLIP_SECONDS,
     MIN_CLIP_SAMPLES,
-    MODEL_NAME,
     SAMPLE_RATE,
     normalize_language,
     validate_precision,
 )
+from engines.gigaam_asr.v4_ctc import normalize_language as normalize_v4_language
 from utils.asr.types import ASRRequest, ASRResult
 
 
@@ -74,7 +74,7 @@ def _iter_audio_chunks(audio, max_samples):
         start = end
 
 
-def _request_options(req):
+def _request_options(req, language_normalizer):
     if req.task != "transcribe":
         raise ValueError("GigaAM supports transcription only. Select task=transcribe.")
     if req.timestamps != "none":
@@ -88,14 +88,17 @@ def _request_options(req):
     max_samples = int(max_seconds * SAMPLE_RATE)
     if max_samples < MIN_CLIP_SAMPLES:
         raise ValueError("Set GigaAM chunk_size to 0 or a positive duration of at least 20 ms.")
-    return normalize_language(req.language), max_samples
+    return language_normalizer(req.language), max_samples
 
 
 class GigaAMASREngineAdapter:
     def __init__(self, engine_data):
         config = engine_data.get("config", engine_data)
-        if (config.get("device", "cpu"), config.get("model_name", MODEL_NAME)) != ("cpu", MODEL_NAME):
-            raise ValueError(f"GigaAM supports {MODEL_NAME} on CPU only.")
+        self.model_name = config.get("model_name", MULTILINGUAL_MODEL_NAME)
+        if self.model_name not in (MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME):
+            raise ValueError(f"Unknown GigaAM ASR model: {self.model_name}.")
+        if config.get("device", "cpu") != "cpu":
+            raise ValueError("GigaAM ASR runs on CPU only.")
         self.precision = validate_precision(config.get("precision", DEFAULT_PRECISION))
 
     def _get_model(self):
@@ -106,14 +109,15 @@ class GigaAMASREngineAdapter:
         return unified_model_interface.load_model(ModelLoadConfig(
             engine_name=ENGINE_NAME,
             model_type="asr",
-            model_name=MODEL_NAME,
-            model_path=MODEL_NAME,
+            model_name=self.model_name,
+            model_path=self.model_name,
             device="cpu",
             additional_params=additional_params,
         ))
 
     def transcribe(self, req: ASRRequest) -> ASRResult:
-        language, max_samples = _request_options(req)
+        is_ctc = self.model_name == V4_CTC_MODEL_NAME
+        language, max_samples = _request_options(req, normalize_v4_language if is_ctc else normalize_language)
 
         import numpy as np
         from comfy.model_management import throw_exception_if_processing_interrupted
@@ -141,4 +145,5 @@ class GigaAMASREngineAdapter:
                     text_parts.append(text)
             progress.update(chunk.size)
 
-        return ASRResult(text=" ".join(text_parts), language=None if language == "auto" else language)
+        reported_language = None if is_ctc or language == "auto" else language
+        return ASRResult(text=" ".join(text_parts), language=reported_language)

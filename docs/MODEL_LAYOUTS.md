@@ -361,6 +361,8 @@ Notes:
 
 ## GigaAM ASR
 
+### Multilingual-v2
+
 ```text
 ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
 ├── config.json
@@ -381,6 +383,17 @@ INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` 
 | `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
 | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
 | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+### v4 CTC
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+├── preprocessor.onnx
+├── tokens.txt
+└── model.int8.onnx
+```
+
+Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
 
 See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 

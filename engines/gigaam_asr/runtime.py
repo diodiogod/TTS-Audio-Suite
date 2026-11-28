@@ -32,10 +32,10 @@ from pathlib import Path, PurePosixPath
 from stat import S_ISREG
 
 from engines.gigaam_asr import DEFAULT_PRECISION, GIGAAM_PRECISIONS
+from engines.gigaam_asr import MULTILINGUAL_MODEL_NAME as MODEL_NAME
 
 
 ENGINE_NAME = "gigaam_asr"
-MODEL_NAME = "gigaam-multilingual-v2"
 MODEL_REPO_ID = "ai-babai/gigaam-multilingual-v2-onnx"
 MODEL_REVISION = "2ba2f3882940b11703320abcbf3163b0247a57ef"
 SAMPLE_RATE = 16_000
@@ -113,13 +113,19 @@ def _has_model_files(directory, model_files):
 
 
 def resolve_model_dir(precision=DEFAULT_PRECISION):
+    encoder_files = _ENCODER_FILES[validate_precision(precision)]
+    subfolder = "" if precision == DEFAULT_PRECISION else precision
+    return _resolve_model_dir(
+        MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, subfolder,
+        (*encoder_files, *_COMMON_FILES), license_subfolder=subfolder,
+    )
+
+
+def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *, license_subfolder):
     from utils.models.extra_paths import get_all_tts_model_paths
     from utils.security.path_access import allowed_path
 
-    encoder_files = _ENCODER_FILES[validate_precision(precision)]
-    model_files = (*encoder_files, *_COMMON_FILES)
-    subfolder = "" if precision == DEFAULT_PRECISION else precision
-    relative_base = Path(ENGINE_NAME) / MODEL_NAME
+    relative_base = Path(ENGINE_NAME) / model_name
     roots = get_all_tts_model_paths("TTS")
     for root in roots:
         directory = Path(root) / relative_base / subfolder
@@ -128,25 +134,22 @@ def resolve_model_dir(precision=DEFAULT_PRECISION):
 
     from huggingface_hub import try_to_load_from_cache
 
-    encoder_path = PurePosixPath(subfolder, encoder_files[0]).as_posix()
-    cached = try_to_load_from_cache(MODEL_REPO_ID, encoder_path, revision=MODEL_REVISION)
+    graph_path = PurePosixPath(subfolder, model_files[0]).as_posix()
+    cached = try_to_load_from_cache(repo_id, graph_path, revision=revision)
     if isinstance(cached, str):
         directory = Path(cached).parent
         if _has_model_files(directory, model_files):
             return directory
 
-    return _download_model_dir(Path(roots[0]) / relative_base, subfolder, model_files)
-
-
-def _download_model_dir(target_base, subfolder, model_files):
     from huggingface_hub.constants import HF_HUB_OFFLINE
 
+    target_base = Path(roots[0]) / relative_base
     target_dir = target_base / subfolder
     # Suite's HTTP fallback needs an explicit guard when the host is offline.
     if HF_HUB_OFFLINE or os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "ON", "YES", "TRUE"}:
         raise FileNotFoundError(
-            f"GigaAM model assets are missing in offline mode. Place {MODEL_REPO_ID} "
-            f"at revision {MODEL_REVISION} in {target_dir} "
+            f"GigaAM model assets are missing in offline mode. Place {repo_id} "
+            f"at revision {revision} in {target_dir} "
             "or populate the pinned Hugging Face cache."
         )
 
@@ -154,25 +157,28 @@ def _download_model_dir(target_base, subfolder, model_files):
 
     # The Suite downloader preserves repo-relative paths when using the HF CLI.
     files = []
-    for name in (*model_files, *_LICENSE_FILES):
+    for name in model_files:
         path = PurePosixPath(subfolder, name).as_posix()
         file_info = {"remote": path, "local": path}
         # The shared downloader otherwise skips an existing empty asset.
-        if name in model_files and _model_file_size(target_dir / name) == 0:
+        if _model_file_size(target_dir / name) == 0:
             file_info["force_download"] = True
         files.append(file_info)
+    for name in _LICENSE_FILES:
+        path = PurePosixPath(license_subfolder, name).as_posix()
+        files.append({"remote": path, "local": path})
     base = unified_downloader.download_huggingface_model(
-        repo_id=MODEL_REPO_ID,
-        model_name=MODEL_NAME,
+        repo_id=repo_id,
+        model_name=model_name,
         files=files,
         engine_type=ENGINE_NAME,
-        revision=MODEL_REVISION,
+        revision=revision,
         target_dir=str(target_base),
     )
     if base and _has_model_files(Path(base) / subfolder, model_files):
         return Path(base) / subfolder
     raise FileNotFoundError(
-        f"GigaAM model download is incomplete. Install {MODEL_REPO_ID} at revision {MODEL_REVISION} in {target_dir}."
+        f"GigaAM model download is incomplete. Install {repo_id} at revision {revision} in {target_dir}."
     )
 
 
@@ -187,7 +193,20 @@ def _onnx_session(ort, path):
     return session
 
 
-class GigaAMASRRuntime:
+class _OnnxClipRuntime:
+    def unload(self):
+        self._sessions = None
+
+    def _sessions_for_clip(self, audio):
+        sessions = self._sessions
+        if sessions is None:
+            raise RuntimeError("GigaAM sessions were unloaded. Reload the GigaAM engine.")
+        if audio.ndim != 1 or not MIN_CLIP_SAMPLES <= audio.size <= MAX_CLIP_SECONDS * SAMPLE_RATE:
+            raise ValueError("GigaAM expects mono 16 kHz audio clips from 20 ms to 30 seconds.")
+        return sessions
+
+
+class GigaAMASRRuntime(_OnnxClipRuntime):
     """Run the full-context encoder and advance graph for the formatted e2e head."""
 
     def __init__(self, model_dir=None, *, precision=DEFAULT_PRECISION):
@@ -225,18 +244,10 @@ class GigaAMASRRuntime:
         self._language_dtype = np.float16 if inputs[2].type == "tensor(float16)" else np.float32
         self._sessions = encoder, _onnx_session(ort, directory / _ADVANCE)
 
-    def unload(self):
-        self._sessions = None
-
     def transcribe_clip(self, audio, language="auto"):
         import numpy as np
 
-        sessions = self._sessions
-        if sessions is None:
-            raise RuntimeError("GigaAM sessions were unloaded. Reload the GigaAM engine.")
-        if audio.ndim != 1 or not MIN_CLIP_SAMPLES <= audio.size <= MAX_CLIP_SECONDS * SAMPLE_RATE:
-            raise ValueError("GigaAM expects mono 16 kHz audio clips from 20 ms to 30 seconds.")
-        encoder, advance = sessions
+        encoder, advance = self._sessions_for_clip(audio)
 
         preprocessor = self._preprocessor
         frames = np.lib.stride_tricks.sliding_window_view(audio, preprocessor["win_length"])[

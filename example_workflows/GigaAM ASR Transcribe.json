@@ -13,7 +13,7 @@
       ],
       "size": [
         300,
-        86
+        112
       ],
       "flags": {},
       "order": 0,
@@ -34,7 +34,8 @@
         "Node name for S&R": "GigaAMASREngineNode"
       },
       "widgets_values": [
-        "int8"
+        "int8",
+        "gigaam-multilingual-v2"
       ],
       "color": "#332922",
       "bgcolor": "#593930"
@@ -230,7 +231,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "Upload a speech clip in **Load Audio**. Leave **precision** at **int8** on the engine for the default download. Set **language** to **Auto** or a known GigaAM language and keep **timestamps** at **none**, then run."
+        "Upload a speech clip in **Load Audio**. The engine defaults to **Multilingual-v2 INT8**. Select **gigaam-v4-ctc** for Russian or English. In **ASR Transcribe**, leave **timestamps** set to **none** and run."
       ],
       "color": "#432",
       "bgcolor": "#653"

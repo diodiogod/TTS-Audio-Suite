@@ -1032,8 +1032,8 @@ engines:
 
   - id: gigaam-asr
     name: GigaAM ASR
-    models: "Multilingual-v2 INT8, INT4, FP16 storage, FP32"
-    size: "~519MB–3.12GB"
+    models: "Multilingual-v2 and v4 CTC (INT8, INT4, FP16 storage, FP32)"
+    size: "~152MB–3.12GB"
     license: "MIT (Apache-2.0 components)"
     commercial: true
     language_summary_compact: "🌐 21 languages"
@@ -1074,6 +1074,30 @@ engines:
         size: "~3.12GB"
         auto_download: true
         notes: "FP32 encoder with external weights"
+      - component: "GigaAM v4 CTC INT8"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~243MB"
+        auto_download: true
+        notes: "Default v4 CTC format"
+      - component: "GigaAM v4 CTC INT4"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~152MB"
+        auto_download: true
+        notes: "Smallest v4 CTC format"
+      - component: "GigaAM v4 CTC FP16 storage"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~488MB"
+        auto_download: true
+        notes: "FP16 storage"
+      - component: "GigaAM v4 CTC FP32"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~952MB"
+        auto_download: true
+        notes: "FP32 weights"
 
     languages:
       ru: { supported: true, flag: "🇷🇺", notes: "" }
@@ -2080,6 +2104,7 @@ table_notes:
     dialogue. Higgs Audio 2, Higgs Audio v3, and Dots TTS accept matching text
     when provided but do not require it.
   language_support:
+    - "**GigaAM ASR**: Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English."
     - "**CosyVoice3 Chinese**: Includes 18+ dialects (Cantonese, Sichuan, Dongbei, Shanghai, etc.)"
     - "**Higgs Audio 2**: Trained on EN, ZH (Mandarin), KO, DE, ES (English majority) - 10M hours AudioVerse dataset"
     - "**Higgs Audio v3**: Official model card lists 102 languages total: 85 polished-production languages and 17 usable but less polished languages."
@@ -2147,9 +2172,9 @@ readme_model_download_table:
     auto_download: "✅"
     notes: "Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback"
   - engine: "GigaAM ASR"
-    primary_model_path: "ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/"
+    primary_model_path: "ComfyUI/models/TTS/gigaam_asr/"
     auto_download: "✅"
-    notes: "Downloads the selected CPU format on first use. Defaults to INT8."
+    notes: "Downloads the selected model and CPU format on first use. Defaults to Multilingual-v2 INT8."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2539,6 +2564,8 @@ model_layouts_markdown: |
 
   ## GigaAM ASR
 
+  ### Multilingual-v2
+
   ```text
   ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
   ├── config.json
@@ -2559,6 +2586,17 @@ model_layouts_markdown: |
   | `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
   | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
   | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+  ### v4 CTC
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+  ├── preprocessor.onnx
+  ├── tokens.txt
+  └── model.int8.onnx
+  ```
+
+  Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
 
   See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 

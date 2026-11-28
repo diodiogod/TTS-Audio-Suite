@@ -100,7 +100,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                     "Uzbek",
                 ], {
                     "default": "Auto",
-                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• GigaAM supports Auto and 21 model-specific language hints\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
+                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• GigaAM Multilingual-v2 supports Auto and 21 language hints. GigaAM v4 CTC accepts Auto, Russian, or English.\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
                 }),
                 "task": (["transcribe", "translate"], {
                     "default": "transcribe",

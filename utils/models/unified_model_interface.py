@@ -2039,13 +2039,20 @@ def register_gigaam_asr_factory():
         if config.device != "cpu":
             raise ValueError("GigaAM ASR requires device=cpu.")
 
-        from engines.gigaam_asr import DEFAULT_PRECISION
-        from engines.gigaam_asr.runtime import GigaAMASRRuntime
+        from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
+
+        if config.model_name == MULTILINGUAL_MODEL_NAME:
+            from engines.gigaam_asr.runtime import GigaAMASRRuntime as runtime_class
+        elif config.model_name == V4_CTC_MODEL_NAME:
+            from engines.gigaam_asr.v4_ctc import GigaAMV4CTCRuntime as runtime_class
+        else:
+            raise ValueError(f"Unsupported GigaAM ASR model '{config.model_name}'.")
 
         precision = config.additional_params.get("precision", DEFAULT_PRECISION)
-        print(f"🔄 Loading GigaAM ASR on CPU (precision={precision})")
-        runtime = GigaAMASRRuntime(precision=precision)
-        print(f"✅ GigaAM ASR loaded on CPU (precision={precision})")
+        variant = f"(precision={precision}) model={config.model_name}"
+        print(f"🔄 Loading GigaAM ASR on CPU {variant}")
+        runtime = runtime_class(precision=precision)
+        print(f"✅ GigaAM ASR loaded on CPU {variant}")
         return runtime
 
     unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)
