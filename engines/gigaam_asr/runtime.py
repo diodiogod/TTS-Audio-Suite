@@ -29,6 +29,7 @@ https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/blob/2ba2f3882940b11
 import json
 import os
 from pathlib import Path, PurePosixPath
+from stat import S_ISREG
 
 from engines.gigaam_asr import DEFAULT_PRECISION, GIGAAM_PRECISIONS
 
@@ -99,8 +100,16 @@ def normalize_language(language):
     raise ValueError(f"GigaAM does not support '{language}'. Select Auto or a GigaAM language.")
 
 
+def _model_file_size(path):
+    try:
+        info = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    return info.st_size if S_ISREG(info.st_mode) else None
+
+
 def _has_model_files(directory, model_files):
-    return all((directory / name).is_file() and (directory / name).stat().st_size > 0 for name in model_files)
+    return all(_model_file_size(directory / name) for name in model_files)
 
 
 def resolve_model_dir(precision=DEFAULT_PRECISION):
@@ -144,11 +153,18 @@ def _download_model_dir(target_base, subfolder, model_files):
     from utils.downloads.unified_downloader import unified_downloader
 
     # The Suite downloader preserves repo-relative paths when using the HF CLI.
-    paths = [PurePosixPath(subfolder, name).as_posix() for name in (*model_files, *_LICENSE_FILES)]
+    files = []
+    for name in (*model_files, *_LICENSE_FILES):
+        path = PurePosixPath(subfolder, name).as_posix()
+        file_info = {"remote": path, "local": path}
+        # The shared downloader otherwise skips an existing empty asset.
+        if name in model_files and _model_file_size(target_dir / name) == 0:
+            file_info["force_download"] = True
+        files.append(file_info)
     base = unified_downloader.download_huggingface_model(
         repo_id=MODEL_REPO_ID,
         model_name=MODEL_NAME,
-        files=[{"remote": path, "local": path} for path in paths],
+        files=files,
         engine_type=ENGINE_NAME,
         revision=MODEL_REVISION,
         target_dir=str(target_base),
