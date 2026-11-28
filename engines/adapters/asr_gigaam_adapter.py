@@ -119,14 +119,21 @@ class GigaAMASREngineAdapter:
         is_ctc = self.model_name == V4_CTC_MODEL_NAME
         language, max_samples = _request_options(req, normalize_v4_language if is_ctc else normalize_language)
 
-        import numpy as np
         from comfy.model_management import throw_exception_if_processing_interrupted
-        from comfy.utils import ProgressBar
 
         throw_exception_if_processing_interrupted()
         audio = _prepare_audio(req.audio)
         if req.chunk_size == 0 and audio.size > max_samples:
             raise ValueError("GigaAM clips are limited to 30 seconds. Set chunk_size to 1–30 to process longer audio.")
+
+        text = self._transcribe_chunks(audio, language, max_samples)
+        reported_language = None if is_ctc or language == "auto" else language
+        return ASRResult(text=text, language=reported_language)
+
+    def _transcribe_chunks(self, audio, language, max_samples):
+        import numpy as np
+        from comfy.model_management import throw_exception_if_processing_interrupted
+        from comfy.utils import ProgressBar
 
         model = None
         text_parts = []
@@ -145,5 +152,4 @@ class GigaAMASREngineAdapter:
                     text_parts.append(text)
             progress.update(chunk.size)
 
-        reported_language = None if is_ctc or language == "auto" else language
-        return ASRResult(text=" ".join(text_parts), language=reported_language)
+        return " ".join(text_parts)
