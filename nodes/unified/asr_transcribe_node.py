@@ -179,10 +179,16 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
 
         cache_key = None
         if enable_asr_cache:
-            audio_component = generate_stable_audio_component(reference_audio=audio_dict)
+            engine_type = engine.get("engine_type")
+            hash_audio = audio_dict
+            if engine_type == "gigaam_asr":
+                waveform = audio_dict["waveform"]
+                hash_audio = {**audio_dict, "waveform": waveform.detach().float()}
+
+            audio_component = generate_stable_audio_component(reference_audio=hash_audio)
             engine_cfg = engine.get("config", engine)
             cache_data = {
-                "engine_type": engine.get("engine_type"),
+                "engine_type": engine_type,
                 "model_name": engine_cfg.get("model_name"),
                 "model_size": engine_cfg.get("model_size"),
                 "device": engine_cfg.get("device"),
@@ -209,8 +215,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "overlap": req.overlap,
                 "audio_component": audio_component,
             }
-            if cache_data["engine_type"] == "gigaam_asr":
-                waveform = audio_dict["waveform"]
+            if engine_type == "gigaam_asr":
                 cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
                 precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
                 if precision != GIGAAM_DEFAULT_PRECISION:
