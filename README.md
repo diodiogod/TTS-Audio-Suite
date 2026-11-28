@@ -23,7 +23,7 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 <!-- ENGINE_COMPARISON_START -->
 
-## Quick Engine Comparison — 20 Engines
+## Quick Engine Comparison — 21 Engines
 
 | Engine | Languages | Size | Key Features |
 |--------|-----------|------|--------------|
@@ -37,6 +37,7 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 | **CosyVoice3** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~5.4GB | Paralinguistic tags |
 | **Qwen3-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4 | ~3-6GB | Voice design, ASR (Automatic Speech Recognition) |
 | **Granite ASR** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹 | ~4.6GB | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant) |
+| **GigaAM ASR** | 🌐 21 languages | ~810MB | Local CPU transcription with ONNX Runtime, Formatted text with punctuation and casing |
 | **Step Audio EditX** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~7GB | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles |
 | **Echo-TTS** | 🇺🇸 | ~5.3GB + ~1.8GB | Diffusion-based (~30s best), Force Speaker KV (speaker drift control) |
 | **Fish Audio S2 Pro** | 🌐 80+ languages | ~10.3GB / ~8.0GB | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references |
@@ -910,7 +911,7 @@ Instruct: 用兴奋的语气说话。
 <summary><h3>Qwen3-TTS - 4 Model Types with Text-to-Voice Design</h3></summary>
 
 **NEW in v4.19**: Alibaba's Qwen3-TTS with 3 distinct TTS model types - CustomVoice presets, dedicated text-to-voice design, and zero-shot voice cloning. The engine's **model** dropdown exposes every checkpoint and marks installed checkpoints with a `local:` prefix. Model-specific controls appear only when they apply.
-**NEW**: ✏️ Unified ASR Transcribe support now includes **Qwen3-ASR** and **Granite ASR**, giving the suite a second ASR engine option with optional custom timestamps/SRT for Granite via the reused Qwen forced aligner. Granite `4.1 plus` also adds native speaker diarization and native word timestamps.
+✏️ Unified ASR Transcribe accepts **Qwen3-ASR**, **Granite ASR**, and **GigaAM ASR**. Granite can produce optional timestamps/SRT via the reused Qwen forced aligner. Granite `4.1 plus` also adds native speaker diarization and native word timestamps.
 
 **Model Types:**
 
@@ -943,7 +944,7 @@ Instruct: 用兴奋的语气说话。
 
 **Unified Features Support:**
 - Works with all project features: character switching, language switching, pause tags, SRT timing, Step Audio EditX post-processing
-- **ASR Transcription**: The ✏️ ASR Transcribe node now supports both Qwen3-ASR and Granite ASR
+- **ASR Transcription**: ✏️ ASR Transcribe supports Qwen3-ASR, Granite ASR, and GigaAM ASR.
 
 **Voice Designer Node:**
 
@@ -1071,7 +1072,7 @@ This matters because the suite can now:
 
 **Current intended use:**
 
-* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR** or **Granite ASR**
+* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR** or **Granite ASR**, or formatted text with **GigaAM ASR**
 * `📝 ASR Punctuation / Truecase` mainly for low-punctuation ASR outputs like Granite
 * `📺 Text to SRT Builder` to turn cleaned text + ASR timing data into final SRT
 
@@ -1083,7 +1084,7 @@ Granite note:
 
 **Workflow example:**
 
-Use the new [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) workflow for both **Granite ASR** and **Qwen3-ASR** examples.
+Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR** or [GigaAM ASR Transcribe](example_workflows/GigaAM%20ASR%20Transcribe.json) for CPU transcription. See the [GigaAM ASR guide](docs/GIGAAM_ASR_GUIDE.md) for optional dependencies, language hints, and offline setup.
 
 </details>
 
@@ -1574,6 +1575,7 @@ For offline/manual setup:
 | MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
 | MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
 | Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
+| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/` | ✅ | CPU INT8 downloads on first use. Requires optional ONNX Runtime and SentencePiece. |
 | Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
 | Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
 | DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |

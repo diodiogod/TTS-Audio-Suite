@@ -2027,6 +2027,23 @@ def register_granite_asr_factory():
     unified_model_interface.register_model_factory("granite_asr", "asr", granite_asr_factory)
 
 
+def register_gigaam_asr_factory():
+    """Register the optional CPU ONNX ASR runtime."""
+
+    def gigaam_asr_factory(config: ModelLoadConfig):
+        if config.device != "cpu":
+            raise ValueError("GigaAM ASR requires device=cpu.")
+
+        from engines.gigaam_asr.runtime import GigaAMASRRuntime
+
+        print("🔄 Loading GigaAM ASR on CPU")
+        runtime = GigaAMASRRuntime()
+        print("✅ GigaAM ASR loaded on CPU")
+        return runtime
+
+    unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)
+
+
 def initialize_all_factories():
     """Initialize all model factories"""
     register_chatterbox_factory()
@@ -2051,6 +2068,7 @@ def initialize_all_factories():
     register_qwen3_asr_factory()
     register_qwen3_aligner_factory()
     register_granite_asr_factory()
+    register_gigaam_asr_factory()
 
 
 # Auto-initialize on import

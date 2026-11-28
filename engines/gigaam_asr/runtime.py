@@ -1,0 +1,218 @@
+"""CPU runtime for the published GigaAM Multilingual-v2 RNN-T INT8 package.
+
+Adapted from the v0.3.1 ONNX client, packaged by Maksim Popkov:
+https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/blob/2ba2f3882940b11703320abcbf3163b0247a57ef/multi_client.py
+"""
+
+# MIT License
+#
+# Copyright (c) 2026 Giga
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+import json
+import os
+from pathlib import Path
+
+
+ENGINE_NAME = "gigaam_asr"
+MODEL_NAME = "gigaam-multilingual-v2"
+MODEL_REPO_ID = "ai-babai/gigaam-multilingual-v2-onnx"
+MODEL_REVISION = "2ba2f3882940b11703320abcbf3163b0247a57ef"
+SAMPLE_RATE = 16_000
+MAX_CLIP_SECONDS = 30
+MIN_CLIP_SAMPLES = 320
+
+GIGAAM_LANGUAGES = {
+    "auto": "Auto",
+    "ru": "Russian",
+    "en": "English",
+    "kk": "Kazakh",
+    "ky": "Kyrgyz",
+    "uz": "Uzbek",
+    "be": "Belarusian",
+    "fr": "French",
+    "es": "Spanish",
+    "ba": "Bashkir",
+    "ka": "Georgian",
+    "hy": "Armenian",
+    "ro": "Romanian",
+    "tk": "Turkmen",
+    "az": "Azerbaijani",
+    "tg": "Tajik",
+    "de": "German",
+    "it": "Italian",
+    "nl": "Dutch",
+    "pl": "Polish",
+    "pt": "Portuguese",
+    "tt": "Tatar",
+}
+
+_PREFIX = "multilingual_v2_rnnt"
+_ENCODER = f"{_PREFIX}_encoder.int8.onnx"
+_ADVANCE = f"{_PREFIX}_advance.onnx"
+_MEL = f"{_PREFIX}_mel.npz"
+_TOKENIZER = f"{_PREFIX}_e2e_tokenizer.model"
+_MODEL_FILES = ("config.json", "manifest.json", _ENCODER, _ADVANCE, _MEL, _TOKENIZER)
+_LICENSE_FILES = ("LICENSE", "LICENSE-APACHE-2.0", "NOTICE")
+
+
+def normalize_language(language):
+    hint = (language or "").strip().lower()
+    if not hint:
+        return "auto"
+    if hint == "kz":
+        return "kk"
+    for code, label in GIGAAM_LANGUAGES.items():
+        if hint in (code, label.lower()):
+            return code
+    raise ValueError(f"GigaAM does not support '{language}'. Select Auto or a GigaAM language.")
+
+
+def _has_model_files(directory):
+    return all((directory / name).is_file() and (directory / name).stat().st_size > 0 for name in _MODEL_FILES)
+
+
+def resolve_model_dir():
+    from utils.models.extra_paths import get_all_tts_model_paths
+    from utils.security.path_access import allowed_path
+
+    relative_dir = Path(ENGINE_NAME) / MODEL_NAME
+    roots = get_all_tts_model_paths("TTS")
+    for root in roots:
+        directory = Path(root) / relative_dir
+        if _has_model_files(directory):
+            return Path(allowed_path(directory))
+
+    from huggingface_hub import try_to_load_from_cache
+    from huggingface_hub.constants import HF_HUB_OFFLINE
+
+    cached = try_to_load_from_cache(MODEL_REPO_ID, _ENCODER, revision=MODEL_REVISION)
+    if isinstance(cached, str):
+        directory = Path(cached).parent
+        if _has_model_files(directory):
+            return directory
+
+    # Suite's HTTP fallback needs an explicit guard when the host is offline.
+    if HF_HUB_OFFLINE or os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "ON", "YES", "TRUE"}:
+        raise FileNotFoundError(
+            f"GigaAM model assets are missing in offline mode. Place {MODEL_REPO_ID} "
+            f"at revision {MODEL_REVISION} in {Path(roots[0]) / relative_dir} "
+            "or populate the pinned Hugging Face cache."
+        )
+
+    from utils.downloads.unified_downloader import unified_downloader
+
+    directory = unified_downloader.download_huggingface_model(
+        repo_id=MODEL_REPO_ID,
+        model_name=MODEL_NAME,
+        files=[{"remote": name, "local": name} for name in (*_MODEL_FILES, *_LICENSE_FILES)],
+        engine_type=ENGINE_NAME,
+        revision=MODEL_REVISION,
+        target_dir=str(Path(roots[0]) / relative_dir),
+    )
+    if not directory or not _has_model_files(Path(directory)):
+        raise FileNotFoundError(
+            f"GigaAM model download is incomplete. Install {MODEL_REPO_ID} "
+            f"at revision {MODEL_REVISION} in {Path(roots[0]) / relative_dir}."
+        )
+    return Path(directory)
+
+
+def _onnx_session(ort, path):
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 3
+    options.inter_op_num_threads = 1
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    session = ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
+    session.disable_fallback()
+    return session
+
+
+class GigaAMASRRuntime:
+    """Run the full-context encoder and advance graph for the formatted e2e head."""
+
+    def __init__(self, model_dir=None):
+        try:
+            import numpy as np
+            import onnxruntime as ort
+            import sentencepiece as spm
+        except ImportError as exc:
+            raise ImportError(
+                "GigaAM requires NumPy, ONNX Runtime and SentencePiece. "
+                "Install onnxruntime and sentencepiece in ComfyUI's Python environment."
+            ) from exc
+
+        directory = Path(model_dir) if model_dir is not None else resolve_model_dir()
+        if not _has_model_files(directory):
+            raise FileNotFoundError(f"Incomplete GigaAM Multilingual-v2 INT8 package in {directory}.")
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        cfg = json.loads((directory / "config.json").read_text(encoding="utf-8"))["cfg"]
+        language = cfg["language_conditioning"]
+        self._slots = {code: index for index, code in enumerate(("auto", *language["languages"]))}
+        self._num_slots = language["num_slots"]
+        self._preprocessor = cfg["preprocessor"]
+        self._head = manifest["head_order"].index("e2e")
+        with np.load(directory / _MEL, allow_pickle=False) as mel:
+            self._window = mel["window"]
+            self._filterbank = mel["filterbank"]
+        self._tokenizer = spm.SentencePieceProcessor(model_file=str(directory / _TOKENIZER))
+        encoder = _onnx_session(ort, directory / _ENCODER)
+        inputs = encoder.get_inputs()
+        if len(inputs) != 3 or inputs[2].name != "language_vector":
+            raise ValueError("Expected the GigaAM full-context ONNX encoder with language conditioning.")
+        self._encoder_inputs = [item.name for item in inputs]
+        self._features_dtype = np.float16 if inputs[0].type == "tensor(float16)" else np.float32
+        self._language_dtype = np.float16 if inputs[2].type == "tensor(float16)" else np.float32
+        self._sessions = encoder, _onnx_session(ort, directory / _ADVANCE)
+
+    def unload(self):
+        self._sessions = None
+
+    def transcribe_clip(self, audio, language="auto"):
+        import numpy as np
+
+        sessions = self._sessions
+        if sessions is None:
+            raise RuntimeError("GigaAM sessions were unloaded. Reload the GigaAM engine.")
+        if audio.ndim != 1 or not MIN_CLIP_SAMPLES <= audio.size <= MAX_CLIP_SECONDS * SAMPLE_RATE:
+            raise ValueError("GigaAM expects mono 16 kHz audio clips from 20 ms to 30 seconds.")
+        encoder, advance = sessions
+
+        preprocessor = self._preprocessor
+        frames = np.lib.stride_tricks.sliding_window_view(audio, preprocessor["win_length"])[
+            ::preprocessor["hop_length"]
+        ]
+        spectrum = np.fft.rfft(frames * self._window, n=preprocessor["n_fft"])
+        power = spectrum.real**2 + spectrum.imag**2
+        # Compute the same mel contraction without BLAS warnings in the host NumPy build.
+        mel_power = np.einsum("tf,fm->tm", power, self._filterbank)
+        mel = np.log(np.clip(mel_power, 1e-9, 1e9))
+        features = mel.T[None, :, :].astype(self._features_dtype, copy=False)
+
+        lang_vector = np.zeros((1, self._num_slots), dtype=self._language_dtype)
+        lang_vector[0, self._slots[normalize_language(language)]] = 1
+        sizes = np.array([features.shape[-1]], dtype=np.int64)
+        lengths, projected = encoder.run(
+            None, dict(zip(self._encoder_inputs, (features, sizes, lang_vector), strict=True))
+        )
+        (tokens,) = advance.run(None, {"projected": projected, "lengths": lengths})
+        row = tokens[:, self._head, 0]
+        return self._tokenizer.decode(row[row >= 0].tolist())

@@ -1030,6 +1030,69 @@ engines:
       speed_performance: { supported: "partial", notes: "Moderate" }
       reference_free_tts: { supported: null, notes: "N/A" }
 
+  - id: gigaam-asr
+    name: GigaAM ASR
+    models: "GigaAM Multilingual-v2 INT8"
+    size: "~810MB"
+    license: "MIT (Apache-2.0 components)"
+    commercial: true
+    language_summary_compact: "🌐 21 languages"
+
+    capabilities:
+      tts: false
+      srt: false
+      vc: false
+      asr: true
+      training: false
+
+    special_features:
+      - "Local CPU transcription with ONNX Runtime"
+      - "Formatted text with punctuation and casing"
+
+    model_sources:
+      - component: "GigaAM Multilingual-v2 INT8"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef"
+        size: "~810MB"
+        auto_download: true
+        notes: "CPU RNN-T with the formatted-text tokenizer"
+
+    languages:
+      ru: { supported: true, flag: "🇷🇺", notes: "" }
+      en: { supported: true, flag: "🇺🇸", notes: "" }
+      kk: { supported: true, flag: "🇰🇿", notes: "" }
+      ky: { supported: true, flag: "🇰🇬", notes: "" }
+      uz: { supported: true, flag: "🇺🇿", notes: "" }
+      be: { supported: true, flag: "🇧🇾", notes: "" }
+      fr: { supported: true, flag: "🇫🇷", notes: "" }
+      es: { supported: true, flag: "🇪🇸", notes: "" }
+      ba: { supported: true, flag: "🇷🇺", notes: "" }
+      ka: { supported: true, flag: "🇬🇪", notes: "" }
+      hy: { supported: true, flag: "🇦🇲", notes: "" }
+      ro: { supported: true, flag: "🇷🇴", notes: "" }
+      tk: { supported: true, flag: "🇹🇲", notes: "" }
+      az: { supported: true, flag: "🇦🇿", notes: "" }
+      tg: { supported: true, flag: "🇹🇯", notes: "" }
+      de: { supported: true, flag: "🇩🇪", notes: "" }
+      it: { supported: true, flag: "🇮🇹", notes: "" }
+      nl: { supported: true, flag: "🇳🇱", notes: "" }
+      pl: { supported: true, flag: "🇵🇱", notes: "" }
+      pt: { supported: true, flag: "🇵🇹", notes: "" }
+      tt: { supported: true, flag: "🇷🇺", notes: "" }
+
+    features:
+      voice_cloning: { supported: false, notes: "" }
+      reference_transcript: { requirement: not_applicable }
+      native_multi_speaker: { supported: false, notes: "" }
+      voice_conversion: { supported: false, notes: "" }
+      asr_transcribe: { supported: true, notes: "" }
+      emotion_control: { supported: false, notes: "" }
+      native_long_form: { supported: false, notes: "" }
+      community_finetunes: { supported: false, notes: "" }
+      vram_efficient: { supported: true, notes: "(CPU)" }
+      speed_performance: { supported: null, notes: "" }
+      reference_free_tts: { supported: null, notes: "N/A" }
+
   - id: step-editx
     name: Step Audio EditX
     models: "3B LLM + CosyVoice"
@@ -1950,8 +2013,10 @@ language_metadata:
   sl: { name: "Slovene", code: "SL", flag: "🇸🇮" }
   tl: { name: "Tagalog", code: "TL", flag: "🇵🇭" }
   tg: { name: "Tajik", code: "TG", flag: "🇹🇯" }
+  tt: { name: "Tatar", code: "TT", flag: "🇷🇺" }
   ta: { name: "Tamil", code: "TA", flag: "🇮🇳" }
   te: { name: "Telugu", code: "TE", flag: "🇮🇳" }
+  tk: { name: "Turkmen", code: "TK", flag: "🇹🇲" }
   uk: { name: "Ukrainian", code: "UK", flag: "🇺🇦" }
   ur: { name: "Urdu", code: "UR", flag: "🇵🇰" }
   ug: { name: "Uyghur", code: "UG", flag: "🇨🇳" }
@@ -2063,6 +2128,10 @@ readme_model_download_table:
     primary_model_path: "ComfyUI/models/TTS/granite_asr/"
     auto_download: "✅"
     notes: "Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback"
+  - engine: "GigaAM ASR"
+    primary_model_path: "ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/"
+    auto_download: "✅"
+    notes: "CPU INT8 downloads on first use. Requires optional ONNX Runtime and SentencePiece."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2449,6 +2518,23 @@ model_layouts_markdown: |
   - Granite downloads into its own `granite_asr` folder.
   - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
   - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
+
+  ## GigaAM ASR
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+  ├── config.json
+  ├── manifest.json
+  ├── multilingual_v2_rnnt_encoder.int8.onnx
+  ├── multilingual_v2_rnnt_advance.onnx
+  ├── multilingual_v2_rnnt_mel.npz
+  ├── multilingual_v2_rnnt_e2e_tokenizer.model
+  ├── LICENSE
+  ├── LICENSE-APACHE-2.0
+  └── NOTICE
+  ```
+
+  See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for optional packages and offline setup.
 
   ## Echo-TTS
 

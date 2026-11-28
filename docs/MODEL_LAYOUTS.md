@@ -359,6 +359,23 @@ Notes:
 - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
 - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
 
+## GigaAM ASR
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+├── config.json
+├── manifest.json
+├── multilingual_v2_rnnt_encoder.int8.onnx
+├── multilingual_v2_rnnt_advance.onnx
+├── multilingual_v2_rnnt_mel.npz
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+├── LICENSE
+├── LICENSE-APACHE-2.0
+└── NOTICE
+```
+
+See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for optional packages and offline setup.
+
 ## Echo-TTS
 
 ```text

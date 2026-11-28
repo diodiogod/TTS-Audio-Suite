@@ -48,7 +48,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
         return {
             "required": {
                 "engine": ("TTS_ENGINE", {
-                    "tooltip": "ASR-capable engine configuration (for example Qwen3-TTS Engine or Granite ASR Engine). This node auto-routes to the correct ASR adapter based on the engine type."
+                    "tooltip": "ASR-capable engine configuration (for example Qwen3-TTS Engine, Granite ASR Engine, or GigaAM ASR Engine). This node auto-routes to the correct ASR adapter based on the engine type."
                 }),
                 "audio": (any_typ, {
                     "tooltip": "Audio to transcribe. Accepts AUDIO, Character Voices output, or VideoHelper audio."
@@ -85,18 +85,29 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                     "Greek",
                     "Romanian",
                     "Hungarian",
-                    "Macedonian"
+                    "Macedonian",
+                    "Armenian",
+                    "Azerbaijani",
+                    "Bashkir",
+                    "Belarusian",
+                    "Georgian",
+                    "Kazakh",
+                    "Kyrgyz",
+                    "Tajik",
+                    "Tatar",
+                    "Turkmen",
+                    "Uzbek",
                 ], {
                     "default": "Auto",
-                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
+                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• GigaAM supports Auto and 21 model-specific language hints\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
                 }),
                 "task": (["transcribe", "translate"], {
                     "default": "transcribe",
-                    "tooltip": "Task mode:\n• transcribe: Same-language transcription\n• translate: Experimental speech translation to the engine's configured ASR translation target\n\nImportant:\n• Translation support varies a lot by engine and backend\n• In this repo, current ASR translation paths are prompt-driven rather than fully native task APIs\n• Expect uneven quality depending on language pair and model\n• Translation target is configured on the engine node, not here"
+                    "tooltip": "Task mode:\n• transcribe: Same-language transcription\n• translate: Experimental speech translation to the engine's configured ASR translation target\n\nImportant:\n• GigaAM supports transcribe only\n• Translation support varies a lot by engine and backend\n• In this repo, current ASR translation paths are prompt-driven rather than fully native task APIs\n• Expect uneven quality depending on language pair and model\n• Translation target is configured on the engine node, not here"
                 }),
                 "timestamps": (["none", "word"], {
                     "default": "none",
-                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
+                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGigaAM requires none.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
@@ -104,7 +115,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "overlap": ("INT", {
                     "default": 2, "min": 0, "max": 30, "step": 1,
-                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries."
+                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries where supported. GigaAM uses non-overlapping chunks."
                 }),
                 "enable_asr_cache": ("BOOLEAN", {
                     "default": True,
@@ -112,7 +123,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "diarization": ("BOOLEAN", {
                     "default": False,
-                    "tooltip": "Speaker Diarization (Speaker Attribution):\n• True: Attribute speech to speakers if supported (for example [Speaker 1] hello)\n• False: Plain transcription without speaker turns\n\nGranite note: Native speaker attribution is supported on the 'plus' model variant. If combined with word-level timestamps, the system automatically uses the Qwen forced aligner to time-align the speakers' words."
+                    "tooltip": "Speaker Diarization (Speaker Attribution):\n• True: Attribute speech to speakers if supported (for example [Speaker 1] hello)\n• False: Plain transcription without speaker turns\n\nKeep diarization off when using GigaAM.\n\nGranite note: Native speaker attribution is supported on the 'plus' model variant. If combined with word-level timestamps, the system automatically uses the Qwen forced aligner to time-align the speakers' words."
                 }),
             }
         }

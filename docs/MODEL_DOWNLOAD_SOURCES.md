@@ -101,6 +101,12 @@ Use this as the canonical list of model repositories/links for offline setup.
 | granite-speech-4.1-2b-plus | [ibm-granite/granite-speech-4.1-2b-plus](https://huggingface.co/ibm-granite/granite-speech-4.1-2b-plus) | ~4.6GB | ✅ | Plus variant supporting native speaker diarization and word-level timestamps |
 | Qwen3-ForcedAligner-0.6B | [Qwen/Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) | N/A | ✅ | Optional custom word-level timestamps/SRT path; reused from Qwen folder |
 
+## GigaAM ASR
+
+| Component | Source | Size | Auto-Download | Notes |
+|---|---|---|---|---|
+| GigaAM Multilingual-v2 INT8 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) | ~810MB | ✅ | CPU RNN-T with the formatted-text tokenizer |
+
 ## Step Audio EditX
 
 | Component | Source | Size | Auto-Download | Notes |
