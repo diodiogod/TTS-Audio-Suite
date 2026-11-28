@@ -210,6 +210,8 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "audio_component": audio_component,
             }
             if cache_data["engine_type"] == "gigaam_asr":
+                waveform = audio_dict["waveform"]
+                cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
                 precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
                 if precision != GIGAAM_DEFAULT_PRECISION:
                     cache_data["precision"] = precision
