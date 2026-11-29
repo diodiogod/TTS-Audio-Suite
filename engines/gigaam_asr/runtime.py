@@ -112,16 +112,16 @@ def _has_model_files(directory, model_files):
     return all(_model_file_size(directory / name) for name in model_files)
 
 
-def resolve_model_dir(precision=DEFAULT_PRECISION):
+def resolve_model_dir(precision=DEFAULT_PRECISION, *, download=True):
     encoder_files = _ENCODER_FILES[validate_precision(precision)]
     subfolder = "" if precision == DEFAULT_PRECISION else precision
     return _resolve_model_dir(
         MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, subfolder,
-        (*encoder_files, *_COMMON_FILES), license_subfolder=subfolder,
+        (*encoder_files, *_COMMON_FILES), license_subfolder=subfolder, download=download,
     )
 
 
-def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *, license_subfolder):
+def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *, license_subfolder, download=True):
     from utils.models.extra_paths import get_all_tts_model_paths
     from utils.security.path_access import allowed_path
 
@@ -133,7 +133,7 @@ def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *,
             return Path(allowed_path(directory))
 
     cached = _cached_model_dir(repo_id, revision, subfolder, model_files)
-    if cached is not None:
+    if cached is not None or not download:
         return cached
 
     return _download_model_dir(

@@ -37,7 +37,7 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 | **CosyVoice3** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~5.4GB | Paralinguistic tags |
 | **Qwen3-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4 | ~3-6GB | Voice design, ASR (Automatic Speech Recognition) |
 | **Granite ASR** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹 | ~4.6GB | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant) |
-| **GigaAM ASR** | 🌐 21 languages | ~152MB–3.12GB | Local CPU transcription with ONNX Runtime, Formatted text with punctuation and casing |
+| **GigaAM ASR** | 🌐 21 languages | ~152MB–3.12GB | ONNX CPU transcription or PyTorch CPU/CUDA with native word timings |
 | **Step Audio EditX** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~7GB | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles |
 | **Echo-TTS** | 🇺🇸 | ~5.3GB + ~1.8GB | Diffusion-based (~30s best), Force Speaker KV (speaker drift control) |
 | **Fish Audio S2 Pro** | 🌐 80+ languages | ~10.3GB / ~8.0GB | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references |
@@ -1072,7 +1072,7 @@ This matters because the suite can now:
 
 **Current intended use:**
 
-* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR** or **Granite ASR**, or formatted text with **GigaAM ASR**
+* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR**, **Granite ASR**, or **GigaAM ASR** (PyTorch)
 * `📝 ASR Punctuation / Truecase` mainly for low-punctuation ASR outputs like Granite
 * `📺 Text to SRT Builder` to turn cleaned text + ASR timing data into final SRT
 
@@ -1084,7 +1084,7 @@ Granite note:
 
 **Workflow example:**
 
-Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR** or [GigaAM ASR Transcribe](example_workflows/GigaAM%20ASR%20Transcribe.json) for CPU transcription. See the [GigaAM ASR guide](docs/GIGAAM_ASR_GUIDE.md) for optional dependencies, language hints, and offline setup.
+Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR** or [GigaAM ASR Transcribe](example_workflows/GigaAM%20ASR%20Transcribe.json) for local GigaAM transcription. See the [GigaAM ASR guide](docs/GIGAAM_ASR_GUIDE.md) for optional dependencies, language hints, and offline setup.
 
 </details>
 
@@ -1575,7 +1575,7 @@ For offline/manual setup:
 | MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
 | MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
 | Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
-| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected model and CPU format on first use. Defaults to Multilingual-v2 INT8. |
+| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX format or official PyTorch checkpoint on first use. Defaults to Multilingual-v2 ONNX INT8. |
 | Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
 | Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
 | DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |

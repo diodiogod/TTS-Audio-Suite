@@ -58,6 +58,14 @@ def normalize_language(language):
     raise ValueError("GigaAM v4 CTC supports Russian and English. Select Auto, Russian, or English.")
 
 
+def resolve_model_dir(precision=DEFAULT_PRECISION, *, download=True):
+    return _resolve_model_dir(
+        V4_CTC_MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, _SUBFOLDER,
+        (_GRAPHS[validate_precision(precision)], _FRONTEND, _TOKENS),
+        license_subfolder="", download=download,
+    )
+
+
 class GigaAMV4CTCRuntime(_OnnxClipRuntime):
     """Run the ONNX log-mel frontend and formatted CTC head."""
 
@@ -69,9 +77,7 @@ class GigaAMV4CTCRuntime(_OnnxClipRuntime):
             raise ImportError("Install onnxruntime in ComfyUI's Python environment for GigaAM v4 CTC.") from exc
 
         files = (graph, _FRONTEND, _TOKENS)
-        directory = Path(model_dir) if model_dir is not None else _resolve_model_dir(
-            V4_CTC_MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, _SUBFOLDER, files, license_subfolder="",
-        )
+        directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)
         if not _has_model_files(directory, files):
             raise FileNotFoundError(f"Incomplete GigaAM v4 CTC {precision.upper()} package in {directory}.")
 

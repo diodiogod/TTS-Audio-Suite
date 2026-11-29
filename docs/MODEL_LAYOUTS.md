@@ -395,6 +395,19 @@ ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
 
 Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
 
+### Official PyTorch checkpoints
+
+```text
+ComfyUI/models/TTS/gigaam_asr/pytorch/
+├── v4_ctc.ckpt
+├── multilingual_v2_rnnt.ckpt
+├── multilingual_v2_rnnt_raw_tokenizer.model
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+└── vad.ckpt
+```
+
+The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
+
 See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 
 ## Echo-TTS

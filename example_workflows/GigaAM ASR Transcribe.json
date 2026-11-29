@@ -13,7 +13,7 @@
       ],
       "size": [
         300,
-        112
+        202
       ],
       "flags": {},
       "order": 0,
@@ -35,7 +35,10 @@
       },
       "widgets_values": [
         "int8",
-        "gigaam-multilingual-v2"
+        "gigaam-multilingual-v2",
+        "onnx",
+        "auto",
+        "auto"
       ],
       "color": "#332922",
       "bgcolor": "#593930"
@@ -45,7 +48,7 @@
       "type": "LoadAudio",
       "pos": [
         80,
-        235
+        340
       ],
       "size": [
         300,
@@ -218,11 +221,11 @@
       "type": "MarkdownNote",
       "pos": [
         80,
-        445
+        525
       ],
       "size": [
         668,
-        110
+        135
       ],
       "flags": {},
       "order": 5,
@@ -231,7 +234,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "Upload a speech clip in **Load Audio**. The engine defaults to **Multilingual-v2 INT8**. Select **gigaam-v4-ctc** for Russian or English. In **ASR Transcribe**, leave **timestamps** set to **none** and run."
+        "Upload a speech clip in **Load Audio**. The default is **Multilingual-v2 ONNX INT8**. Select **gigaam-v4-ctc** for Russian or English. For native word timings, install the official GigaAM package, select **pytorch** in the engine, set **timestamps** to **word**, and connect **text** and **asr_timing_data** to **Text to SRT Builder**."
       ],
       "color": "#432",
       "bgcolor": "#653"

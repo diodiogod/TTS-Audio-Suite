@@ -17,7 +17,7 @@ class GigaAMASREngineNode:
     def INPUT_TYPES(cls):
         return {
             "required": {},
-            # ComfyUI saves widget values by position. Keep precision first.
+            # ComfyUI saves widget values by position. Keep the ONNX widgets first.
             "optional": {
                 "precision": (list(GIGAAM_PRECISIONS), {
                     "default": DEFAULT_PRECISION,
@@ -30,6 +30,18 @@ class GigaAMASREngineNode:
                     "default": MULTILINGUAL_MODEL_NAME,
                     "tooltip": "Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English.",
                 }),
+                "backend": (["onnx", "pytorch"], {
+                    "default": "onnx",
+                    "tooltip": "ONNX runs on CPU. PyTorch supports CPU, CUDA, native word timings, and voice activity detection for long recordings.",
+                }),
+                "device": (["auto", "cuda", "cpu"], {
+                    "default": "auto",
+                    "tooltip": "Auto uses CUDA when available for PyTorch, or CPU otherwise. ONNX requires CPU.",
+                }),
+                "torch_precision": (["auto", "float32", "float16"], {
+                    "default": "auto",
+                    "tooltip": "PyTorch encoder precision. Auto uses float16 on CUDA and float32 on CPU. Float16 requires CUDA.",
+                }),
             },
         }
 
@@ -38,18 +50,27 @@ class GigaAMASREngineNode:
     FUNCTION = "create_engine_config"
     CATEGORY = "TTS Audio Suite/⚙️ Engines"
     DESCRIPTION = (
-        "GigaAM runs on CPU. Connect to ASR Transcribe and "
-        "set task to transcribe, timestamps to none, and diarization off."
+        "Connect to ASR Transcribe with task=transcribe and diarization off. "
+        "Use the PyTorch backend for CUDA or word timestamps."
     )
 
-    def create_engine_config(self, precision=DEFAULT_PRECISION, model_name=MULTILINGUAL_MODEL_NAME):
+    def create_engine_config(
+        self,
+        precision=DEFAULT_PRECISION,
+        model_name=MULTILINGUAL_MODEL_NAME,
+        backend="onnx",
+        device="auto",
+        torch_precision="auto",
+    ):
         return ({
             "engine_type": "gigaam_asr",
             "config": {
                 "engine_type": "gigaam_asr",
                 "model_name": model_name,
                 "precision": precision,
-                "device": "cpu",
+                "backend": backend,
+                "device": "cpu" if backend == "onnx" and device == "auto" else device,
+                "torch_precision": torch_precision,
             },
             "capabilities": ["asr"],
         },)

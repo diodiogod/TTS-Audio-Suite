@@ -360,6 +360,8 @@ def setup_api_routes():
         register_runtime_settings_routes(PromptServer.instance.routes, web)
         from utils.audio.voice_capture_api import register_voice_capture_routes
         register_voice_capture_routes(PromptServer.instance.routes, web)
+        from engines.gigaam_asr.model_status import register_gigaam_model_status_route
+        register_gigaam_model_status_route(PromptServer.instance.routes, web)
 
         @PromptServer.instance.routes.get("/api/tts-audio-suite/index-tts-emotion-presets")
         async def get_index_tts_emotion_presets_endpoint(request):

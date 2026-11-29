@@ -24,6 +24,7 @@ base_spec.loader.exec_module(base_module)
 BaseChatterBoxNode = base_module.BaseChatterBoxNode
 
 from engines.gigaam_asr import DEFAULT_PRECISION as GIGAAM_DEFAULT_PRECISION
+from engines.gigaam_asr import MULTILINGUAL_MODEL_NAME as GIGAAM_DEFAULT_MODEL
 from utils.asr.types import ASRRequest, asr_result_to_json
 from utils.asr.pipeline import run_asr, format_asr_info, append_info_items
 from utils.audio.audio_hash import generate_stable_audio_component
@@ -108,15 +109,15 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "timestamps": (["none", "word"], {
                     "default": "none",
-                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGigaAM requires none.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
+                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGigaAM PyTorch provides native word timings. GigaAM ONNX requires none.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
-                    "tooltip": "Chunk size in seconds. 0 = no chunking (use for short audio only)."
+                    "tooltip": "Chunk size in seconds. 0 = no chunking (use for short audio only). GigaAM PyTorch splits long recordings using its native voice activity detector."
                 }),
                 "overlap": ("INT", {
                     "default": 2, "min": 0, "max": 30, "step": 1,
-                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries where supported. GigaAM uses non-overlapping chunks."
+                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries where supported. GigaAM does not use this setting."
                 }),
                 "enable_asr_cache": ("BOOLEAN", {
                     "default": True,
@@ -178,8 +179,8 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
         )
 
         cache_key = None
+        engine_type = engine.get("engine_type")
         if enable_asr_cache:
-            engine_type = engine.get("engine_type")
             hash_audio = audio_dict
             if engine_type == "gigaam_asr":
                 waveform = audio_dict["waveform"]
@@ -217,9 +218,26 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
             }
             if engine_type == "gigaam_asr":
                 cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
-                precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
-                if precision != GIGAAM_DEFAULT_PRECISION:
-                    cache_data["precision"] = precision
+                backend = engine_cfg.get("backend", "onnx")
+                if backend == "pytorch":
+                    from engines.gigaam_asr.torch_runtime import resolve_torch_options
+
+                    precision, device = resolve_torch_options(
+                        engine_cfg.get("torch_precision", "auto"), engine_cfg.get("device", "auto"),
+                    )
+                    cache_data.update(
+                        backend=backend,
+                        model_name=engine_cfg.get("model_name", GIGAAM_DEFAULT_MODEL),
+                        precision=precision,
+                        device=device,
+                    )
+                    del cache_data["chunk_size"], cache_data["overlap"]
+                else:
+                    if backend != "onnx":
+                        raise ValueError("GigaAM backend must be onnx or pytorch.")
+                    precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
+                    if precision != GIGAAM_DEFAULT_PRECISION:
+                        cache_data["precision"] = precision
             cache_key = str(sorted(cache_data.items()))
             cached = GLOBAL_ASR_CACHE.get(cache_key)
             if cached is not None:
@@ -238,7 +256,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "WARNINGS",
                 "Word timing data was requested, but this run returned no timed segments.",
             )
-            if not forced_aligner_enabled:
+            if engine_type != "gigaam_asr" and not forced_aligner_enabled:
                 info = append_info_items(
                     info,
                     "NOTES",

@@ -2033,11 +2033,24 @@ def register_granite_asr_factory():
 
 
 def register_gigaam_asr_factory():
-    """Register the optional CPU ONNX ASR runtime."""
+    """Register the ONNX and PyTorch GigaAM runtimes."""
 
     def gigaam_asr_factory(config: ModelLoadConfig):
+        backend = config.additional_params.get("backend", "onnx")
+        if backend == "pytorch":
+            from engines.gigaam_asr.torch_runtime import TorchGigaamModel
+
+            precision = config.additional_params["precision"]
+            variant = f"{config.model_name} (PyTorch, {precision}, {config.device})"
+            print(f"🔄 Loading GigaAM ASR: {variant}")
+            runtime = TorchGigaamModel(config.model_name, precision, config.device)
+            print(f"✅ GigaAM ASR ready: {variant}")
+            return runtime
+
+        if backend != "onnx":
+            raise ValueError("GigaAM backend must be onnx or pytorch.")
         if config.device != "cpu":
-            raise ValueError("GigaAM ASR requires device=cpu.")
+            raise ValueError("GigaAM ONNX requires device=cpu.")
 
         from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
 
