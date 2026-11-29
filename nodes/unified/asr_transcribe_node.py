@@ -40,6 +40,32 @@ any_typ = AnyType("*")
 # Global cache for ASR results (audio hash + engine config + ASR params)
 GLOBAL_ASR_CACHE = {}
 
+
+def _add_gigaam_cache_options(cache_data, engine_cfg, waveform):
+    cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
+    backend = engine_cfg.get("backend", "onnx")
+    if backend == "pytorch":
+        from engines.gigaam_asr.torch_runtime import resolve_torch_options
+
+        precision, device = resolve_torch_options(
+            engine_cfg.get("torch_precision", "auto"), engine_cfg.get("device", "auto"),
+        )
+        cache_data.update(
+            backend=backend,
+            model_name=engine_cfg.get("model_name", GIGAAM_DEFAULT_MODEL),
+            precision=precision,
+            device=device,
+        )
+        del cache_data["chunk_size"], cache_data["overlap"]
+        return
+
+    if backend != "onnx":
+        raise ValueError("GigaAM backend must be onnx or pytorch.")
+    precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
+    if precision != GIGAAM_DEFAULT_PRECISION:
+        cache_data["precision"] = precision
+
+
 class UnifiedASRTranscribeNode(BaseChatterBoxNode):
     @classmethod
     def NAME(cls):
@@ -217,27 +243,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "audio_component": audio_component,
             }
             if engine_type == "gigaam_asr":
-                cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
-                backend = engine_cfg.get("backend", "onnx")
-                if backend == "pytorch":
-                    from engines.gigaam_asr.torch_runtime import resolve_torch_options
-
-                    precision, device = resolve_torch_options(
-                        engine_cfg.get("torch_precision", "auto"), engine_cfg.get("device", "auto"),
-                    )
-                    cache_data.update(
-                        backend=backend,
-                        model_name=engine_cfg.get("model_name", GIGAAM_DEFAULT_MODEL),
-                        precision=precision,
-                        device=device,
-                    )
-                    del cache_data["chunk_size"], cache_data["overlap"]
-                else:
-                    if backend != "onnx":
-                        raise ValueError("GigaAM backend must be onnx or pytorch.")
-                    precision = engine_cfg.get("precision", GIGAAM_DEFAULT_PRECISION)
-                    if precision != GIGAAM_DEFAULT_PRECISION:
-                        cache_data["precision"] = precision
+                _add_gigaam_cache_options(cache_data, engine_cfg, waveform)
             cache_key = str(sorted(cache_data.items()))
             cached = GLOBAL_ASR_CACHE.get(cache_key)
             if cached is not None:

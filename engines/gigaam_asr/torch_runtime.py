@@ -41,19 +41,26 @@ _VAD_FILES = {"vad.ckpt": 5_417_979}
 _DOWNLOAD_LOCK = Lock()
 
 
+def _resolve_torch_device(device):
+    if device not in ("auto", "cpu", "cuda"):
+        raise ValueError("GigaAM PyTorch device must be auto, cpu or cuda.")
+    if device == "cpu":
+        return device
+
+    import torch
+
+    if device == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if not torch.cuda.is_available():
+        raise ValueError("GigaAM PyTorch CUDA is unavailable. Select cpu or auto.")
+    return device
+
+
 def resolve_torch_options(precision, device):
     """Return the effective encoder precision and device used as the Suite cache key."""
     if precision not in TORCH_PRECISIONS:
         raise ValueError("GigaAM PyTorch precision must be auto, float32 or float16.")
-    if device not in ("auto", "cpu", "cuda"):
-        raise ValueError("GigaAM PyTorch device must be auto, cpu or cuda.")
-    if device != "cpu":
-        import torch
-
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        elif not torch.cuda.is_available():
-            raise ValueError("GigaAM PyTorch CUDA is unavailable. Select cpu or auto.")
+    device = _resolve_torch_device(device)
     if precision == "auto":
         precision = "float16" if device == "cuda" else "float32"
     if precision == "float16" and device != "cuda":
@@ -139,6 +146,23 @@ def _head_segments(result, duration, long_form):
     ]
 
 
+def _normalize_result(heads, duration, long_form, language, word_timestamps):
+    segments = _head_segments(heads["e2e"], duration, long_form)
+    raw_segments = _head_segments(heads["raw"], duration, long_form)
+    return ASRResult(
+        text=" ".join(segment.text for segment in segments),
+        language=language,
+        segments=segments if word_timestamps else [],
+        raw={
+            "text": " ".join(segment.text for segment in raw_segments),
+            "segments": (
+                [asr_segment_to_dict(segment) for segment in raw_segments]
+                if word_timestamps else []
+            ),
+        },
+    )
+
+
 class TorchGigaamModel:
     """Own one official dual-head ASR model and its optional native VAD."""
 
@@ -177,9 +201,7 @@ class TorchGigaamModel:
             self._vad = None
 
     def transcribe(self, samples, language, word_timestamps):
-        import soundfile
         from comfy.model_management import throw_exception_if_processing_interrupted
-        from comfy.utils import ProgressBar
 
         with self._lock:
             if self._model is None:
@@ -202,56 +224,50 @@ class TorchGigaamModel:
 
             duration = samples.size / SAMPLE_RATE
             long_form = samples.size > MAX_CLIP_SECONDS * SAMPLE_RATE
-            progress = ProgressBar(2 if long_form else 1)
+            heads = self._transcribe_native(samples, language, word_timestamps, long_form)
+            return _normalize_result(heads, duration, long_form, language, word_timestamps)
 
-            def check_interrupt(_module, _inputs):
-                throw_exception_if_processing_interrupted()
+    def _transcribe_native(self, samples, language, word_timestamps, long_form):
+        import soundfile
+        from comfy.model_management import throw_exception_if_processing_interrupted
+        from comfy.utils import ProgressBar
 
-            with TemporaryDirectory(prefix="gigaam-audio-") as directory:
-                path = str(Path(directory) / "audio.wav")
-                soundfile.write(path, samples, SAMPLE_RATE, subtype="FLOAT")
-                with self._model.encoder.register_forward_pre_hook(check_interrupt):
-                    if long_form:
-                        print("🔍 GigaAM PyTorch: detecting speech with upstream VAD")
-                        if self._vad is None:
-                            self._vad = self._load_model(
-                                "vad",
-                                download_root=_asset_directory(_VAD_FILES),
-                                device=self.device,
-                                fp16_encoder=False,
-                            )
+        progress = ProgressBar(2 if long_form else 1)
 
-                        def vad_probs(audio):
-                            with self._vad.register_forward_pre_hook(check_interrupt):
-                                probabilities = self._vad.speech_probs(audio).numpy()
-                            throw_exception_if_processing_interrupted()
-                            progress.update(1)
-                            print("🎙️ GigaAM PyTorch: decoding speech segments")
-                            return probabilities
-
-                        # The callback keeps native VAD weights under Suite lifecycle control.
-                        heads = self._model.transcribe_longform(
-                            path, language=language, word_timestamps=word_timestamps, vad=vad_probs
-                        )
-                        print(f"✅ GigaAM PyTorch: decoded {len(heads['e2e'].segments)} speech segments")
-                    else:
-                        heads = self._model.transcribe(
-                            path, language=language, word_timestamps=word_timestamps
-                        )
+        def check_interrupt(_module, _inputs):
             throw_exception_if_processing_interrupted()
-            progress.update(1)
 
-            segments = _head_segments(heads["e2e"], duration, long_form)
-            raw_segments = _head_segments(heads["raw"], duration, long_form)
-            return ASRResult(
-                text=" ".join(segment.text for segment in segments),
-                language=language,
-                segments=segments if word_timestamps else [],
-                raw={
-                    "text": " ".join(segment.text for segment in raw_segments),
-                    "segments": (
-                        [asr_segment_to_dict(segment) for segment in raw_segments]
-                        if word_timestamps else []
-                    ),
-                },
-            )
+        with TemporaryDirectory(prefix="gigaam-audio-") as directory:
+            path = str(Path(directory) / "audio.wav")
+            soundfile.write(path, samples, SAMPLE_RATE, subtype="FLOAT")
+            with self._model.encoder.register_forward_pre_hook(check_interrupt):
+                if long_form:
+                    print("🔍 GigaAM PyTorch: detecting speech with upstream VAD")
+                    if self._vad is None:
+                        self._vad = self._load_model(
+                            "vad",
+                            download_root=_asset_directory(_VAD_FILES),
+                            device=self.device,
+                            fp16_encoder=False,
+                        )
+
+                    def vad_probs(audio):
+                        with self._vad.register_forward_pre_hook(check_interrupt):
+                            probabilities = self._vad.speech_probs(audio).numpy()
+                        throw_exception_if_processing_interrupted()
+                        progress.update(1)
+                        print("🎙️ GigaAM PyTorch: decoding speech segments")
+                        return probabilities
+
+                    # The callback keeps native VAD weights under Suite lifecycle control.
+                    heads = self._model.transcribe_longform(
+                        path, language=language, word_timestamps=word_timestamps, vad=vad_probs
+                    )
+                    print(f"✅ GigaAM PyTorch: decoded {len(heads['e2e'].segments)} speech segments")
+                else:
+                    heads = self._model.transcribe(
+                        path, language=language, word_timestamps=word_timestamps
+                    )
+        throw_exception_if_processing_interrupted()
+        progress.update(1)
+        return heads
