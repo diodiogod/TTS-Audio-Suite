@@ -146,14 +146,24 @@ class GigaAMASREngineAdapter:
         )
         started = perf_counter()
         if self.backend == "pytorch":
-            result = self._get_model().transcribe(
-                audio, None if language == "auto" else language, word_timestamps=req.timestamps == "word",
-            )
+            result = self._transcribe_torch(audio, req, language, is_ctc)
         else:
             result = self._transcribe_onnx(audio, req, language, is_ctc)
         throw_exception_if_processing_interrupted()
         print(f"✅ GigaAM ASR transcribed {duration:.2f}s of audio in {perf_counter() - started:.2f}s", flush=True)
         return result
+
+    def _transcribe_torch(self, audio, req, language, is_ctc):
+        from engines.gigaam_asr.torch_runtime import empty_audio_result
+
+        reported_language = None if is_ctc or language == "auto" else language
+        empty = empty_audio_result(audio, reported_language)
+        if empty is not None:
+            return empty
+        return self._get_model().transcribe(
+            audio, reported_language, word_timestamps=req.timestamps == "word",
+            check_empty_audio=False,
+        )
 
     def _transcribe_onnx(self, audio, req, language, is_ctc):
         max_seconds = min(req.chunk_size or MAX_CLIP_SECONDS, MAX_CLIP_SECONDS)

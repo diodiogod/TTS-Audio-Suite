@@ -163,6 +163,13 @@ def _normalize_result(heads, duration, long_form, language, word_timestamps):
     )
 
 
+def empty_audio_result(samples, language):
+    # Audio below one mel window cannot supply a native feature frame.
+    if samples.size < MIN_CLIP_SAMPLES or not samples.any():
+        return ASRResult(text="", language=language, raw={"text": "", "segments": []})
+    return None
+
+
 class TorchGigaamModel:
     """Own one official dual-head ASR model and its optional native VAD."""
 
@@ -200,7 +207,7 @@ class TorchGigaamModel:
             self._model = None
             self._vad = None
 
-    def transcribe(self, samples, language, word_timestamps):
+    def transcribe(self, samples, language, word_timestamps, *, check_empty_audio=True):
         from comfy.model_management import throw_exception_if_processing_interrupted
 
         with self._lock:
@@ -216,9 +223,10 @@ class TorchGigaamModel:
                 if language == "auto":
                     language = None
             throw_exception_if_processing_interrupted()
-            # Audio below one mel window cannot supply a native feature frame.
-            if samples.size < MIN_CLIP_SAMPLES or not samples.any():
-                return ASRResult(text="", language=language, raw={"text": "", "segments": []})
+            if check_empty_audio:
+                empty = empty_audio_result(samples, language)
+                if empty is not None:
+                    return empty
             if shutil.which("ffmpeg") is None:
                 raise RuntimeError("GigaAM PyTorch needs ffmpeg on PATH to transcribe audio.")
 
