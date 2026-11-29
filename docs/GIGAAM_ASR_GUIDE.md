@@ -50,7 +50,7 @@ Streaming, translation, and speaker attribution are outside this integration. AS
 
 For **v4 CTC**, select `Auto`, `Russian`, or `English`. The model decodes both languages with the same graph. The setting validates your selection, and `asr_timing_data.language` stays `null`.
 
-For **Multilingual-v2**, `Auto` lets the model choose the language internally and leaves the result language unknown. Choose one of the following hints to condition the model and report that hint in the result.
+For **Multilingual-v2**, `Auto` transcribes without a language hint and leaves `asr_timing_data.language` empty. Choosing a language conditions the model and reports the selected hint in the result.
 
 | Language | Code | Language | Code | Language | Code |
 | --- | --- | --- | --- | --- | --- |
