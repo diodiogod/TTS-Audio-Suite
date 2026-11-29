@@ -42,7 +42,7 @@ Import the [GigaAM ASR Transcribe workflow](../example_workflows/GigaAM%20ASR%20
 Choose `gigaam-multilingual-v2` or `gigaam-v4-ctc` in the engine's `model_name` selector. Set `task=transcribe` and leave speaker diarization off. The `text` output contains the formatted transcript.
 
 - **ONNX** uses `timestamps=none` and the engine's `precision` setting.
-- **PyTorch** uses `device=auto` to select CUDA when available and CPU otherwise. You can also select `cuda` or `cpu` explicitly. `torch_precision=auto` enables the FP16 encoder on CUDA and uses FP32 on CPU. Set `timestamps=word` for native timings. The `asr_timing_data` JSON includes the formatted `segments` and the raw head under `raw`. For timed subtitles, connect `text` and `asr_timing_data` to **Text to SRT Builder**.
+- **PyTorch** uses `device=auto` to select CUDA when available and CPU otherwise. Starting ComfyUI with `--cpu` keeps GigaAM on CPU even on a CUDA host. You can also select `cuda` or `cpu` explicitly when starting ComfyUI normally. `torch_precision=auto` enables the FP16 encoder on CUDA and uses FP32 on CPU. Set `timestamps=word` for native timings. The `asr_timing_data` JSON includes the formatted `segments` and the raw head under `raw`. For timed subtitles, connect `text` and `asr_timing_data` to **Text to SRT Builder**.
 
 The last token of a Multilingual-v2 word and the first token of the next word can share an encoder frame. The Suite preserves these native timings, so an SRT cue break between those words can produce a one-frame overlap. Strict SRT validators may reject overlapping cues.
 
@@ -77,7 +77,7 @@ The Suite downloads the selected model files when an uncached run first needs th
 
 ONNX FP16 stores selected weights in half precision and can expand them to FP32 in memory. For offline use, place the files in a configured Suite TTS model root. ONNX also recognizes complete Hugging Face caches at the pinned revisions. Set `HF_HUB_OFFLINE=1` before starting ComfyUI to require local model files. [Multilingual-v2 ONNX release](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) · [v4 CTC ONNX release](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) · [Model file layouts](MODEL_LAYOUTS.md#gigaam-asr)
 
-PyTorch downloads official checkpoints into `gigaam_asr/pytorch/` under the Suite's TTS model root. The v4 CTC checkpoint is about 472 MB and the Multilingual-v2 checkpoint and tokenizers total about 1.58 GB. Both Torch precisions share the same checkpoint. The additional 5.4 MB VAD checkpoint downloads on the first long-form request.
+PyTorch downloads official checkpoints into `gigaam_asr/pytorch/` under the Suite's TTS model root. The v4 CTC checkpoint is about 472 MB and the Multilingual-v2 checkpoint and tokenizers total about 1.58 GB. Both Torch precisions share the same checkpoint. The additional 5.4 MB VAD checkpoint downloads on the first long-form request. For long recordings offline, place `vad.ckpt` beside the ASR checkpoint before disconnecting. The installed indicator covers the selected ASR weights.
 
 If ONNX Runtime rejects the external weights path in a manually staged Multilingual-v2 model, place the encoder and its `.weights.bin` side by side as regular files in the Suite model directory. If a hardlink fails on macOS, an APFS clone of the weights file gives it a separate inode while sharing storage blocks.
 
@@ -85,7 +85,7 @@ If ONNX Runtime rejects the external weights path in a manually staged Multiling
 
 Use **Unload Models** in the ComfyUI queue controls to release GigaAM on the devices covered by ComfyUI's unload action. This covers CUDA models and CPU when ComfyUI is launched with `--cpu`. On accelerator hosts where ComfyUI only scans accelerator devices, restart ComfyUI to release an active CPU model from the UI. Suite code can release it directly with `unified_model_interface.clear_engine_models("gigaam_asr")`.
 
-Loading a different model, backend, or effective device/precision releases the previous GigaAM instance. After an unload, a cached transcript is still available. Disable `enable_asr_cache` or change the input audio to force fresh transcription and reload the model.
+Cancellation is checked during VAD and decoding. If a checkpoint is downloading or loading, cancellation takes effect after that operation finishes. Loading a different model, backend, or effective device/precision releases the previous GigaAM instance. After an unload, a cached transcript is still available. Disable `enable_asr_cache` or change the input audio to force fresh transcription and reload the model.
 
 ## Model credits
 
