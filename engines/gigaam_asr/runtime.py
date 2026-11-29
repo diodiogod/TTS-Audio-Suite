@@ -68,17 +68,19 @@ GIGAAM_LANGUAGES = {
 }
 
 _PREFIX = "multilingual_v2_rnnt"
-_FLOAT_ENCODER_FILES = (f"{_PREFIX}_encoder.onnx", f"{_PREFIX}_encoder.weights.bin")
-_ENCODER_FILES = {
-    "int8": (f"{_PREFIX}_encoder.int8.onnx",),
-    "int4": (f"{_PREFIX}_encoder.int4.onnx",),
-    "fp16": _FLOAT_ENCODER_FILES,
-    "fp32": _FLOAT_ENCODER_FILES,
-}
+_FLOAT_ENCODER = f"{_PREFIX}_encoder.onnx"
+_EXTERNAL_WEIGHTS = f"{_PREFIX}_encoder.weights.bin"
 _ADVANCE = f"{_PREFIX}_advance.onnx"
 _MEL = f"{_PREFIX}_mel.npz"
 _TOKENIZER = f"{_PREFIX}_e2e_tokenizer.model"
-_COMMON_FILES = ("config.json", "manifest.json", _ADVANCE, _MEL, _TOKENIZER)
+# Exact byte counts from the Hub tree for MODEL_REVISION. The encoder is first.
+_COMMON_FILES = {"config.json": 3_561, _ADVANCE: 23_009_508, _MEL: 43_014, _TOKENIZER: 54_214}
+_MODEL_FILES = {
+    "int8": {f"{_PREFIX}_encoder.int8.onnx": 787_823_851, "manifest.json": 2_713, **_COMMON_FILES},
+    "int4": {f"{_PREFIX}_encoder.int4.onnx": 496_211_213, "manifest.json": 2_598, **_COMMON_FILES},
+    "fp16": {_FLOAT_ENCODER: 2_107_025, _EXTERNAL_WEIGHTS: 1_575_965_952, "manifest.json": 813, **_COMMON_FILES},
+    "fp32": {_FLOAT_ENCODER: 2_196_820, _EXTERNAL_WEIGHTS: 3_093_703_168, "manifest.json": 2_967, **_COMMON_FILES},
+}
 _LICENSE_FILES = ("LICENSE", "LICENSE-APACHE-2.0", "NOTICE")
 
 
@@ -109,15 +111,15 @@ def _model_file_size(path):
 
 
 def _has_model_files(directory, model_files):
-    return all(_model_file_size(directory / name) for name in model_files)
+    return all(_model_file_size(directory / name) == size for name, size in model_files.items())
 
 
 def resolve_model_dir(precision=DEFAULT_PRECISION, *, download=True):
-    encoder_files = _ENCODER_FILES[validate_precision(precision)]
+    model_files = _MODEL_FILES[validate_precision(precision)]
     subfolder = "" if precision == DEFAULT_PRECISION else precision
     return _resolve_model_dir(
         MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, subfolder,
-        (*encoder_files, *_COMMON_FILES), license_subfolder=subfolder, download=download,
+        model_files, license_subfolder=subfolder, download=download,
     )
 
 
@@ -145,7 +147,7 @@ def _resolve_model_dir(model_name, repo_id, revision, subfolder, model_files, *,
 def _cached_model_dir(repo_id, revision, subfolder, model_files):
     from huggingface_hub import try_to_load_from_cache
 
-    graph_path = PurePosixPath(subfolder, model_files[0]).as_posix()
+    graph_path = PurePosixPath(subfolder, next(iter(model_files))).as_posix()
     cached = try_to_load_from_cache(repo_id, graph_path, revision=revision)
     if isinstance(cached, str):
         directory = Path(cached).parent
@@ -169,11 +171,11 @@ def _download_model_dir(model_name, repo_id, revision, target_base, subfolder, m
 
     # The Suite downloader preserves repo-relative paths when using the HF CLI.
     files = []
-    for name in model_files:
+    for name, size in model_files.items():
         path = PurePosixPath(subfolder, name).as_posix()
         file_info = {"remote": path, "local": path}
-        # The shared downloader otherwise skips an existing empty asset.
-        if _model_file_size(target_dir / name) == 0:
+        # The shared downloader otherwise skips any existing file.
+        if _model_file_size(target_dir / name) not in (None, size):
             file_info["force_download"] = True
         files.append(file_info)
     for name in _LICENSE_FILES:
@@ -205,17 +207,17 @@ def _onnx_session(ort, path):
     return session
 
 
-def _multilingual_encoder_session(ort, directory, encoder_files):
+def _multilingual_encoder_session(ort, directory, encoder_file):
     from onnxruntime.capi.onnxruntime_pybind11_state import Fail
 
     try:
-        return _onnx_session(ort, directory / encoder_files[0])
+        return _onnx_session(ort, directory / encoder_file)
     except Fail as exc:
-        if len(encoder_files) == 1 or "escapes model directory" not in str(exc):
+        if encoder_file != _FLOAT_ENCODER or "escapes model directory" not in str(exc):
             raise
         raise RuntimeError(
             "ONNX Runtime rejected the GigaAM external weights path. Place the encoder and "
-            f"{encoder_files[1]} as regular files in the same Suite model directory. "
+            f"{_EXTERNAL_WEIGHTS} as regular files in the same Suite model directory. "
             "If a hardlink fails on macOS, use a filesystem clone or copy for the weights file."
         ) from exc
 
@@ -237,7 +239,7 @@ class GigaAMASRRuntime(_OnnxClipRuntime):
     """Run the full-context encoder and advance graph for the formatted e2e head."""
 
     def __init__(self, model_dir=None, *, precision=DEFAULT_PRECISION):
-        encoder_files = _ENCODER_FILES[validate_precision(precision)]
+        model_files = _MODEL_FILES[validate_precision(precision)]
         try:
             import numpy as np
             import onnxruntime as ort
@@ -249,7 +251,7 @@ class GigaAMASRRuntime(_OnnxClipRuntime):
             ) from exc
 
         directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)
-        if not _has_model_files(directory, (*encoder_files, *_COMMON_FILES)):
+        if not _has_model_files(directory, model_files):
             raise FileNotFoundError(f"Incomplete GigaAM Multilingual-v2 {precision.upper()} package in {directory}.")
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         cfg = json.loads((directory / "config.json").read_text(encoding="utf-8"))["cfg"]
@@ -262,7 +264,7 @@ class GigaAMASRRuntime(_OnnxClipRuntime):
             self._window = mel["window"]
             self._filterbank = mel["filterbank"]
         self._tokenizer = spm.SentencePieceProcessor(model_file=str(directory / _TOKENIZER))
-        encoder = _multilingual_encoder_session(ort, directory, encoder_files)
+        encoder = _multilingual_encoder_session(ort, directory, next(iter(model_files)))
         inputs = encoder.get_inputs()
         if len(inputs) != 3 or inputs[2].name != "language_vector":
             raise ValueError("Expected the GigaAM full-context ONNX encoder with language conditioning.")

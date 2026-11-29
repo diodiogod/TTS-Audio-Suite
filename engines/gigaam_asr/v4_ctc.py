@@ -37,14 +37,16 @@ from .runtime import _OnnxClipRuntime, _has_model_files, _onnx_session, _resolve
 MODEL_REPO_ID = "ai-babai/gigaam-v4-onnx"
 MODEL_REVISION = "b383b237364db47ff2e0682cde51be5396c97b7b"
 _SUBFOLDER = "ctc-e2e"
-_GRAPHS = {
-    "int8": "model.int8.onnx",
-    "int4": "model.int4.onnx",
-    "fp16": "model.fp16.onnx",
-    "fp32": "model.onnx",
-}
 _FRONTEND = "preprocessor.onnx"
 _TOKENS = "tokens.txt"
+# Exact byte counts from the Hub tree for MODEL_REVISION. The encoder is first.
+_COMMON_FILES = {_FRONTEND: 456_066, _TOKENS: 843}
+_MODEL_FILES = {
+    "int8": {"model.int8.onnx": 242_080_937, **_COMMON_FILES},
+    "int4": {"model.int4.onnx": 151_972_923, **_COMMON_FILES},
+    "fp16": {"model.fp16.onnx": 487_691_905, **_COMMON_FILES},
+    "fp32": {"model.onnx": 951_667_986, **_COMMON_FILES},
+}
 
 
 def normalize_language(language):
@@ -61,7 +63,7 @@ def normalize_language(language):
 def resolve_model_dir(precision=DEFAULT_PRECISION, *, download=True):
     return _resolve_model_dir(
         V4_CTC_MODEL_NAME, MODEL_REPO_ID, MODEL_REVISION, _SUBFOLDER,
-        (_GRAPHS[validate_precision(precision)], _FRONTEND, _TOKENS),
+        _MODEL_FILES[validate_precision(precision)],
         license_subfolder="", download=download,
     )
 
@@ -70,19 +72,18 @@ class GigaAMV4CTCRuntime(_OnnxClipRuntime):
     """Run the ONNX log-mel frontend and formatted CTC head."""
 
     def __init__(self, model_dir=None, *, precision=DEFAULT_PRECISION):
-        graph = _GRAPHS[validate_precision(precision)]
+        files = _MODEL_FILES[validate_precision(precision)]
         try:
             import onnxruntime as ort
         except ImportError as exc:
             raise ImportError("Install onnxruntime in ComfyUI's Python environment for GigaAM v4 CTC.") from exc
 
-        files = (graph, _FRONTEND, _TOKENS)
         directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)
         if not _has_model_files(directory, files):
             raise FileNotFoundError(f"Incomplete GigaAM v4 CTC {precision.upper()} package in {directory}.")
 
         frontend = _onnx_session(ort, directory / _FRONTEND)
-        asr = _onnx_session(ort, directory / graph)
+        asr = _onnx_session(ort, directory / next(iter(files)))
         self._blank = int(asr.get_modelmeta().custom_metadata_map["blank_id"])
         self._tokens = {}
         for line in (directory / _TOKENS).read_text(encoding="utf-8").splitlines():
