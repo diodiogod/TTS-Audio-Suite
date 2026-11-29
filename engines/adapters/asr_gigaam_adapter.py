@@ -76,6 +76,15 @@ def _iter_audio_chunks(audio, max_samples):
         start = end
 
 
+def _pad_onnx_clip(clip):
+    if clip.size >= MIN_CLIP_SAMPLES:
+        return clip
+
+    import numpy as np
+
+    return np.pad(clip, (0, MIN_CLIP_SAMPLES - clip.size))
+
+
 def _validate_request(req, backend):
     if req.task != "transcribe":
         raise ValueError("GigaAM supports transcription only. Select task=transcribe.")
@@ -178,7 +187,6 @@ class GigaAMASREngineAdapter:
         return ASRResult(text=text, language=reported_language)
 
     def _transcribe_chunks(self, audio, language, max_samples):
-        import numpy as np
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
 
@@ -192,10 +200,7 @@ class GigaAMASREngineAdapter:
             if chunk.any():
                 if model is None:
                     model = self._get_model()
-                padded = chunk
-                if chunk.size < MIN_CLIP_SAMPLES:
-                    padded = np.pad(chunk, (0, MIN_CLIP_SAMPLES - chunk.size))
-                text = model.transcribe_clip(padded, language).strip()
+                text = model.transcribe_clip(_pad_onnx_clip(chunk), language).strip()
                 throw_exception_if_processing_interrupted()
                 if text:
                     text_parts.append(text)
