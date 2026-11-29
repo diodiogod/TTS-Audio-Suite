@@ -44,6 +44,8 @@ Choose `gigaam-multilingual-v2` or `gigaam-v4-ctc` in the engine's `model_name` 
 - **ONNX** uses `timestamps=none` and the engine's `precision` setting.
 - **PyTorch** uses `device=auto` to select CUDA when available and CPU otherwise. You can also select `cuda` or `cpu` explicitly. `torch_precision=auto` enables the FP16 encoder on CUDA and uses FP32 on CPU. Set `timestamps=word` for native timings. The `asr_timing_data` JSON includes the formatted `segments` and the raw head under `raw`. For timed subtitles, connect `text` and `asr_timing_data` to **Text to SRT Builder**.
 
+The last token of a Multilingual-v2 word and the first token of the next word can share an encoder frame. The Suite preserves these native timings, so an SRT cue break between those words can produce a one-frame overlap. Strict SRT validators may reject overlapping cues.
+
 Streaming, translation, and speaker attribution are outside this integration. ASR Transcribe accepts a complete AUDIO input.
 
 For **v4 CTC**, select `Auto`, `Russian`, or `English`. The model decodes both languages with the same graph. The setting validates your selection, and `asr_timing_data.language` stays `null`.
