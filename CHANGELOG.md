@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.11.5] - 2026-11-29
+
+### Fixed
+
+- Model downloads show a consistent banner in the ComfyUI log with the model name, repository, and destination. Hugging Face CLI downloads also report when each file starts and finishes (#390).
+
 ## [5.11.4] - 2026-11-27
 
 ### Fixed

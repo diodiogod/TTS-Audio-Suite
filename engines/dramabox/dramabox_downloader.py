@@ -6,6 +6,7 @@ from typing import Dict, List, Optional
 import folder_paths
 
 from utils.downloads.unified_downloader import unified_downloader
+from utils.hf_download_logging import print_model_download_banner
 from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 
 
@@ -95,14 +96,14 @@ class DramaBoxDownloader:
         model_dir = model_dir or os.path.join(self.base_path, self.MODEL_NAME)
         gemma_dir = os.path.join(model_dir, "gemma-3-12b-it-bnb-4bit")
 
-        print("\n" + "=" * 60)
-        print("📦 DramaBox Model Download")
-        print("=" * 60)
-        print(f"DramaBox: {self.DRAMABOX_REPO}")
-        print(f"Gemma encoder: {self.GEMMA_REPO}")
-        print(f"Target: {model_dir}")
-        print("License: LTX-2 Community License (commercial threshold applies)")
-        print("=" * 60 + "\n")
+        print_model_download_banner(
+            self.MODEL_NAME, self.DRAMABOX_REPO, model_dir,
+            title="DramaBox Model Download",
+            details=(
+                ("Gemma encoder", self.GEMMA_REPO),
+                ("License", "LTX-2 Community License (commercial threshold applies)"),
+            ),
+        )
 
         base_files = [
             {"remote": rel_path, "local": rel_path}
@@ -114,6 +115,7 @@ class DramaBoxDownloader:
             files=base_files,
             engine_type="dramabox",
             target_dir=model_dir,
+            show_banner=False,
         )
         if not result:
             raise RuntimeError("Failed to download official DramaBox weights")
