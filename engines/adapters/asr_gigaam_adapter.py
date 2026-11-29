@@ -155,6 +155,7 @@ class GigaAMASREngineAdapter:
         )
         started = perf_counter()
         if self.backend == "pytorch":
+            throw_exception_if_processing_interrupted()
             result = self._transcribe_torch(audio, req, language, is_ctc)
         else:
             result = self._transcribe_onnx(audio, req, language, is_ctc)
@@ -163,15 +164,15 @@ class GigaAMASREngineAdapter:
         return result
 
     def _transcribe_torch(self, audio, req, language, is_ctc):
-        from engines.gigaam_asr.torch_runtime import empty_audio_result
+        from engines.gigaam_asr.torch_runtime import preflight_torch_audio
 
         reported_language = None if is_ctc or language == "auto" else language
-        empty = empty_audio_result(audio, reported_language)
+        empty = preflight_torch_audio(audio, reported_language)
         if empty is not None:
             return empty
         return self._get_model().transcribe(
             audio, reported_language, word_timestamps=req.timestamps == "word",
-            check_empty_audio=False,
+            preflight=False,
         )
 
     def _transcribe_onnx(self, audio, req, language, is_ctc):

@@ -47,6 +47,13 @@ def _resolve_torch_device(device):
     if device == "cpu":
         return device
 
+    from comfy.cli_args import args
+
+    if args.cpu:
+        if device == "cuda":
+            raise ValueError("GigaAM PyTorch CUDA is disabled by ComfyUI --cpu. Select cpu or auto.")
+        return "cpu"
+
     import torch
 
     if device == "auto":
@@ -163,10 +170,13 @@ def _normalize_result(heads, duration, long_form, language, word_timestamps):
     )
 
 
-def empty_audio_result(samples, language):
+def preflight_torch_audio(samples, language):
+    """Return an empty result or check prerequisites for native decoding."""
     # Audio below one mel window cannot supply a native feature frame.
     if samples.size < MIN_CLIP_SAMPLES or not samples.any():
         return ASRResult(text="", language=language, raw={"text": "", "segments": []})
+    if shutil.which("ffmpeg") is None:
+        raise RuntimeError("GigaAM PyTorch needs ffmpeg on PATH to transcribe audio.")
     return None
 
 
@@ -176,6 +186,7 @@ class TorchGigaamModel:
     def __init__(self, model_name, precision, device):
         if model_name not in _TORCH_MODELS:
             raise ValueError(f"Unsupported GigaAM ASR model '{model_name}'.")
+        self.precision, self.device = resolve_torch_options(precision, device)
         try:
             from gigaam import load_model
         except ImportError as exc:
@@ -184,7 +195,6 @@ class TorchGigaamModel:
                 f"ComfyUI's Python environment:\n  {GIGAAM_INSTALL_COMMAND}\nImport error: {exc}"
             ) from exc
 
-        self.precision, self.device = resolve_torch_options(precision, device)
         self.model_name = model_name
         upstream_name, files = _TORCH_MODELS[model_name]
         self._load_model = load_model
@@ -207,7 +217,7 @@ class TorchGigaamModel:
             self._model = None
             self._vad = None
 
-    def transcribe(self, samples, language, word_timestamps, *, check_empty_audio=True):
+    def transcribe(self, samples, language, word_timestamps, *, preflight=True):
         from comfy.model_management import throw_exception_if_processing_interrupted
 
         with self._lock:
@@ -223,12 +233,10 @@ class TorchGigaamModel:
                 if language == "auto":
                     language = None
             throw_exception_if_processing_interrupted()
-            if check_empty_audio:
-                empty = empty_audio_result(samples, language)
+            if preflight:
+                empty = preflight_torch_audio(samples, language)
                 if empty is not None:
                     return empty
-            if shutil.which("ffmpeg") is None:
-                raise RuntimeError("GigaAM PyTorch needs ffmpeg on PATH to transcribe audio.")
 
             duration = samples.size / SAMPLE_RATE
             long_form = samples.size > MAX_CLIP_SECONDS * SAMPLE_RATE
