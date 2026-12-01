@@ -113,10 +113,8 @@ class GraniteASRDownloader:
             except RuntimeError:
                 pass
 
-        print(f"📥 Downloading Granite ASR model: {model_name}")
-        print(f"📁 Target directory: {model_path}")
-
         file_list = [{"remote": file_name, "local": file_name} for file_name in model_info["files"]]
+        kwargs.setdefault("description", model_info["description"])
         result_path = self.downloader.download_huggingface_model(
             repo_id=model_info["repo_id"],
             model_name=model_name,

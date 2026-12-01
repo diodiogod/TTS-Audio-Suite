@@ -13,7 +13,7 @@ from pathlib import Path
 import fnmatch
 import folder_paths
 
-# Import extra paths support
+from utils.hf_download_logging import print_model_download_banner
 from utils.models.extra_paths import get_preferred_download_path, find_model_in_paths
 from utils.security.path_access import allowed_path, child_path
 
@@ -92,8 +92,10 @@ class UnifiedDownloader:
                     command.extend(["--revision", revision])
                 if force_download:
                     command.append("--force-download")
+                print(f"📥 Downloading {repo_id}/{filename} via {cli_name} to {target_path}", flush=True)
                 result = subprocess.run(command, check=False, env=env, capture_output=False)
-                if result.returncode == 0 and os.path.exists(target_path):
+                if result.returncode == 0 and os.path.isfile(target_path):
+                    print(f"✅ Downloaded: {target_path}", flush=True)
                     return True
             print(f"Hugging Face CLI download failed: {repo_id}/{filename}")
             return False
@@ -185,6 +187,9 @@ class UnifiedDownloader:
         revision: Optional[str] = None,
         force_download: bool = False,
         target_dir: Optional[str] = None,
+        *,
+        description: Optional[str] = None,
+        show_banner: bool = True,
     ) -> Optional[str]:
         """
         Download HuggingFace model files to organized TTS/ structure.
@@ -195,6 +200,8 @@ class UnifiedDownloader:
             files: List of files to download, each dict with 'remote' and 'local' keys
             engine_type: Engine type for organization ("F5-TTS", "chatterbox", etc.)
             subfolder: Optional subfolder for organization (e.g., "vocos")
+            description: Optional text for the model download banner
+            show_banner: Disable when the caller already logged a banner for a multi-part model
             
         Returns:
             Path to model directory if successful, None otherwise
@@ -225,6 +232,10 @@ class UnifiedDownloader:
             # Skip if already exists in TTS folder
             if os.path.exists(target_path) and not source_force_download:
                 continue
+
+            if show_banner:
+                print_model_download_banner(model_name, repo_id, model_dir, description=description)
+                show_banner = False
 
             # Note: Don't copy from cache - just download to TTS folder if missing
 

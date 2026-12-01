@@ -8,7 +8,7 @@ import os
 from typing import Dict, Optional
 
 import folder_paths
-from utils.hf_download_logging import quiet_hf_download_logs
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 
 
@@ -89,14 +89,11 @@ class HiggsAudioV3Downloader:
         repo_id = self.MODELS[model_name]["repo_id"]
         model_dir = os.path.join(self.base_path, model_name)
 
-        print(f"\n{'=' * 60}")
-        print("📦 Higgs Audio v3 Model Download")
-        print(f"{'=' * 60}")
-        print(f"Model: {model_name}")
-        print(f"Repository: {repo_id}")
-        print(f"Target: {model_dir}")
-        print("License: Boson Higgs Audio v3 Research and Non-Commercial License")
-        print(f"{'=' * 60}\n")
+        print_model_download_banner(
+            model_name, repo_id, model_dir,
+            title="Higgs Audio v3 Model Download",
+            details=(("License", "Boson Higgs Audio v3 Research and Non-Commercial License"),),
+        )
 
         try:
             from huggingface_hub import snapshot_download

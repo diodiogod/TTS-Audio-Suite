@@ -10,7 +10,7 @@ from typing import Dict, Optional
 import folder_paths
 from huggingface_hub import snapshot_download
 
-from utils.hf_download_logging import quiet_hf_download_logs
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 
 
@@ -90,14 +90,9 @@ class OmniVoiceDownloader:
         repo_id = str(model_info["repo_id"])
         model_dir = os.path.join(self.base_path, model_name)
 
-        print(f"\n{'=' * 60}")
-        print("📦 OmniVoice Model Download")
-        print(f"{'=' * 60}")
-        print(f"Model: {model_name}")
-        print(f"Description: {model_info['description']}")
-        print(f"Repository: {repo_id}")
-        print(f"Target: {model_dir}")
-        print(f"{'=' * 60}\n")
+        print_model_download_banner(
+            model_name, repo_id, model_dir, title="OmniVoice Model Download", description=model_info["description"],
+        )
 
         try:
             with quiet_hf_download_logs():

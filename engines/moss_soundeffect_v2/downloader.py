@@ -5,7 +5,7 @@ from typing import Optional
 
 import folder_paths
 
-from utils.hf_download_logging import quiet_hf_download_logs
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 
 
@@ -68,14 +68,11 @@ class MossSoundEffectV2Downloader:
 
     def download_model(self, force: bool = False) -> str:
         model_dir = os.path.join(self.base_path, self.MODEL_NAME)
-        print(f"\n{'=' * 60}")
-        print("📦 MOSS-SoundEffect v2 Model Download")
-        print(f"{'=' * 60}")
-        print(f"Model: {self.MODEL_NAME}")
-        print("Description: MOSS v2 text-to-audio diffusion model (48 kHz, up to 30 seconds)")
-        print(f"Repository: {self.REPO_ID}")
-        print(f"Target: {model_dir}")
-        print(f"{'=' * 60}\n")
+        print_model_download_banner(
+            self.MODEL_NAME, self.REPO_ID, model_dir,
+            title="MOSS-SoundEffect v2 Model Download",
+            description="MOSS v2 text-to-audio diffusion model (48 kHz, up to 30 seconds)",
+        )
         try:
             from huggingface_hub import snapshot_download
 
