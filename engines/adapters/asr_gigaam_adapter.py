@@ -98,49 +98,58 @@ def _validate_request(req, backend):
         raise ValueError("Disable the forced aligner for GigaAM transcription.")
 
 
+def resolve_backend_options(config, timestamps="none"):
+    """Resolve the backend, precision and device for inference, caching and model status."""
+    backend = config.get("backend", "onnx")
+    device = config.get("device", "auto")
+    if backend == "auto":
+        from engines.gigaam_asr.torch_runtime import resolve_torch_device
+
+        device = resolve_torch_device(device)
+        backend = "pytorch" if device == "cuda" or timestamps == "word" else "onnx"
+
+    if backend == "pytorch":
+        from engines.gigaam_asr.torch_runtime import resolve_torch_options
+
+        precision, device = resolve_torch_options(config.get("torch_precision", "auto"), device)
+        return backend, precision, device
+    if backend == "onnx":
+        if device not in ("auto", "cpu"):
+            raise ValueError("GigaAM ONNX runs on CPU. Select device=auto or cpu, or backend=pytorch.")
+        return backend, validate_precision(config.get("precision", DEFAULT_PRECISION)), "cpu"
+    raise ValueError("GigaAM backend must be auto, onnx or pytorch.")
+
+
 class GigaAMASREngineAdapter:
     def __init__(self, engine_data):
-        config = engine_data.get("config", engine_data)
-        self.model_name = config.get("model_name", MULTILINGUAL_MODEL_NAME)
+        self.config = engine_data.get("config", engine_data)
+        self.model_name = self.config.get("model_name", MULTILINGUAL_MODEL_NAME)
         if self.model_name not in (MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME):
             raise ValueError(f"Unknown GigaAM ASR model: {self.model_name}.")
-        self.backend = config.get("backend", "onnx")
-        if self.backend == "onnx":
-            if config.get("device", "cpu") not in ("auto", "cpu"):
-                raise ValueError("GigaAM ONNX runs on CPU. Select device=auto or cpu, or backend=pytorch.")
-            self.device = "cpu"
-            self.precision = validate_precision(config.get("precision", DEFAULT_PRECISION))
-        elif self.backend == "pytorch":
-            from engines.gigaam_asr.torch_runtime import resolve_torch_options
 
-            self.precision, self.device = resolve_torch_options(
-                config.get("torch_precision", "auto"), config.get("device", "auto"),
-            )
-        else:
-            raise ValueError("GigaAM backend must be onnx or pytorch.")
-
-    def _get_model(self):
+    def _get_model(self, backend, precision, device):
         from utils.models.unified_model_interface import ModelLoadConfig, unified_model_interface
 
         # Keep all existing ONNX cache keys, including those without a precision parameter.
         additional_params = {}
-        if self.backend == "pytorch":
-            additional_params = {"backend": "pytorch", "precision": self.precision}
-        elif self.precision != DEFAULT_PRECISION:
-            additional_params["precision"] = self.precision
+        if backend == "pytorch":
+            additional_params = {"backend": "pytorch", "precision": precision}
+        elif precision != DEFAULT_PRECISION:
+            additional_params["precision"] = precision
         return unified_model_interface.load_model(ModelLoadConfig(
             engine_name=ENGINE_NAME,
             model_type="asr",
             model_name=self.model_name,
             model_path=self.model_name,
-            device=self.device,
+            device=device,
             additional_params=additional_params,
         ))
 
     def transcribe(self, req: ASRRequest) -> ASRResult:
         from comfy.model_management import throw_exception_if_processing_interrupted
 
-        _validate_request(req, self.backend)
+        backend, precision, device = resolve_backend_options(self.config, req.timestamps)
+        _validate_request(req, backend)
         is_ctc = self.model_name == V4_CTC_MODEL_NAME
         language = (normalize_v4_language if is_ctc else normalize_language)(req.language)
 
@@ -148,34 +157,34 @@ class GigaAMASREngineAdapter:
         audio = _prepare_audio(req.audio)
         duration = audio.size / SAMPLE_RATE
         print(
-            f"🎙️ GigaAM ASR Settings: model={self.model_name} | backend={self.backend} | "
-            f"device={self.device} | precision={self.precision} | language={language} | "
+            f"🎙️ GigaAM ASR Settings: model={self.model_name} | backend={backend} | "
+            f"device={device} | precision={precision} | language={language} | "
             f"timestamps={req.timestamps} | audio={duration:.2f}s",
             flush=True,
         )
         started = perf_counter()
-        if self.backend == "pytorch":
+        if backend == "pytorch":
             throw_exception_if_processing_interrupted()
-            result = self._transcribe_torch(audio, req, language, is_ctc)
+            result = self._transcribe_torch(audio, req, language, is_ctc, precision, device)
         else:
-            result = self._transcribe_onnx(audio, req, language, is_ctc)
+            result = self._transcribe_onnx(audio, req, language, is_ctc, precision)
         throw_exception_if_processing_interrupted()
         print(f"✅ GigaAM ASR transcribed {duration:.2f}s of audio in {perf_counter() - started:.2f}s", flush=True)
         return result
 
-    def _transcribe_torch(self, audio, req, language, is_ctc):
+    def _transcribe_torch(self, audio, req, language, is_ctc, precision, device):
         from engines.gigaam_asr.torch_runtime import preflight_torch_audio
 
         reported_language = None if is_ctc or language == "auto" else language
         empty = preflight_torch_audio(audio, reported_language)
         if empty is not None:
             return empty
-        return self._get_model().transcribe(
+        return self._get_model("pytorch", precision, device).transcribe(
             audio, reported_language, word_timestamps=req.timestamps == "word",
             preflight=False,
         )
 
-    def _transcribe_onnx(self, audio, req, language, is_ctc):
+    def _transcribe_onnx(self, audio, req, language, is_ctc, precision):
         max_seconds = min(req.chunk_size or MAX_CLIP_SECONDS, MAX_CLIP_SECONDS)
         max_samples = int(max_seconds * SAMPLE_RATE)
         if max_samples < MIN_CLIP_SAMPLES:
@@ -183,11 +192,11 @@ class GigaAMASREngineAdapter:
         if req.chunk_size == 0 and audio.size > max_samples:
             raise ValueError("GigaAM clips are limited to 30 seconds. Set chunk_size to 1–30 to process longer audio.")
 
-        text = self._transcribe_chunks(audio, language, max_samples)
+        text = self._transcribe_chunks(audio, language, max_samples, precision)
         reported_language = None if is_ctc or language == "auto" else language
         return ASRResult(text=text, language=reported_language)
 
-    def _transcribe_chunks(self, audio, language, max_samples):
+    def _transcribe_chunks(self, audio, language, max_samples, precision):
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
 
@@ -200,7 +209,7 @@ class GigaAMASREngineAdapter:
             throw_exception_if_processing_interrupted()
             if chunk.any():
                 if model is None:
-                    model = self._get_model()
+                    model = self._get_model("onnx", precision, "cpu")
                 text = model.transcribe_clip(_pad_onnx_clip(chunk), language).strip()
                 throw_exception_if_processing_interrupted()
                 if text:

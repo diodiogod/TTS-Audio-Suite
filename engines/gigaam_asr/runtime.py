@@ -247,7 +247,7 @@ class GigaAMASRRuntime(_OnnxClipRuntime):
         except ImportError as exc:
             raise ImportError(
                 "GigaAM requires NumPy, ONNX Runtime and SentencePiece. "
-                "Install onnxruntime and sentencepiece in ComfyUI's Python environment."
+                "Rerun TTS Audio Suite setup to repair its dependencies."
             ) from exc
 
         directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)

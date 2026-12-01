@@ -30,9 +30,9 @@ class GigaAMASREngineNode:
                     "default": MULTILINGUAL_MODEL_NAME,
                     "tooltip": "Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English.",
                 }),
-                "backend": (["onnx", "pytorch"], {
-                    "default": "onnx",
-                    "tooltip": "ONNX runs on CPU. PyTorch supports CPU, CUDA, native word timings, and voice activity detection for long recordings.",
+                "backend": (["auto", "onnx", "pytorch"], {
+                    "default": "auto",
+                    "tooltip": "Auto uses PyTorch on CUDA, or ONNX on CPU. Auto also selects PyTorch for word timestamps.",
                 }),
                 "device": (["auto", "cuda", "cpu"], {
                     "default": "auto",
@@ -51,14 +51,14 @@ class GigaAMASREngineNode:
     CATEGORY = "TTS Audio Suite/⚙️ Engines"
     DESCRIPTION = (
         "Connect to ASR Transcribe with task=transcribe and diarization off. "
-        "Use the PyTorch backend for CUDA or word timestamps."
+        "Auto selects PyTorch for CUDA or native word timestamps."
     )
 
     def create_engine_config(
         self,
         precision=DEFAULT_PRECISION,
         model_name=MULTILINGUAL_MODEL_NAME,
-        backend="onnx",
+        backend="auto",
         device="auto",
         torch_precision="auto",
     ):

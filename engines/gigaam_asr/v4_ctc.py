@@ -76,7 +76,7 @@ class GigaAMV4CTCRuntime(_OnnxClipRuntime):
         try:
             import onnxruntime as ort
         except ImportError as exc:
-            raise ImportError("Install onnxruntime in ComfyUI's Python environment for GigaAM v4 CTC.") from exc
+            raise ImportError("GigaAM v4 CTC needs ONNX Runtime. Rerun TTS Audio Suite setup to repair its dependencies.") from exc
 
         directory = Path(model_dir) if model_dir is not None else resolve_model_dir(precision)
         if not _has_model_files(directory, files):

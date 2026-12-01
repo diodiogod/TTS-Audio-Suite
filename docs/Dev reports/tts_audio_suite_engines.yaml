@@ -2192,7 +2192,7 @@ readme_model_download_table:
   - engine: "GigaAM ASR"
     primary_model_path: "ComfyUI/models/TTS/gigaam_asr/"
     auto_download: "✅"
-    notes: "Downloads the selected ONNX format or official PyTorch checkpoint on first use. Defaults to Multilingual-v2 ONNX INT8."
+    notes: "Downloads the selected ONNX or PyTorch weights on first use."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2605,6 +2605,8 @@ model_layouts_markdown: |
   | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
   | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
 
+  For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
   ### v4 CTC
 
   ```text
@@ -2628,8 +2630,6 @@ model_layouts_markdown: |
   ```
 
   The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
-
-  See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 
   ## Echo-TTS
 

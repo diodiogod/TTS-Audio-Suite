@@ -33,7 +33,11 @@ function setupModelStatus(node) {
                 return;
             }
             const label = result.installed ? "✓ Installed" : "Download on first use";
-            status.textContent = `${label} · ${result.precision.toUpperCase()}`;
+            const backend = result.backend === "pytorch" ? "PyTorch" : "ONNX";
+            status.textContent = `${label} · ${backend} ${result.precision.toUpperCase()}`;
+            if (query.get("backend") === "auto" && result.backend === "onnx") {
+                status.title = "Shows ONNX weights for text transcription. Auto uses PyTorch for word timestamps.";
+            }
         } catch {
             if (id === requestId) status.textContent = "Model status unavailable";
         }

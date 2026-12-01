@@ -384,6 +384,8 @@ INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` 
 | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
 | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
 
+For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
 ### v4 CTC
 
 ```text
@@ -407,8 +409,6 @@ ComfyUI/models/TTS/gigaam_asr/pytorch/
 ```
 
 The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
-
-See the [GigaAM ASR guide](GIGAAM_ASR_GUIDE.md) for precision choices and offline setup.
 
 ## Echo-TTS
 

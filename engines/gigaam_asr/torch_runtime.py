@@ -1,7 +1,6 @@
 """Official PyTorch GigaAM inference and Suite-managed model assets."""
 
 import os
-import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -17,12 +16,8 @@ from engines.gigaam_asr.runtime import (
 )
 from engines.gigaam_asr.v4_ctc import normalize_language as normalize_v4_language
 from utils.asr.types import ASRResult, ASRSegment, ASRWord, asr_segment_to_dict
+from utils.ffmpeg_utils import FFmpegUtils
 
-GIGAAM_REVISION = "e9bbf2e773eedd217c6f0d3b89b9728c41332b7d"
-GIGAAM_INSTALL_COMMAND = (
-    "python -m pip install --no-deps "
-    f"git+https://github.com/salute-developers/GigaAM.git@{GIGAAM_REVISION}"
-)
 GIGAAM_CDN = "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM"
 TORCH_MODEL_SUBDIR = Path(ENGINE_NAME) / "pytorch"
 TORCH_PRECISIONS = ("auto", "float32", "float16")
@@ -41,7 +36,7 @@ _VAD_FILES = {"vad.ckpt": 5_417_979}
 _DOWNLOAD_LOCK = Lock()
 
 
-def _resolve_torch_device(device):
+def resolve_torch_device(device):
     if device not in ("auto", "cpu", "cuda"):
         raise ValueError("GigaAM PyTorch device must be auto, cpu or cuda.")
     if device == "cpu":
@@ -67,7 +62,7 @@ def resolve_torch_options(precision, device):
     """Return the effective encoder precision and device used as the Suite cache key."""
     if precision not in TORCH_PRECISIONS:
         raise ValueError("GigaAM PyTorch precision must be auto, float32 or float16.")
-    device = _resolve_torch_device(device)
+    device = resolve_torch_device(device)
     if precision == "auto":
         precision = "float16" if device == "cuda" else "float32"
     if precision == "float16" and device != "cuda":
@@ -175,9 +170,12 @@ def preflight_torch_audio(samples, language):
     # Audio below one mel window cannot supply a native feature frame.
     if samples.size < MIN_CLIP_SAMPLES or not samples.any():
         return ASRResult(text="", language=language, raw={"text": "", "segments": []})
-    if shutil.which("ffmpeg") is None:
-        raise RuntimeError("GigaAM PyTorch needs ffmpeg on PATH to transcribe audio.")
-    return None
+    try:
+        if FFmpegUtils.ensure_on_path():
+            return None
+    except OSError as error:
+        raise RuntimeError("GigaAM could not expose the bundled FFmpeg executable.") from error
+    raise RuntimeError("GigaAM PyTorch needs FFmpeg. Rerun TTS Audio Suite setup to repair its dependencies.")
 
 
 class TorchGigaamModel:
@@ -191,8 +189,8 @@ class TorchGigaamModel:
             from gigaam import load_model
         except ImportError as exc:
             raise RuntimeError(
-                "GigaAM PyTorch is unavailable. Install the pinned GigaAM package in "
-                f"ComfyUI's Python environment:\n  {GIGAAM_INSTALL_COMMAND}\nImport error: {exc}"
+                "GigaAM PyTorch is unavailable. Rerun TTS Audio Suite setup to repair its dependencies. "
+                f"Import error: {exc}"
             ) from exc
 
         self.model_name = model_name

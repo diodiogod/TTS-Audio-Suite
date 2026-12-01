@@ -1084,7 +1084,7 @@ Granite note:
 
 **Workflow example:**
 
-Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR** or [GigaAM ASR Transcribe](example_workflows/GigaAM%20ASR%20Transcribe.json) for local GigaAM transcription. See the [GigaAM ASR guide](docs/GIGAAM_ASR_GUIDE.md) for optional dependencies, language hints, and offline setup.
+Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR**, or the [GigaAM ASR Transcribe example](example_workflows/GigaAM%20ASR%20Transcribe.json).
 
 </details>
 
@@ -1518,35 +1518,9 @@ After running the command above, install the node's specific requirements:
 python install.py
 ```
 
-### 3. Optional: Install FFmpeg for Enhanced Audio Processing
+### 3. FFmpeg Audio Processing
 
-ChatterBox Voice now supports FFmpeg for high-quality audio stretching. While not required, it's recommended for the best audio quality:
-
-**Windows:**
-
-```bash
-winget install FFmpeg
-# or with Chocolatey
-choco install ffmpeg
-```
-
-**macOS:**
-
-```bash
-brew install ffmpeg
-```
-
-**Linux:**
-
-```bash
-# Ubuntu/Debian
-sudo apt-get install ffmpeg
-
-# Fedora
-sudo dnf install ffmpeg
-```
-
-If FFmpeg is not available, ChatterBox will automatically fall back to using the built-in phase vocoder method for audio stretching - your workflows will continue to work without interruption.
+Suite setup uses system FFmpeg when available and installs the `imageio-ffmpeg` bundle when needed. SRT stretching uses FFmpeg when available and falls back to the built-in phase vocoder otherwise.
 
 ### 4. Models — All Auto-Download
 
@@ -1575,7 +1549,7 @@ For offline/manual setup:
 | MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
 | MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
 | Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
-| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX format or official PyTorch checkpoint on first use. Defaults to Multilingual-v2 ONNX INT8. |
+| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX or PyTorch weights on first use. |
 | Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
 | Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
 | DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |
@@ -1632,6 +1606,7 @@ Your support helps maintain and improve this project for the entire community!
 | **🌈 IndexTTS-2 Integration**                  | IndexTTS-2 engine with advanced emotion control            | ✅ **New in v4.9**    | [📁 JSON](example_workflows/🌈%20IndexTTS-2%20integration.json)                                                     |
 | **📝 F5 TTS + Text Normalizer**                | F5-TTS with multilingual text processing and phonemization | ✅ **New in v4.10.0** | [📁 JSON](example_workflows/F5%20TTS%20integration%20+%20📝%20Phoneme%20Text%20Normalizer.json)                     |
 | **Qwen3 integration + ASR**                    | Qwen3-TTS voice generation with ASR transcription          | ✅ **New in v4.21**   | [📁 JSON](example_workflows/Qwen3%20integration%20+%20ASR.json)                                                     |
+| **GigaAM ASR Transcribe** | Local transcription with an optional timed subtitle preview | ✅ **New** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json) · [🖼️ Cover](example_workflows/GigaAM%20ASR%20Transcribe.jpg) |
 | **VibeVoice Integration**                      | VibeVoice long-form TTS with multi-speaker support         | ✅ **Compatible**     | [📁 JSON](example_workflows/VibeVoice%20integration.json)                                                           |
 | **ChatterBox Integration**                     | General ChatterBox TTS and Voice Conversion                | ✅ **Compatible**     | [📁 JSON](example_workflows/Chatterbox%20integration.json)                                                          |
 | **F5-TTS Speech Editor**                       | Interactive waveform analysis for F5-TTS editing           | ✅ **Updated for v4** | [📁 JSON](example_workflows/👄%20F5-TTS%20Speech%20Editor%20Workflow.json)                                          |

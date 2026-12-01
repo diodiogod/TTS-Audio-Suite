@@ -1,8 +1,8 @@
 {
   "id": "742f47b2-c885-456b-b98a-b9e0ce0bcc82",
   "revision": 0,
-  "last_node_id": 6,
-  "last_link_id": 4,
+  "last_node_id": 9,
+  "last_link_id": 7,
   "nodes": [
     {
       "id": 1,
@@ -36,7 +36,7 @@
       "widgets_values": [
         "int8",
         "gigaam-multilingual-v2",
-        "onnx",
+        "auto",
         "auto",
         "auto"
       ],
@@ -111,13 +111,16 @@
           "name": "text",
           "type": "STRING",
           "links": [
-            3
+            3,
+            5
           ]
         },
         {
           "name": "asr_timing_data",
           "type": "STRING",
-          "links": null
+          "links": [
+            6
+          ]
         },
         {
           "name": "info",
@@ -225,7 +228,7 @@
       ],
       "size": [
         668,
-        135
+        206
       ],
       "flags": {},
       "order": 5,
@@ -234,10 +237,137 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "Upload a speech clip in **Load Audio**. The default is **Multilingual-v2 ONNX INT8**. Select **gigaam-v4-ctc** for Russian or English. For native word timings, install the official GigaAM package, select **pytorch** in the engine, set **timestamps** to **word**, and connect **text** and **asr_timing_data** to **Text to SRT Builder**."
+        "## GigaAM quick start\n\n1. Upload a speech clip in **Load Audio** and queue the workflow. Model files download on first use.\n2. Start with **Multilingual-v2** for 21 languages. **v4 CTC** supports Russian and English. Leave the language on **Auto** unless you want to give Multilingual-v2 a hint.\n3. **Backend Auto** uses PyTorch on CUDA or ONNX on CPU for plain transcription. The engine status shows whether the selected weights are installed."
       ],
       "color": "#432",
-      "bgcolor": "#653"
+      "bgcolor": "#653",
+      "title": "GigaAM quick start"
+    },
+    {
+      "id": 7,
+      "type": "TextToSRTBuilderNode",
+      "pos": [
+        1305,
+        100
+      ],
+      "size": [
+        400,
+        190
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "asr_timing_data",
+          "shape": 7,
+          "type": "STRING",
+          "link": 6
+        },
+        {
+          "name": "srt_options",
+          "shape": 7,
+          "type": "SRT_OPTIONS",
+          "link": null
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "srt",
+          "type": "STRING",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "timestamps",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "chatterbox_srt_voice",
+        "ver": "5.11.5",
+        "Node name for S&R": "TextToSRTBuilderNode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 8,
+      "type": "PreviewAny",
+      "pos": [
+        1305,
+        324
+      ],
+      "size": [
+        400,
+        177
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 7
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59",
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355",
+      "title": "SRT Preview"
+    },
+    {
+      "id": 9,
+      "type": "MarkdownNote",
+      "pos": [
+        1305,
+        525
+      ],
+      "size": [
+        400,
+        206
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## Timed subtitles\n\n1. In **ASR Transcribe**, set **timestamps** to **word**. Backend Auto selects PyTorch for native word timings.\n2. Right-click **SRT Preview** and choose **Mode → Always** to unmute it.\n3. Queue again. **Text to SRT Builder** uses the transcript and native timings to produce SRT."
+      ],
+      "color": "#432",
+      "bgcolor": "#653",
+      "title": "Timed subtitles"
     }
   ],
   "links": [
@@ -272,13 +402,64 @@
       5,
       0,
       "STRING"
+    ],
+    [
+      5,
+      3,
+      0,
+      7,
+      2,
+      "STRING"
+    ],
+    [
+      6,
+      3,
+      1,
+      7,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      0,
+      "STRING"
     ]
   ],
-  "groups": [],
+  "groups": [
+    {
+      "id": 1,
+      "title": "✏️ GigaAM transcription",
+      "bounding": [
+        50,
+        50,
+        1200,
+        720
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "📺 Optional SRT preview",
+      "bounding": [
+        1275,
+        50,
+        460,
+        720
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.85,
+      "scale": 0.69,
       "offset": [
         40,
         55
