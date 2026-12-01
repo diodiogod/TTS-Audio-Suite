@@ -138,7 +138,7 @@
       "widgets_values": [
         "Auto",
         "transcribe",
-        "none",
+        "word",
         30,
         0,
         true,
@@ -237,7 +237,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## GigaAM quick start\n\n1. Upload a speech clip in **Load Audio** and queue the workflow. Model files download on first use.\n2. Start with **Multilingual-v2** for 21 languages. **v4 CTC** supports Russian and English. Leave the language on **Auto** unless you want to give Multilingual-v2 a hint.\n3. **Backend Auto** uses PyTorch on CUDA or ONNX on CPU for plain transcription. The engine status shows whether the selected weights are installed."
+        "## GigaAM quick start\n\n1. Upload a speech clip in **Load Audio** and queue the workflow. Model files download on first use.\n2. Start with **Multilingual-v2** for 21 languages. **v4 CTC** supports Russian and English. Leave the language on **Auto** unless you want to give Multilingual-v2 a hint.\n3. Check **Transcript** for plain text and **SRT Preview** for timed subtitles."
       ],
       "color": "#432",
       "bgcolor": "#653",
@@ -322,7 +322,7 @@
       ],
       "flags": {},
       "order": 7,
-      "mode": 2,
+      "mode": 0,
       "inputs": [
         {
           "name": "source",
@@ -363,7 +363,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## Timed subtitles\n\n1. In **ASR Transcribe**, set **timestamps** to **word**. Backend Auto selects PyTorch for native word timings.\n2. Right-click **SRT Preview** and choose **Mode → Always** to unmute it.\n3. Queue again. **Text to SRT Builder** uses the transcript and native timings to produce SRT."
+        "## Timed subtitles\n\n**ASR Transcribe** supplies the transcript and native word timings to **Text to SRT Builder**. Backend Auto uses PyTorch on CUDA or CPU when word timings are requested.\n\nFor text only, mute **SRT Preview** and set **timestamps** to **none**. Backend Auto then uses ONNX on CPU or PyTorch on CUDA."
       ],
       "color": "#432",
       "bgcolor": "#653",
@@ -444,7 +444,7 @@
     },
     {
       "id": 2,
-      "title": "📺 Optional SRT preview",
+      "title": "📺 Timed subtitles",
       "bounding": [
         1275,
         50,
