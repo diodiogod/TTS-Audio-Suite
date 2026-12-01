@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.12.0] - 2026-12-01
+
+### Added
+
+- Add GigaAM to **ASR Transcribe**, with Multilingual-v2 (21 languages) and v4 CTC (Russian and English). Thanks @ai-babai for the integration (#389).
+  - Auto uses PyTorch on CUDA and ONNX for text-only CPU runs. Word timestamps use PyTorch on either device. PyTorch also provides raw and formatted transcripts and detects speech in long recordings.
+  - Suite setup installs the GigaAM runtime. Model weights download on first use, the engine shows which weights are installed, and the ComfyUI terminal reports live progress and iteration rates.
+  - The GigaAM example workflow shows the transcript and timed subtitles through **Text to SRT Builder** and **SRT Advanced Options**.
+
+### Changed
+
+- Suite setup uses working system FFmpeg or installs a bundled fallback. GigaAM and SRT stretching share the fallback. SRT stretching can still use the phase vocoder if FFmpeg is unavailable.
+
 ## [5.11.5] - 2026-11-29
 
 ### Fixed
