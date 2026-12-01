@@ -479,7 +479,7 @@ def test_session_resolver_discovers_existing_model_root(tmp_path, monkeypatch):
     result = session.run({"text": "resolved"})
 
     assert result.sample_rate == 22050
-    assert session.config["model_path"] == str(installed.resolve())
+    assert session.config["model_path"] == str((installed / package.local_files[0]).resolve())
     assert not managed_root.exists()
 
 

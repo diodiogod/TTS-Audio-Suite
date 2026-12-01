@@ -135,7 +135,7 @@ def test_owned_reuses_external_model_root_and_configured_runtime_root(monkeypatc
     assert result["package_id"] == "chatterbox_q8_0"
     assert result["task"] == "clon"
     assert result["backend"] == "cpu"
-    assert result["model_path"] == str(installed_model.resolve())
+    assert result["model_path"] == str((installed_model / package.local_files[0]).resolve())
     assert result["binary_path"] == str(installed_binary.resolve())
     assert not managed_models.exists()
 

@@ -1249,6 +1249,8 @@ audio.cpp server support is optional and is not downloaded for everyone. Click *
 
 After setup, the suite starts and stops its server automatically when needed. Model weights download separately on first use. If a workflow reports missing server support, the same setup dialog opens; running a workflow never installs the server. Managed server downloads currently support Windows. Advanced users can configure an existing executable or external server in the machine-local settings file shown in the dialog.
 
+After restarting ComfyUI, the engine picker reads compatible model packages from the installed Audio.cpp release. Newly discovered families are marked untested in the Suite; listing them does not download model weights.
+
 To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared** in the dialog. Existing files are kept. If Manager is unavailable or refuses the repair, use Manager's own repair action after resolving its restriction; the suite does not start an independent installer.
 
 ### Option 2: Manual Installation

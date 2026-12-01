@@ -14,7 +14,7 @@ from utils.audio_cpp.capabilities import (
     public_capabilities,
     validate_voice_reference,
 )
-from utils.audio_cpp.catalog import load_catalog
+from utils.audio_cpp.catalog import _load_bundled_catalog, load_catalog
 
 
 @pytest.mark.unit
@@ -24,7 +24,8 @@ def test_capability_overlay_covers_the_pinned_catalog():
     assert all(
         set((family.get("original_release") or {}))
         >= {"date", "precision", "source_url", "source_type", "confidence"}
-        for family in capabilities.values()
+        for family_id, family in capabilities.items()
+        if family_id in _load_bundled_catalog().families
     )
     assert capabilities["vibevoice"]["native_multi_speaker"] == {
         "supported": True,

@@ -1,22 +1,18 @@
-"""Pinned audio.cpp release-0.5.1 Suite-compatible model catalog.
-
-The bundled JSON files are exact copies of the selected upstream tag's model
-specifications.  The executable's compiled task IDs are kept separately because
-several release specs expose broader or differently-spelled task metadata.
-"""
+"""Audio.cpp packages and compiled tasks, with a bundled pre-setup fallback."""
 
 from __future__ import annotations
 
 import json
+import logging
+import re
+import subprocess
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterator, Mapping, Optional, Sequence, Tuple
 
 
-# Catalog promotion is intentionally independent from runtime promotion. These
-# specs and the Suite allowlist were validated against 0.5.1 and remain frozen
-# while the newer runtime is exercised with that compatible subset.
+# The bundled snapshot keeps workflows editable before a runtime is installed.
 AUDIO_CPP_RELEASE_VERSION = "0.5.1"
 AUDIO_CPP_RELEASE_TAG = "release-0.5.1"
 AUDIO_CPP_RELEASE_COMMIT = "238ab6a9e321c17de8e120559f57efeedaeb1345"
@@ -105,6 +101,11 @@ _TASK_ALIASES = {
     "singing_voice_conversion": "svc",
 }
 
+_SUITE_TASKS = {"tts", "clon", "vdes", "asr"}
+# Keep the saved workflow identifier after upstream renamed the loader.
+_LEGACY_FAMILY_IDS = {"vieneu_v3_turbo": "vietneu_tts"}
+_LOG = logging.getLogger(__name__)
+
 
 class CatalogError(ValueError):
     """Raised when a pinned model specification is missing or inconsistent."""
@@ -114,10 +115,10 @@ def _safe_package_relative_path(value: str, label: str) -> PurePosixPath:
     normalized = value.replace("\\", "/")
     path = PurePosixPath(normalized)
     if (
-        not normalized
+        not path.parts
         or path.is_absolute()
         or ".." in path.parts
-        or (path.parts and ":" in path.parts[0])
+        or any(":" in part for part in path.parts)
     ):
         raise CatalogError(f"Unsafe {label}: {value!r}")
     return path
@@ -135,6 +136,13 @@ class PackageRecord:
     strip_prefix: str
     download: Mapping[str, Any]
     default: bool = False
+    description: str = ""
+
+    @property
+    def can_download(self) -> bool:
+        return self.download.get("kind") == "huggingface_snapshot" and bool(
+            re.fullmatch(r"[\w.-]+/[\w.-]+", self.repo)
+        ) and all(part not in {".", ".."} for part in self.repo.split("/"))
 
     def local_relative_path(self, remote_path: str) -> Path:
         """Map one remote package path to its installed relative path."""
@@ -187,6 +195,10 @@ class FamilyRecord:
     spec_filename: str
     raw: Mapping[str, Any]
 
+    @property
+    def loader_family(self) -> str:
+        return str(self.raw["family"])
+
 
 @dataclass(frozen=True)
 class AudioCppCatalog:
@@ -194,6 +206,7 @@ class AudioCppCatalog:
     packages: Mapping[str, PackageRecord]
     specs_dir: Path
     release_version: str = AUDIO_CPP_RELEASE_VERSION
+    release_tag: str = AUDIO_CPP_RELEASE_TAG
 
     def iter_families(self) -> Iterator[FamilyRecord]:
         return iter(self.families.values())
@@ -215,6 +228,15 @@ class AudioCppCatalog:
         except KeyError as exc:
             raise CatalogError(f"Unknown audio.cpp package: {package_id!r}") from exc
 
+    def installed_layouts(self, package: PackageRecord) -> tuple[PackageRecord, ...]:
+        if self.release_version != AUDIO_CPP_RELEASE_VERSION:
+            legacy = _load_bundled_catalog().packages.get(package.id)
+            if legacy and legacy.family == package.family and (
+                legacy.target_directory, legacy.local_files
+            ) != (package.target_directory, package.local_files):
+                return package, legacy
+        return (package,)
+
 
 def get_model_specs_dir() -> Path:
     """Return the exact release-0.5.1 spec directory shipped with the node."""
@@ -228,12 +250,20 @@ def _merged_download(spec: Mapping[str, Any], package: Mapping[str, Any]) -> Dic
     return merged
 
 
-def _load_catalog(specs_dir: Path) -> AudioCppCatalog:
+def _load_catalog(
+    specs_dir: Path,
+    *,
+    loaders: Optional[Mapping[str, Any]] = None,
+    release_version: str = AUDIO_CPP_RELEASE_VERSION,
+    release_tag: str = AUDIO_CPP_RELEASE_TAG,
+    fallback: Optional[AudioCppCatalog] = None,
+) -> AudioCppCatalog:
     families: Dict[str, FamilyRecord] = {}
     packages: Dict[str, PackageRecord] = {}
 
-    for filename in MODEL_SPEC_FILENAMES:
-        path = specs_dir / filename
+    paths = ([specs_dir / name for name in MODEL_SPEC_FILENAMES]
+             if loaders is None else sorted(specs_dir.glob("*.json")))
+    for path in paths:
         if not path.is_file():
             raise CatalogError(f"Missing pinned audio.cpp model spec: {path}")
         try:
@@ -241,17 +271,37 @@ def _load_catalog(specs_dir: Path) -> AudioCppCatalog:
         except (OSError, json.JSONDecodeError) as exc:
             raise CatalogError(f"Cannot read audio.cpp model spec {path}: {exc}") from exc
 
-        family_id = str(raw.get("family", ""))
-        if family_id not in COMPILED_TASKS:
-            raise CatalogError(f"Spec {filename} has unsupported release family {family_id!r}")
+        upstream_family = str(raw.get("family", ""))
+        family_id = _LEGACY_FAMILY_IDS.get(upstream_family, upstream_family) if loaders is not None else upstream_family
+        previous = fallback.families.get(family_id) if fallback is not None else None
+        if loaders is None:
+            runtime_tasks = COMPILED_TASKS.get(family_id, ())
+            if not runtime_tasks:
+                raise CatalogError(f"Spec {path.name} has unsupported release family {family_id!r}")
+        else:
+            compiled = loaders.get(upstream_family, {}).get("tasks", {})
+            allowed = set(_SUITE_TASKS)
+            if "speaker_reference" in (raw.get("capabilities") or {}).get("vc", ()):
+                allowed.add("vc")
+            if previous:
+                allowed.update(previous.runtime_tasks)
+            offline = tuple(task for task, modes in compiled.items() if task in allowed and "offline" in modes)
+            if not offline or not (set(offline) & (_SUITE_TASKS | {"vc"})):
+                continue
+            # Keep Auto behavior for saved workflows whose default still exists.
+            order = previous.runtime_tasks if previous else ("tts", "clon", "asr", "vc", "vdes")
+            runtime_tasks = tuple(dict.fromkeys(task for task in (*order, *offline) if task in offline))
         if family_id in families:
             raise CatalogError(f"Duplicate audio.cpp family {family_id!r}")
 
         family_packages = []
         for package_data in raw.get("packages", []):
+            if loaders is not None and package_data.get("format") not in {"gguf", "safetensors"}:
+                # Auxiliary platform artifacts are not standalone inference models.
+                continue
             package_id = str(package_data.get("id", ""))
             if not package_id or package_id in packages:
-                raise CatalogError(f"Missing or duplicate package ID {package_id!r} in {filename}")
+                raise CatalogError(f"Missing or duplicate package ID {package_id!r} in {path.name}")
             package = PackageRecord(
                 family=family_id,
                 id=package_id,
@@ -263,21 +313,33 @@ def _load_catalog(specs_dir: Path) -> AudioCppCatalog:
                 strip_prefix=str(package_data.get("strip_prefix", "")),
                 download=_merged_download(raw, package_data),
                 default=bool(package_data.get("default", False)),
+                description=str(package_data.get("description", "")),
             )
             _safe_package_relative_path(package.target_directory, "target_directory")
             if not package.files:
                 raise CatalogError(f"Package {package_id!r} has no downloadable files")
             # Validate prefix mappings when loading, before any filesystem mutation.
             package.local_files
-            if package.download.get("kind") != "huggingface_snapshot" or not package.repo:
+            if loaders is None and not package.can_download:
                 raise CatalogError(f"Package {package_id!r} has no supported download source")
-            packages[package_id] = package
             family_packages.append(package)
 
+        package_ids = {package.id for package in family_packages}
+        if len(package_ids) != len(family_packages):
+            raise CatalogError(f"Duplicate package IDs in {path.name}")
+        if previous:
+            family_packages.extend(package for package in previous.packages if package.id not in package_ids)
+            package_ids.update(package.id for package in previous.packages)
+        if not family_packages and loaders is not None:
+            continue
         recommendation = str(raw.get("ui", {}).get("recommended_package", ""))
-        if not recommendation:
+        if previous and previous.recommended_package_id in package_ids:
+            recommendation = previous.recommended_package_id
+        if recommendation not in package_ids and loaders is not None:
+            recommendation = next((p.id for p in family_packages if p.default), family_packages[0].id)
+        elif not recommendation:
             recommendation = next((p.id for p in family_packages if p.default), "")
-        if recommendation not in {package.id for package in family_packages}:
+        if recommendation not in package_ids:
             raise CatalogError(
                 f"Family {family_id!r} recommends unknown package {recommendation!r}"
             )
@@ -288,21 +350,23 @@ def _load_catalog(specs_dir: Path) -> AudioCppCatalog:
             description=str(raw.get("description", "")),
             category=str(raw.get("category", "")),
             status=str(raw.get("status", "")),
-            runtime_tasks=COMPILED_TASKS[family_id],
+            runtime_tasks=runtime_tasks,
             languages=tuple(str(item) for item in raw.get("languages", [])),
             options=dict(raw.get("options", {})),
             packages=tuple(family_packages),
             recommended_package_id=recommendation,
-            spec_filename=filename,
+            spec_filename=path.name,
             raw=raw,
         )
+        for package in family_packages:
+            if package.id in packages:
+                raise CatalogError(f"Duplicate audio.cpp package ID {package.id!r}")
+            packages[package.id] = package
 
-    if set(families) != set(COMPILED_TASKS):
+    if loaders is None and set(families) != set(COMPILED_TASKS):
         missing = sorted(set(COMPILED_TASKS) - set(families))
         raise CatalogError(f"Pinned audio.cpp catalog is incomplete; missing {missing}")
-    if len(packages) != 96:
-        raise CatalogError(f"Expected 96 Suite-compatible release-0.5.1 packages, found {len(packages)}")
-    return AudioCppCatalog(families=families, packages=packages, specs_dir=specs_dir)
+    return AudioCppCatalog(families, packages, specs_dir, release_version, release_tag)
 
 
 @lru_cache(maxsize=1)
@@ -310,11 +374,52 @@ def _load_bundled_catalog() -> AudioCppCatalog:
     return _load_catalog(get_model_specs_dir())
 
 
+@lru_cache(maxsize=1)
+def _load_managed_catalog() -> Optional[AudioCppCatalog]:
+    # Only probe a Suite-managed, verified installation. Workflow fields and
+    # externally configured executables do not participate in this discovery.
+    from .runtime_installer import get_runtime_manifest, runtime_install_path, runtime_is_complete
+    from .runtime_integrity import verify_integrity
+    from .setup import managed_runtime_root
+
+    try:
+        root = managed_runtime_root()
+    except (OSError, ValueError) as exc:
+        _LOG.warning("Could not locate the managed audio.cpp catalog: %s", exc)
+        return None
+    for backend in ("cpu", "cuda"):
+        try:
+            manifest = get_runtime_manifest(backend)
+            directory = runtime_install_path(root, backend)
+            specs = directory / "model_specs"
+            if not specs.is_dir() or not runtime_is_complete(directory, manifest):
+                continue
+            if not verify_integrity(directory, manifest):
+                continue
+            output = subprocess.check_output(
+                [str(directory / "audiocpp_cli.exe"), "--list-loaders", "--json"],
+                cwd=directory, timeout=10, stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            payload = json.loads(output)
+            if payload["schema_version"] != 1 or not isinstance(payload["loaders"], dict):
+                raise CatalogError("Unrecognized audio.cpp loader registry")
+            catalog = _load_catalog(
+                specs, loaders=payload["loaders"], fallback=_load_bundled_catalog(),
+                release_version=manifest.release_version, release_tag=manifest.release_tag,
+            )
+            if catalog.families:
+                return catalog
+        except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            _LOG.warning("Could not read the managed audio.cpp %s catalog: %s", backend, exc)
+    return None
+
+
 def load_catalog(specs_dir: Optional[Path] = None) -> AudioCppCatalog:
-    """Load the bundled catalog, or validate an equivalent override directory."""
+    """Use the installed release catalog where available."""
 
     if specs_dir is None:
-        return _load_bundled_catalog()
+        return _load_managed_catalog() or _load_bundled_catalog()
     return _load_catalog(Path(specs_dir).expanduser().resolve())
 
 
@@ -342,7 +447,7 @@ def recommended_package(family: str) -> str:
 
 
 def resolve_task(family: str, package_id: Optional[str], requested: str = "auto") -> str:
-    """Resolve a UI task name to a release-0.5.1 compiled task ID."""
+    """Resolve a UI task name to a compiled task ID."""
 
     catalog = load_catalog()
     family_record = catalog.family(family)
@@ -366,6 +471,6 @@ def resolve_task(family: str, package_id: Optional[str], requested: str = "auto"
         supported = ", ".join(family_record.runtime_tasks)
         raise CatalogError(
             f"Task {requested!r} is unavailable for {family!r} in audio.cpp "
-            f"{AUDIO_CPP_RELEASE_VERSION}; supported: {supported}"
+            f"{catalog.release_version}; supported: {supported}"
         )
     return normalized

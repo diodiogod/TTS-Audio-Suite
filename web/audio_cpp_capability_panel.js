@@ -305,7 +305,7 @@ function syncSpeakers(node, capability) {
     }
 }
 
-function pill(text, tone = "normal", title = "") {
+function pill(text, tone = "info", title = "") {
     const element = document.createElement("span");
     element.textContent = text;
     element.className = `tts-acpp-pill ${tone}`;
@@ -318,7 +318,7 @@ function appendAsrFeaturePills(container, capability) {
     if (features.diarization === "native") {
         container.append(pill(
             "Diarization",
-            "special",
+            "info",
             "Native speaker-attributed turns are available from this ASR family.",
         ));
     } else {
@@ -345,7 +345,7 @@ function appendAsrFeaturePills(container, capability) {
     } else if (timing === "optional_forced_aligner") {
         container.append(pill(
             "Optional forced aligner",
-            "warn",
+            "info",
             "Word timestamps require the separate Qwen3 Forced Aligner model.",
         ));
     } else {
@@ -441,10 +441,10 @@ function makePanel(node) {
     panel.innerHTML = `<style>
       .tts-acpp-panel{box-sizing:border-box;width:100%;max-width:100%;height:${PANEL_HEIGHT}px;overflow:hidden;margin:0;padding:9px 10px;border:1px solid var(--border-color,#454545);border-radius:7px;background:color-mix(in srgb,var(--comfy-menu-bg,#202020) 90%,#4d78a8 10%);color:var(--input-text,#ddd);font:12px/1.35 sans-serif}
       .tts-acpp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 8px;margin-bottom:5px}.tts-acpp-title{font-weight:650;font-size:13px}.tts-acpp-status{display:flex;align-items:center;gap:5px;color:var(--descrip-text,#aaa);font-size:11px;white-space:nowrap}
-      .tts-acpp-light{width:8px;height:8px;border-radius:50%;background:#777;box-shadow:0 0 0 2px color-mix(in srgb,#777 25%,transparent)}.tts-acpp-light[data-state="configured"]{background:#d49a36}.tts-acpp-light[data-state="server_ready"]{background:#4d9bea}.tts-acpp-light[data-state="model_ready"]{background:#48bf78;box-shadow:0 0 5px #48bf78}.tts-acpp-light[data-state="error"]{background:#d85b5b}
+      .tts-acpp-light{width:8px;height:8px;border-radius:50%;background:#777;box-shadow:0 0 0 2px color-mix(in srgb,#777 25%,transparent)}.tts-acpp-light[data-state="configured"]{background:#929ca4}.tts-acpp-light[data-state="server_ready"]{background:#4d9bea}.tts-acpp-light[data-state="model_ready"]{background:#48bf78;box-shadow:0 0 5px #48bf78}.tts-acpp-light[data-state="error"]{background:#d85b5b}
       .tts-acpp-runtime{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin:-1px 0 6px;color:var(--descrip-text,#aaa);font-size:11px}.tts-acpp-stop{border:1px solid #6d4b4b;border-radius:5px;background:#3d2929;color:#efc5c5;padding:2px 6px;cursor:pointer}.tts-acpp-stop:hover{background:#543232}
       .tts-acpp-pills{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-      .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:999px;background:#3a4652;color:#dcecff;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.special{border-color:#685485;background:#46385d;color:#e8d9ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
+      .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:999px;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
       .tts-acpp-detail{color:var(--descrip-text,#b8b8b8);margin-top:2px}.tts-acpp-release{color:var(--input-text,#c5c5c5)}.tts-acpp-summary{margin-top:6px;color:var(--input-text,#ddd)}
     </style><div class="tts-acpp-head"><div class="tts-acpp-title">audio.cpp capabilities</div><div class="tts-acpp-status"><span class="tts-acpp-light" data-state="unchecked"></span><span class="tts-acpp-status-text">Not checked</span></div></div><div class="tts-acpp-runtime"><span class="tts-acpp-memory" hidden></span><button class="tts-acpp-stop" type="button" hidden>Stop owned server</button></div><div class="tts-acpp-pills"></div><div class="tts-acpp-details"></div><div class="tts-acpp-summary"></div>`;
     const setupButton = document.createElement("button");
@@ -506,12 +506,15 @@ function render(node, panel, data, capability) {
     panel.querySelector(".tts-acpp-title").textContent = capability.display_name;
     const pills = panel.querySelector(".tts-acpp-pills");
     pills.replaceChildren();
+    if (capability.suite_support === "untested") {
+        pills.append(pill("Untested in Suite", "warn", "The installed Audio.cpp release provides this loader. Suite-specific behavior has not been verified."));
+    }
     const suiteTasks = new Set(capability.suite_tasks || []);
     if (suiteTasks.has("tts")) pills.append(pill("TTS", "good", "Text-to-speech is wired to the Suite's Unified Text and SRT nodes."));
     if (suiteTasks.has("asr")) pills.append(pill("ASR", "good", "Speech recognition is wired to the Suite's Unified ASR node."));
     if (suiteTasks.has("voice_conversion")) pills.append(pill("Voice conversion", "good", "Voice conversion is wired to the Suite's Unified Voice Changer node."));
     if (suiteTasks.has("asr")) appendAsrFeaturePills(pills, capability);
-    if (suiteTasks.has("tts") && capability.reference_audio !== "none") pills.append(pill("Voice clone", "normal", "This family accepts reference audio for voice cloning or conditioning."));
+    if (suiteTasks.has("tts") && capability.reference_audio !== "none") pills.append(pill("Voice clone", "info", "This family accepts reference audio for voice cloning or conditioning."));
     if (["required", "required_per_speaker"].includes(capability.reference_audio)) {
         pills.append(pill("Reference required", "warn", "Generation requires reference audio."));
     }
@@ -519,31 +522,40 @@ function render(node, panel, data, capability) {
         pills.append(pill("Transcript required", "warn", "The transcript matching the reference audio is required."));
     }
     if (capability.built_in_voices) pills.append(pill("Built-in voices", "info", "This family includes model-provided voices."));
-    if (capability.voice_design) pills.append(pill("Voice design", "normal", "This family can synthesize from a written voice description."));
-    if (capability.inline_controls) pills.append(pill("Inline controls", "normal", "Suite-standard inline controls are translated for this family."));
+    if (capability.voice_design) pills.append(pill("Voice design", "info", "This family can synthesize from a written voice description."));
+    if (capability.inline_controls) pills.append(pill("Inline controls", "info", "Suite-standard inline controls are translated for this family."));
     if (capability.native_multi_speaker?.supported) {
-        const status = capability.native_multi_speaker.suite_status === "supported" ? "good" : "warn";
-        pills.append(pill(`Up to ${capability.native_multi_speaker.max_speakers} speakers`, status));
+        const fullySupported = capability.native_multi_speaker.suite_status === "supported";
+        const title = fullySupported
+            ? "Native multi-speaker generation is supported by the Suite."
+            : "Native multi-speaker support is partial in the Suite; see the model summary for details.";
+        pills.append(pill(`Up to ${capability.native_multi_speaker.max_speakers} speakers`, fullySupported ? "info" : "warn", title));
     }
-    const transcript = capability.reference_transcript;
-    let taskDetails = "";
+    const details = panel.querySelector(".tts-acpp-details");
+    details.replaceChildren();
+    const addDetail = (text) => {
+        const item = document.createElement("div");
+        item.className = "tts-acpp-detail";
+        item.textContent = text;
+        details.append(item);
+        return item;
+    };
+    const packageDetail = addDetail(`Package: ${selectedPackage?.display_name || "external server / unresolved"}`);
+    if (selectedPackage?.description) packageDetail.title = selectedPackage.description;
+    addDetail(selectedPackage?.can_download === false
+        ? "Download: install manually"
+        : `Estimated download: ${formatBytes(selectedPackage?.estimated_download_bytes)}`);
     if (suiteTasks.has("tts")) {
-        taskDetails =
-            `<div class="tts-acpp-detail">Reference audio: ${capability.reference_audio.replaceAll("_", " ")}</div>` +
-            `<div class="tts-acpp-detail">Reference transcript: ${transcript}</div>`;
+        addDetail(`Reference audio: ${capability.reference_audio.replaceAll("_", " ")}`);
+        addDetail(`Reference transcript: ${capability.reference_transcript}`);
     } else if (suiteTasks.has("asr")) {
         const languages = capability.languages || [];
         const languageSummary = languages.length > 8 ? `${languages.length} declared languages` : languages.join(", ");
-        taskDetails = `<div class="tts-acpp-detail">Languages: ${languageSummary || "model-defined"}</div>`;
+        addDetail(`Languages: ${languageSummary || "model-defined"}`);
     } else if (suiteTasks.has("voice_conversion")) {
-        taskDetails = `<div class="tts-acpp-detail">Inputs: source audio + target reference audio</div>`;
+        addDetail("Inputs: source audio + target reference audio");
     }
-    const details = panel.querySelector(".tts-acpp-details");
-    details.innerHTML =
-        `<div class="tts-acpp-detail">Package: ${selectedPackage?.display_name || "external server / unresolved"}</div>` +
-        `<div class="tts-acpp-detail">Estimated download: ${formatBytes(selectedPackage?.estimated_download_bytes)}</div>` +
-        taskDetails +
-        `<div class="tts-acpp-detail">Suite: ${(capability.suite_tasks || []).join(" · ")}</div>`;
+    addDetail(`Suite: ${(capability.suite_tasks || []).join(" · ")}`);
     const releaseDetail = makeOriginalReleaseDetail(capability.original_release);
     if (releaseDetail) details.insertBefore(releaseDetail, details.children[1] || null);
     panel.querySelector(".tts-acpp-summary").textContent = capability.summary || capability.description;

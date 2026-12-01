@@ -57,10 +57,13 @@ def test_pinned_windows_manifests_include_verified_cuda_runtime_asset():
     cuda = get_runtime_manifest("cuda")
 
     assert len(cpu.assets) == 1
+    assert cpu.profile == "portable"
+    assert cpu.assets[0].filename == "audio-v0.9.7-bin-windows-x64-cpu-portable.zip"
     assert len(cuda.assets) == 2
-    assert cuda.assets[1].filename == "audio-v0.8.0-cudart-windows-x64-cuda13.3.zip"
+    assert cuda.release_tag == "v0.9.7"
+    assert cuda.assets[1].filename == "audio-v0.9.7-cudart-windows-x64-cuda13.3.zip"
     assert cuda.assets[1].sha256 == (
-        "17fc9b2098d8167b6207be838e15187412f070429b6174b7353404e7131897fc"
+        "09da3ba1498629ffd21a085ae14d66cc191f3c80faec30307a04301419da74b0"
     )
     assert "cublas64_13.dll" in cuda.required_files
 
@@ -109,7 +112,7 @@ def test_runtime_hash_failure_does_not_publish_or_destroy_existing_target(tmp_pa
         assets=(asset,),
         required_files=("audiocpp_server.exe", "audiocpp_cli.exe"),
     )
-    target = runtime_install_path(tmp_path, "cpu")
+    target = runtime_install_path(tmp_path, "cpu", manifest)
     target.mkdir(parents=True)
     marker = target / "old.txt"
     marker.write_bytes(b"old")

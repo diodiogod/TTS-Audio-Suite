@@ -241,9 +241,10 @@ def test_unified_nodes_construct_audio_cpp_processors_without_nodes_package_coll
     assert type(srt_wrapper.processor).__name__ == "AudioCppSRTProcessor"
 
 
-def test_unified_nodes_surface_audio_cpp_runtime_errors(monkeypatch):
+def test_unified_nodes_surface_audio_cpp_runtime_errors(monkeypatch, tmp_path):
     from utils.audio_cpp import session as session_module
 
+    monkeypatch.setattr("folder_paths.get_system_user_directory", lambda name: str(tmp_path / name), raising=False)
     text_module = _load_module(
         "audio_cpp_unified_text_error_test_module", "nodes/unified/tts_text_node.py"
     )

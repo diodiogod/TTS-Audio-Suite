@@ -32,9 +32,10 @@ def test_package_download_size_uses_hf_metadata_without_downloading():
         requests.append(request)
         return FakeResponse(b"", content_length=123_456)
 
-    assert package_download_size(package, token="secret-token", opener=opener) == 123_456
-    assert requests[0].method == "HEAD"
-    assert requests[0].get_header("Authorization") == "Bearer secret-token"
+    assert package_download_size(package, token="secret-token", opener=opener) == 123_456 * len(package.files)
+    assert len(requests) == len(package.files)
+    assert all(request.method == "HEAD" for request in requests)
+    assert all(request.get_header("Authorization") == "Bearer secret-token" for request in requests)
 
 
 @pytest.mark.unit

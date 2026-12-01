@@ -43,7 +43,6 @@ class RuntimeManifest:
     profile: str = "default"
     platform: str = "windows"
 
-
 _STABLE_RELEASE = get_release()
 _RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_STABLE_RELEASE.tag}"
 
@@ -51,31 +50,34 @@ WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
     "cpu": RuntimeManifest(
         backend="cpu",
         assets=(
+            # The standard 0.9.7 CPU build raises an illegal instruction
+            # during Citrinet inference on a Ryzen 7 5800X.
             RuntimeAsset(
-                filename="audio-v0.8.0-bin-windows-x64-cpu.zip",
-                url=f"{_RELEASE_URL}/audio-v0.8.0-bin-windows-x64-cpu.zip",
-                size=23_241_685,
-                sha256="7a082ef179e9c05e7957c07fd01e4b3f86031e856e6722df79da85c08f378e80",
+                filename=f"audio-{_STABLE_RELEASE.tag}-bin-windows-x64-cpu-portable.zip",
+                url=f"{_RELEASE_URL}/audio-{_STABLE_RELEASE.tag}-bin-windows-x64-cpu-portable.zip",
+                size=38_205_663,
+                sha256="d6eb194ad9e009d962ac0274825bb042e12d9db82976ca992d6c27cbc6bd078f",
             ),
         ),
         required_files=("audiocpp_server.exe", "audiocpp_cli.exe"),
         release_tag=_STABLE_RELEASE.tag,
         release_commit=_STABLE_RELEASE.commit,
+        profile="portable",
     ),
     "cuda": RuntimeManifest(
         backend="cuda",
         assets=(
             RuntimeAsset(
-                filename="audio-v0.8.0-bin-windows-x64-cuda13.3.zip",
-                url=f"{_RELEASE_URL}/audio-v0.8.0-bin-windows-x64-cuda13.3.zip",
-                size=269_563_691,
-                sha256="98ccbc3f5e6c73a6ffffa7ae32e1e204f4d12b15cac8a7901fb6be24d943fde6",
+                filename=f"audio-{_STABLE_RELEASE.tag}-bin-windows-x64-cuda13.3.zip",
+                url=f"{_RELEASE_URL}/audio-{_STABLE_RELEASE.tag}-bin-windows-x64-cuda13.3.zip",
+                size=284_446_511,
+                sha256="151c940ec23a0cfa1b6daba554f086bc4e232762095350c6f519c104b30125c7",
             ),
             RuntimeAsset(
-                filename="audio-v0.8.0-cudart-windows-x64-cuda13.3.zip",
-                url=f"{_RELEASE_URL}/audio-v0.8.0-cudart-windows-x64-cuda13.3.zip",
+                filename=f"audio-{_STABLE_RELEASE.tag}-cudart-windows-x64-cuda13.3.zip",
+                url=f"{_RELEASE_URL}/audio-{_STABLE_RELEASE.tag}-cudart-windows-x64-cuda13.3.zip",
                 size=575_457_454,
-                sha256="17fc9b2098d8167b6207be838e15187412f070429b6174b7353404e7131897fc",
+                sha256="09da3ba1498629ffd21a085ae14d66cc191f3c80faec30307a04301419da74b0",
             ),
         ),
         required_files=(

@@ -360,7 +360,7 @@ def resolve_audio_cpp_config(
 
     if not family or family.lower() == "auto":
         raise AudioCppResolutionError(
-            "Owned audio.cpp mode requires a model family from the pinned catalog"
+            "Owned audio.cpp mode requires a model family from the active catalog"
         )
 
     catalog_api = _catalog_module()
@@ -405,8 +405,15 @@ def resolve_audio_cpp_config(
             settings=settings,
         )
         if resolved_model is not None:
-            model_path = Path(resolved_model.path).resolve()
+            model_path = discovery_api.package_inference_path(
+                resolved_model.package, Path(resolved_model.path)
+            ).resolve()
         elif _as_bool(_first_value(workflow, "auto_download_model", default=False)):
+            if not package.can_download:
+                raise AudioCppResolutionError(
+                    f"audio.cpp package {package_id!r} has no supported automatic download. "
+                    "Install the model separately and set model_path."
+                )
             downloader_api = _downloader_module()
             size_resolver = getattr(downloader_api, "package_download_size", None)
             download_size = (
@@ -415,7 +422,7 @@ def resolve_audio_cpp_config(
             _print_download_block(
                 "audio.cpp Model Download",
                 model=package.display_name,
-                description=(
+                description=package.description or (
                     f"{family_record.display_name} {package.precision.upper()} "
                     f"{package.format.upper()} package"
                 ),
@@ -436,8 +443,8 @@ def resolve_audio_cpp_config(
                     f"Failed to install audio.cpp package {package_id!r} in managed storage "
                     f"{managed_model_root}: {exc}"
                 ) from exc
-            model_path = Path(download_result.path).resolve()
-            print(f"✅ Downloaded: {model_path}")
+            model_path = discovery_api.package_inference_path(package, Path(download_result.path)).resolve()
+            print(f"✅ Downloaded: {download_result.path}")
         else:
             searched = discovery_api.resolve_model_roots(
                 _explicit_roots(workflow), settings=settings
@@ -511,6 +518,7 @@ def resolve_audio_cpp_config(
             "server_url": "",
             "external_server_url": "",
             "family": family,
+            "loader_family": family_record.loader_family,
             "package_id": package_id,
             "model_id": _canonical_model_id(
                 _first_value(workflow, "model_id", "server_model_id"), package_id

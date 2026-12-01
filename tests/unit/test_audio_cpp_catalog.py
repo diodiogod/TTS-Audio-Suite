@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import sys
 
@@ -10,6 +11,8 @@ sys.path.insert(0, str(REPO_ROOT))
 from utils.audio_cpp.catalog import (
     AUDIO_CPP_RELEASE_VERSION,
     CatalogError,
+    _load_bundled_catalog,
+    _load_catalog,
     family_choices,
     get_model_specs_dir,
     load_catalog,
@@ -17,6 +20,11 @@ from utils.audio_cpp.catalog import (
     recommended_package,
     resolve_task,
 )
+
+
+@pytest.fixture(autouse=True)
+def bundled_catalog(monkeypatch):
+    monkeypatch.setattr("utils.audio_cpp.catalog._load_managed_catalog", lambda: None)
 
 
 @pytest.mark.unit
@@ -74,3 +82,77 @@ def test_every_package_maps_to_safe_relative_files():
         for path in package.local_files:
             assert not path.is_absolute()
             assert ".." not in path.parts
+
+
+@pytest.mark.unit
+def test_installed_catalog_adopts_new_packages_and_compiled_families(tmp_path, monkeypatch):
+    from utils.audio_cpp import capabilities
+    from utils.audio_cpp import catalog as catalog_module
+    from utils.audio_cpp.discovery import package_inference_path, resolve_model
+
+    fallback = _load_bundled_catalog()
+    upstream = dict(fallback.family("qwen3_asr").raw)
+    package = {
+        "id": "new_checkpoint",
+        "format": "gguf",
+        "target_directory": "New-ASR",
+        "files": ["new-q8.gguf"],
+    }
+    upstream["packages"] = [package]
+    (tmp_path / "qwen3_asr.json").write_text(json.dumps(upstream), encoding="utf-8")
+    for family_id, task, package_id in (("new_asr", "asr", "asr_weights"), ("music", "gen", "music_weights")):
+        spec = dict(upstream, family=family_id, tasks=[task], packages=[dict(package, id=package_id)])
+        (tmp_path / f"{family_id}.json").write_text(json.dumps(spec), encoding="utf-8")
+    catalog = _load_catalog(
+        tmp_path, loaders={
+            "qwen3_asr": {"tasks": {"asr": ["offline"]}},
+            "new_asr": {"tasks": {"asr": ["offline"]}},
+            "music": {"tasks": {"gen": ["offline"]}},
+        },
+        release_version="9.9.9", release_tag="v9.9.9", fallback=fallback,
+    )
+    assert set(catalog.families) == {"qwen3_asr", "new_asr"}
+    assert catalog.family("qwen3_asr").recommended_package_id == fallback.family("qwen3_asr").recommended_package_id
+    assert catalog.package("new_checkpoint").can_download
+    monkeypatch.setattr(catalog_module, "_load_managed_catalog", lambda: catalog)
+    monkeypatch.setattr(capabilities, "load_capabilities", capabilities.load_capabilities.__wrapped__)
+    data = capabilities.public_capabilities()
+    assert data["release"] == "v9.9.9"
+    assert data["families"]["new_asr"]["suite_support"] == "untested"
+    assert data["families"]["new_asr"]["suite_tasks"] == ["asr"]
+    assert data["packages"]["new_checkpoint"]["estimated_download_bytes"] is None
+
+    model_dir = tmp_path / "New-ASR"
+    model_dir.mkdir()
+    (model_dir / "other-f16.gguf").write_bytes(b"f16")
+    (model_dir / "new-q8.gguf").write_bytes(b"q8")
+    resolved = resolve_model("new_checkpoint", [tmp_path], catalog=catalog)
+    assert package_inference_path(resolved.package, resolved.path) == model_dir / "new-q8.gguf"
+
+
+@pytest.mark.unit
+def test_installed_catalog_reuses_legacy_file_if_new_name_is_missing(tmp_path):
+    from utils.audio_cpp.discovery import package_inference_path, resolve_model
+
+    fallback = _load_bundled_catalog()
+    raw = fallback.family("citrinet_asr").raw
+    old = fallback.package("citrinet_asr_q8_0")
+    updated_package = {**raw["packages"][0], "files": ["updated-name.gguf"], "strip_prefix": ""}
+    (tmp_path / "citrinet_asr.json").write_text(
+        json.dumps({**raw, "packages": [updated_package]}), encoding="utf-8"
+    )
+    current = _load_catalog(
+        tmp_path, loaders={"citrinet_asr": {"tasks": {"asr": ["offline"]}}},
+        release_version="9.9.9", fallback=fallback,
+    )
+    directory = tmp_path / old.target_directory
+    directory.mkdir()
+    legacy_file = directory / old.local_files[0]
+    legacy_file.write_bytes(b"old")
+    resolved = resolve_model(old.id, [tmp_path], catalog=current)
+    assert package_inference_path(resolved.package, resolved.path) == legacy_file
+
+    updated_file = directory / "updated-name.gguf"
+    updated_file.write_bytes(b"new")
+    resolved = resolve_model(old.id, [tmp_path], catalog=current)
+    assert package_inference_path(resolved.package, resolved.path) == updated_file

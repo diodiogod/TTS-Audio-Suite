@@ -1,4 +1,4 @@
-"""Resolve Suite integration capabilities for pinned audio.cpp families."""
+"""Overlay Suite workflow capabilities on the audio.cpp catalog."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any, Dict, Mapping
 
 import yaml
 
-from .catalog import AUDIO_CPP_RELEASE_TAG, PackageRecord, load_catalog
+from .catalog import PackageRecord, load_catalog
 
 
 class CapabilityError(ValueError):
@@ -41,8 +41,8 @@ def _load_overlay() -> Dict[str, Any]:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
         raise CapabilityError(f"Cannot read audio.cpp capability overlay {path}: {exc}") from exc
-    if raw.get("schema_version") != 1 or raw.get("release") != AUDIO_CPP_RELEASE_TAG:
-        raise CapabilityError("audio.cpp capability overlay release/schema does not match the catalog")
+    if raw.get("schema_version") != 1:
+        raise CapabilityError("Unrecognized audio.cpp capability overlay schema")
     return dict(raw)
 
 
@@ -78,21 +78,38 @@ def _validate_original_release(family_id: str, value: Any) -> None:
         raise CapabilityError(f"audio.cpp {family_id} has invalid original release confidence: {confidence}")
 
 
+def _generic_capability(family) -> Dict[str, Any]:
+    tasks = set(family.runtime_tasks)
+    capabilities = family.raw.get("capabilities") or {}
+    suite_tasks = []
+    if tasks & {"tts", "clon", "vdes"}:
+        suite_tasks.extend(["tts", "srt", "character_switching"])
+    if "asr" in tasks:
+        suite_tasks.append("asr")
+    if "vc" in tasks:
+        suite_tasks.append("voice_conversion")
+    has_speaker_reference = any(
+        "speaker_reference" in capabilities.get(task, ())
+        for task in ("tts", "clone", "clon")
+    )
+    return {
+        "suite_support": "untested",
+        "suite_tasks": suite_tasks,
+        "reference_audio": "required" if "clon" in tasks and "tts" not in tasks and "vdes" not in tasks
+        else "optional" if has_speaker_reference else "none",
+        "voice_design": "vdes" in tasks,
+    }
+
+
 @lru_cache(maxsize=1)
 def load_capabilities() -> Dict[str, Dict[str, Any]]:
     raw = _load_overlay()
     catalog = load_catalog()
     families = raw.get("families") or {}
-    if set(families) != set(catalog.families):
-        missing = sorted(set(catalog.families) - set(families))
-        extra = sorted(set(families) - set(catalog.families))
-        raise CapabilityError(f"audio.cpp capability families mismatch; missing={missing}, extra={extra}")
-
     resolved: Dict[str, Dict[str, Any]] = {}
     defaults = raw.get("defaults") or {}
-    for family_id, override in families.items():
-        family = catalog.family(family_id)
-        item = _merge(defaults, override or {})
+    for family_id, family in catalog.families.items():
+        item = _merge(defaults, families.get(family_id) or _generic_capability(family))
         item.update(
             id=family.id,
             display_name=family.display_name,
@@ -138,15 +155,9 @@ def get_capability(family: str) -> Dict[str, Any]:
 def public_capabilities() -> Dict[str, Any]:
     catalog = load_catalog()
     raw_sizes = _load_overlay().get("package_sizes") or {}
-    if set(raw_sizes) != set(catalog.packages):
-        missing = sorted(set(catalog.packages) - set(raw_sizes))
-        extra = sorted(set(raw_sizes) - set(catalog.packages))
-        raise CapabilityError(f"audio.cpp package sizes mismatch; missing={missing}, extra={extra}")
     packages = {}
     for package_id, package in catalog.packages.items():
-        size = raw_sizes[package_id]
-        if not isinstance(size, int) or size <= 0:
-            raise CapabilityError(f"Invalid estimated size for audio.cpp package {package_id!r}")
+        size = raw_sizes.get(package_id)
         dependencies = get_package_dependencies(package_id)
         dependency_bytes = sum(
             int(item["estimated_download_bytes"]) for item in dependencies
@@ -155,15 +166,17 @@ def public_capabilities() -> Dict[str, Any]:
             "id": package.id,
             "family": package.family,
             "display_name": package.display_name,
+            "description": package.description,
+            "can_download": package.can_download,
             "format": package.format,
             "precision": package.precision,
-            "estimated_download_bytes": size + dependency_bytes,
+            "estimated_download_bytes": size + dependency_bytes if size is not None else None,
             "primary_download_bytes": size,
             "dependencies": [item["package"].id for item in dependencies],
         }
     return {
         "schema_version": 1,
-        "release": AUDIO_CPP_RELEASE_TAG,
+        "release": catalog.release_tag,
         "sizes_checked_at": "2026-08-13",
         "families": load_capabilities(),
         "packages": packages,

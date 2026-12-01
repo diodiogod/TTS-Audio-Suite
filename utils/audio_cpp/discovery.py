@@ -118,18 +118,10 @@ def find_installed_package(
     settings: Optional[AudioCppSettings] = None,
     folder_paths_module=None,
 ) -> Optional[Path]:
-    current_catalog = catalog or load_catalog()
-    record = current_catalog.package(package) if isinstance(package, str) else package
-    search_roots = (
-        [Path(root) for root in roots]
-        if roots is not None
-        else resolve_model_roots(settings=settings, folder_paths_module=folder_paths_module)
+    resolved = resolve_model(
+        package, roots, catalog=catalog, settings=settings, folder_paths_module=folder_paths_module
     )
-    for root in search_roots:
-        candidate = package_install_path(record, root)
-        if package_is_complete(record, candidate):
-            return candidate
-    return None
+    return resolved.path if resolved is not None else None
 
 
 @dataclass(frozen=True)
@@ -137,6 +129,15 @@ class ResolvedModel:
     package: PackageRecord
     path: Path
     root: Path
+
+
+def package_inference_path(package: PackageRecord, directory: Path) -> Path:
+    """Select the requested GGUF when several precisions share a directory."""
+    if package.format == "gguf":
+        weights = [path for path in package.local_files if path.suffix.lower() == ".gguf"]
+        if len(weights) == 1:
+            return directory / weights[0]
+    return directory
 
 
 def resolve_model(
@@ -156,12 +157,12 @@ def resolve_model(
         if roots is not None
         else resolve_model_roots(settings=settings, folder_paths_module=folder_paths_module)
     )
-    path = find_installed_package(record, search_roots, catalog=current_catalog)
-    if path is None:
-        return None
+    layouts = current_catalog.installed_layouts(record)
     for root in search_roots:
-        if _canonical(package_install_path(record, root)) == _canonical(path):
-            return ResolvedModel(package=record, path=path, root=root)
+        for layout in layouts:
+            candidate = package_install_path(layout, root)
+            if package_is_complete(layout, candidate):
+                return ResolvedModel(package=layout, path=candidate, root=root)
     return None
 
 

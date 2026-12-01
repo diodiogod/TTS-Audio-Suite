@@ -209,17 +209,22 @@ class AudioCppServerProcess:
                 return None
             path = _resolve_existing_path(explicit, "model spec override")
         else:
-            path = (Path(__file__).resolve().parent / "model_specs").resolve()
+            from .catalog import get_model_specs_dir
+
+            # The managed archive and its spec files have already passed
+            # prepared_binary's integrity check. Honor their matching schema.
+            runtime_specs = self.binary_path.parent / "model_specs"
+            path = (runtime_specs if runtime_specs.is_dir() else get_model_specs_dir()).resolve()
             if not path.is_dir():
                 raise AudioCppProcessStartupError(
-                    "Bundled audio.cpp release-0.5.1 model specs are missing: " + str(path)
+                    "audio.cpp model specs are missing: " + str(path)
                 )
         return path
 
     def _build_server_config(self) -> Dict[str, Any]:
         model: Dict[str, Any] = {
             "id": self.model_id,
-            "family": self.family,
+            "family": str(self.config.get("loader_family") or self.family),
             "path": str(self.model_path),
             "task": self.task,
             "mode": str(_first(self.config, "mode", "run_mode", default="offline")),
