@@ -1,8 +1,8 @@
 {
   "id": "742f47b2-c885-456b-b98a-b9e0ce0bcc82",
   "revision": 0,
-  "last_node_id": 9,
-  "last_link_id": 7,
+  "last_node_id": 11,
+  "last_link_id": 10,
   "nodes": [
     {
       "id": 1,
@@ -13,10 +13,10 @@
       ],
       "size": [
         300,
-        202
+        208
       ],
       "flags": {},
-      "order": 0,
+      "order": 3,
       "mode": 0,
       "inputs": [],
       "outputs": [
@@ -29,9 +29,9 @@
         }
       ],
       "properties": {
+        "Node name for S&R": "GigaAMASREngineNode",
         "cnr_id": "chatterbox_srt_voice",
-        "ver": "5.11.4",
-        "Node name for S&R": "GigaAMASREngineNode"
+        "ver": "5.11.4"
       },
       "widgets_values": [
         "int8",
@@ -55,7 +55,7 @@
         136
       ],
       "flags": {},
-      "order": 1,
+      "order": 4,
       "mode": 0,
       "inputs": [],
       "outputs": [
@@ -68,9 +68,9 @@
         }
       ],
       "properties": {
+        "Node name for S&R": "LoadAudio",
         "cnr_id": "comfy-core",
-        "ver": "0.11.0",
-        "Node name for S&R": "LoadAudio"
+        "ver": "0.11.0"
       },
       "widgets_values": [
         "",
@@ -92,7 +92,7 @@
         258
       ],
       "flags": {},
-      "order": 2,
+      "order": 5,
       "mode": 0,
       "inputs": [
         {
@@ -119,7 +119,7 @@
           "name": "asr_timing_data",
           "type": "STRING",
           "links": [
-            6
+            10
           ]
         },
         {
@@ -131,9 +131,9 @@
         }
       ],
       "properties": {
+        "Node name for S&R": "UnifiedASRTranscribeNode",
         "cnr_id": "chatterbox_srt_voice",
-        "ver": "5.11.4",
-        "Node name for S&R": "UnifiedASRTranscribeNode"
+        "ver": "5.11.4"
       },
       "widgets_values": [
         "Auto",
@@ -159,7 +159,7 @@
         200
       ],
       "flags": {},
-      "order": 3,
+      "order": 6,
       "mode": 0,
       "inputs": [
         {
@@ -169,10 +169,11 @@
         }
       ],
       "outputs": [],
+      "title": "Transcript",
       "properties": {
+        "Node name for S&R": "PreviewAny",
         "cnr_id": "comfy-core",
-        "ver": "0.3.59",
-        "Node name for S&R": "PreviewAny"
+        "ver": "0.3.59"
       },
       "widgets_values": [
         null,
@@ -180,8 +181,7 @@
         null
       ],
       "color": "#233",
-      "bgcolor": "#355",
-      "title": "Transcript"
+      "bgcolor": "#355"
     },
     {
       "id": 5,
@@ -195,7 +195,7 @@
         131
       ],
       "flags": {},
-      "order": 4,
+      "order": 8,
       "mode": 0,
       "inputs": [
         {
@@ -205,10 +205,11 @@
         }
       ],
       "outputs": [],
+      "title": "ASR Info",
       "properties": {
+        "Node name for S&R": "PreviewAny",
         "cnr_id": "comfy-core",
-        "ver": "0.3.59",
-        "Node name for S&R": "PreviewAny"
+        "ver": "0.3.59"
       },
       "widgets_values": [
         null,
@@ -216,8 +217,7 @@
         null
       ],
       "color": "#233",
-      "bgcolor": "#355",
-      "title": "ASR Info"
+      "bgcolor": "#355"
     },
     {
       "id": 6,
@@ -231,44 +231,44 @@
         206
       ],
       "flags": {},
-      "order": 5,
+      "order": 0,
       "mode": 0,
       "inputs": [],
       "outputs": [],
+      "title": "GigaAM quick start",
       "properties": {},
       "widgets_values": [
         "## GigaAM quick start\n\n1. Upload a speech clip in **Load Audio** and queue the workflow. Model files download on first use.\n2. Start with **Multilingual-v2** for 21 languages. **v4 CTC** supports Russian and English. Leave the language on **Auto** unless you want to give Multilingual-v2 a hint.\n3. Check **Transcript** for plain text and **SRT Preview** for timed subtitles."
       ],
       "color": "#432",
-      "bgcolor": "#653",
-      "title": "GigaAM quick start"
+      "bgcolor": "#653"
     },
     {
       "id": 7,
       "type": "TextToSRTBuilderNode",
       "pos": [
-        1305,
-        100
+        1770,
+        140
       ],
       "size": [
         400,
         190
       ],
       "flags": {},
-      "order": 6,
+      "order": 7,
       "mode": 0,
       "inputs": [
         {
           "name": "asr_timing_data",
           "shape": 7,
           "type": "STRING",
-          "link": 6
+          "link": 10
         },
         {
           "name": "srt_options",
           "shape": 7,
           "type": "SRT_OPTIONS",
-          "link": null
+          "link": 9
         },
         {
           "name": "text",
@@ -299,9 +299,9 @@
         }
       ],
       "properties": {
+        "Node name for S&R": "TextToSRTBuilderNode",
         "cnr_id": "chatterbox_srt_voice",
-        "ver": "5.11.5",
-        "Node name for S&R": "TextToSRTBuilderNode"
+        "ver": "5.11.5"
       },
       "widgets_values": [
         ""
@@ -313,15 +313,15 @@
       "id": 8,
       "type": "PreviewAny",
       "pos": [
-        1305,
-        324
+        2210,
+        160
       ],
       "size": [
-        400,
-        177
+        410,
+        840
       ],
       "flags": {},
-      "order": 7,
+      "order": 9,
       "mode": 0,
       "inputs": [
         {
@@ -331,10 +331,11 @@
         }
       ],
       "outputs": [],
+      "title": "SRT Preview",
       "properties": {
+        "Node name for S&R": "PreviewAny",
         "cnr_id": "comfy-core",
-        "ver": "0.3.59",
-        "Node name for S&R": "PreviewAny"
+        "ver": "0.3.59"
       },
       "widgets_values": [
         null,
@@ -342,32 +343,98 @@
         null
       ],
       "color": "#233",
-      "bgcolor": "#355",
-      "title": "SRT Preview"
+      "bgcolor": "#355"
     },
     {
       "id": 9,
       "type": "MarkdownNote",
       "pos": [
-        1305,
-        525
+        1780,
+        730
       ],
       "size": [
         400,
         206
       ],
       "flags": {},
-      "order": 8,
+      "order": 1,
       "mode": 0,
       "inputs": [],
       "outputs": [],
+      "title": "Timed subtitles",
       "properties": {},
       "widgets_values": [
         "## Timed subtitles\n\n**ASR Transcribe** supplies the transcript and native word timings to **Text to SRT Builder**. Backend Auto uses PyTorch on CUDA or CPU when word timings are requested.\n\nFor text only, mute **SRT Preview** and set **timestamps** to **none**. Backend Auto then uses ONNX on CPU or PyTorch on CUDA."
       ],
       "color": "#432",
-      "bgcolor": "#653",
-      "title": "Timed subtitles"
+      "bgcolor": "#653"
+    },
+    {
+      "id": 11,
+      "type": "SRTAdvancedOptionsNode",
+      "pos": [
+        1300,
+        150
+      ],
+      "size": [
+        420,
+        886
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "srt_options",
+          "type": "SRT_OPTIONS",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SRTAdvancedOptionsNode"
+      },
+      "widgets_values": [
+        "Broadcast",
+        "smart",
+        false,
+        false,
+        "Auto",
+        42,
+        2,
+        6,
+        1,
+        0.6,
+        17,
+        true,
+        1500,
+        2,
+        0.6,
+        12,
+        2,
+        0.4,
+        true,
+        1,
+        true,
+        2,
+        2,
+        true,
+        3,
+        3,
+        "a,an,the,to,of,and,or,im,i'm,you,you're,we,they,he,she,it",
+        true,
+        2,
+        1.5,
+        true,
+        1.2,
+        "what,why,how,where,who,which,when",
+        true,
+        true,
+        false,
+        ""
+      ]
     }
   ],
   "links": [
@@ -412,18 +479,26 @@
       "STRING"
     ],
     [
-      6,
-      3,
-      1,
-      7,
-      0,
-      "STRING"
-    ],
-    [
       7,
       7,
       0,
       8,
+      0,
+      "STRING"
+    ],
+    [
+      9,
+      11,
+      0,
+      7,
+      1,
+      "SRT_OPTIONS"
+    ],
+    [
+      10,
+      3,
+      1,
+      7,
       0,
       "STRING"
     ]
@@ -446,10 +521,10 @@
       "id": 2,
       "title": "📺 Timed subtitles",
       "bounding": [
-        1275,
+        1280,
         50,
-        460,
-        720
+        1370,
+        1020
       ],
       "color": "#3f789e",
       "font_size": 24,
@@ -459,12 +534,14 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.69,
+      "scale": 0.5184072126220887,
       "offset": [
-        40,
-        55
+        154.5691261585253,
+        345.20293161253505
       ]
-    }
+    },
+    "workflowRendererVersion": "LG",
+    "frontendVersion": "1.38.13"
   },
   "version": 0.4
 }

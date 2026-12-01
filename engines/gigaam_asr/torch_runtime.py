@@ -1,6 +1,7 @@
 """Official PyTorch GigaAM inference and Suite-managed model assets."""
 
 import os
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -245,43 +246,75 @@ class TorchGigaamModel:
         import soundfile
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
+        from utils.asr.progress_callback import ASRIterationProgress
 
         progress = ProgressBar(2 if long_form else 1)
+        encoder = self._model.encoder
+        iteration_total = None
+        if self.model_name == MULTILINGUAL_MODEL_NAME:
+            # Each call to the joint network scores one native RNN-T decoding window.
+            measured_modules = [head.joint.joint_net for head in self._model.heads.values()]
+            unit = "RNN-T steps"
+        else:
+            # v4 CTC's Zapformer groups its encoder layers by resolution.
+            measured_modules = [layer for stage in encoder.encoder.encoders for layer in stage.layers]
+            unit = "CTC layers"
+            if not long_form:
+                iteration_total = len(measured_modules)
 
         def check_interrupt(_module, _inputs):
             throw_exception_if_processing_interrupted()
 
-        with TemporaryDirectory(prefix="gigaam-audio-") as directory:
+        console = None
+        with ExitStack() as stack:
+            directory = stack.enter_context(TemporaryDirectory(prefix="gigaam-audio-"))
             path = str(Path(directory) / "audio.wav")
             soundfile.write(path, samples, SAMPLE_RATE, subtype="FLOAT")
-            with self._model.encoder.register_forward_pre_hook(check_interrupt):
-                if long_form:
-                    print("🔍 GigaAM PyTorch: detecting speech with upstream VAD")
-                    if self._vad is None:
-                        self._vad = self._load_model(
-                            "vad",
-                            download_root=_asset_directory(_VAD_FILES),
-                            device=self.device,
-                            fp16_encoder=False,
-                        )
 
-                    def vad_probs(audio):
-                        with self._vad.register_forward_pre_hook(check_interrupt):
+            def start_asr(module, inputs):
+                nonlocal console
+                check_interrupt(module, inputs)
+                if console is None:
+                    console = stack.enter_context(ASRIterationProgress(unit, total=iteration_total))
+
+            def asr_iteration(_module, _inputs, _output):
+                console.update()
+
+            stack.enter_context(encoder.register_forward_pre_hook(start_asr))
+            for module in measured_modules:
+                stack.enter_context(module.register_forward_hook(asr_iteration))
+
+            if long_form:
+                print("🔍 GigaAM PyTorch: detecting speech with upstream VAD")
+                if self._vad is None:
+                    self._vad = self._load_model(
+                        "vad",
+                        download_root=_asset_directory(_VAD_FILES),
+                        device=self.device,
+                        fp16_encoder=False,
+                    )
+
+                def vad_probs(audio):
+                    with ASRIterationProgress("VAD batches") as vad_console:
+                        def vad_iteration(_module, _inputs, _output):
+                            vad_console.update()
+
+                        with self._vad.register_forward_pre_hook(check_interrupt), self._vad.register_forward_hook(vad_iteration):
                             probabilities = self._vad.speech_probs(audio).numpy()
-                        throw_exception_if_processing_interrupted()
-                        progress.update(1)
-                        print("🎙️ GigaAM PyTorch: decoding speech segments")
-                        return probabilities
+                    throw_exception_if_processing_interrupted()
+                    progress.update(1)
+                    print("🎙️ GigaAM PyTorch: decoding speech segments")
+                    return probabilities
 
-                    # The callback keeps native VAD weights under Suite lifecycle control.
-                    heads = self._model.transcribe_longform(
-                        path, language=language, word_timestamps=word_timestamps, vad=vad_probs
-                    )
-                    print(f"✅ GigaAM PyTorch: decoded {len(heads['e2e'].segments)} speech segments")
-                else:
-                    heads = self._model.transcribe(
-                        path, language=language, word_timestamps=word_timestamps
-                    )
+                # The callback keeps native VAD weights under Suite lifecycle control.
+                heads = self._model.transcribe_longform(
+                    path, language=language, word_timestamps=word_timestamps, vad=vad_probs
+                )
+            else:
+                heads = self._model.transcribe(path, language=language, word_timestamps=word_timestamps)
+
+        if long_form:
+            print(f"✅ GigaAM PyTorch: decoded {len(heads['e2e'].segments)} speech segments")
         throw_exception_if_processing_interrupted()
         progress.update(1)
         return heads

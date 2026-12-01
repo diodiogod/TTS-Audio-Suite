@@ -199,29 +199,27 @@ class GigaAMASREngineAdapter:
     def _transcribe_chunks(self, audio, language, max_samples, precision):
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
+        from utils.asr.progress_callback import ASRIterationProgress
 
         model = None
         text_parts = []
         progress = ProgressBar(audio.size)
-        last_print = perf_counter()
         processed_samples = 0
-        for chunk in _iter_audio_chunks(audio, max_samples):
-            throw_exception_if_processing_interrupted()
-            if chunk.any():
-                if model is None:
-                    model = self._get_model("onnx", precision, "cpu")
-                text = model.transcribe_clip(_pad_onnx_clip(chunk), language).strip()
+        with ASRIterationProgress("ONNX chunks") as console:
+            for chunk in _iter_audio_chunks(audio, max_samples):
                 throw_exception_if_processing_interrupted()
-                if text:
-                    text_parts.append(text)
-            progress.update(chunk.size)
-            processed_samples += chunk.size
-            now = perf_counter()
-            if audio.size > max_samples and (now - last_print >= 1 or processed_samples == audio.size):
-                print(
-                    f"   GigaAM ONNX: {processed_samples / SAMPLE_RATE:.1f}/{audio.size / SAMPLE_RATE:.1f}s audio processed",
-                    flush=True,
+                if chunk.any():
+                    if model is None:
+                        model = self._get_model("onnx", precision, "cpu")
+                    text = model.transcribe_clip(_pad_onnx_clip(chunk), language).strip()
+                    throw_exception_if_processing_interrupted()
+                    if text:
+                        text_parts.append(text)
+                progress.update(chunk.size)
+                processed_samples += chunk.size
+                console.update(
+                    fraction=processed_samples / audio.size,
+                    detail=f"{processed_samples / SAMPLE_RATE:.1f}/{audio.size / SAMPLE_RATE:.1f}s audio",
                 )
-                last_print = now
 
         return " ".join(text_parts)
