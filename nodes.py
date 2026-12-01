@@ -164,6 +164,14 @@ except Exception as e:
     GRANITE_ASR_ENGINE_AVAILABLE = False
 
 try:
+    gigaam_asr_engine_module = load_node_module("gigaam_asr_engine_node", "engines/gigaam_asr_engine_node.py")
+    GigaAMASREngineNode = gigaam_asr_engine_module.GigaAMASREngineNode
+    GIGAAM_ASR_ENGINE_AVAILABLE = True
+except Exception as e:
+    print(f"❌ GigaAM ASR Engine failed: {e}")
+    GIGAAM_ASR_ENGINE_AVAILABLE = False
+
+try:
     echo_tts_engine_module = load_node_module("echo_tts_engine_node", "engines/echo_tts_engine_node.py")
     EchoTTSEngineNode = echo_tts_engine_module.EchoTTSEngineNode
     ECHO_TTS_ENGINE_AVAILABLE = True
@@ -696,6 +704,10 @@ if MOSS_SOUNDEFFECT_V2_ENGINE_AVAILABLE:
 if GRANITE_ASR_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["GraniteASREngineNode"] = GraniteASREngineNode
     NODE_DISPLAY_NAME_MAPPINGS["GraniteASREngineNode"] = "⚙️ Granite ASR Engine"
+
+if GIGAAM_ASR_ENGINE_AVAILABLE:
+    NODE_CLASS_MAPPINGS["GigaAMASREngineNode"] = GigaAMASREngineNode
+    NODE_DISPLAY_NAME_MAPPINGS["GigaAMASREngineNode"] = GigaAMASREngineNode.NAME()
 
 if ECHO_TTS_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["EchoTTSEngineNode"] = EchoTTSEngineNode

@@ -1030,6 +1030,129 @@ engines:
       speed_performance: { supported: "partial", notes: "Moderate" }
       reference_free_tts: { supported: null, notes: "N/A" }
 
+  - id: gigaam-asr
+    name: GigaAM ASR
+    models: "Multilingual-v2 and v4 CTC (ONNX INT8/INT4/FP16/FP32, PyTorch)"
+    size: "~152MB–3.12GB"
+    license: "MIT (Apache-2.0 components)"
+    commercial: true
+    language_summary_compact: "🌐 21 languages"
+
+    capabilities:
+      tts: false
+      srt: true
+      vc: false
+      asr: true
+      training: false
+
+    special_features:
+      - "ONNX CPU or official PyTorch CPU/CUDA"
+      - "Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch"
+
+    model_sources:
+      - component: "GigaAM Multilingual-v2 PyTorch"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/multilingual_v2_rnnt.ckpt"
+        size: "~1.58GB"
+        auto_download: true
+        notes: "CPU or CUDA with the raw and formatted-text tokenizers"
+      - component: "GigaAM v4 CTC PyTorch"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/v4_ctc.ckpt"
+        size: "~472MB"
+        auto_download: true
+        notes: "CPU or CUDA with both decoding heads"
+      - component: "GigaAM long-form VAD"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/vad.ckpt"
+        size: "~5.4MB"
+        auto_download: true
+        notes: "Shared by the PyTorch models and downloaded on the first long-form request"
+      - component: "GigaAM Multilingual-v2 INT8"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef"
+        size: "~811MB"
+        auto_download: true
+        notes: "CPU RNN-T with the formatted-text tokenizer"
+      - component: "GigaAM Multilingual-v2 INT4"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4"
+        size: "~519MB"
+        auto_download: true
+        notes: "Smallest variant"
+      - component: "GigaAM Multilingual-v2 FP16 storage"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16"
+        size: "~1.60GB"
+        auto_download: true
+        notes: "External weights can expand to FP32 in memory"
+      - component: "GigaAM Multilingual-v2 FP32"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32"
+        size: "~3.12GB"
+        auto_download: true
+        notes: "FP32 encoder with external weights"
+      - component: "GigaAM v4 CTC INT8"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~243MB"
+        auto_download: true
+        notes: "Default v4 CTC format"
+      - component: "GigaAM v4 CTC INT4"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~152MB"
+        auto_download: true
+        notes: "Smallest v4 CTC format"
+      - component: "GigaAM v4 CTC FP16 storage"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~488MB"
+        auto_download: true
+        notes: "FP16 storage"
+      - component: "GigaAM v4 CTC FP32"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~952MB"
+        auto_download: true
+        notes: "FP32 weights"
+
+    languages:
+      ru: { supported: true, flag: "🇷🇺", notes: "" }
+      en: { supported: true, flag: "🇺🇸", notes: "" }
+      kk: { supported: true, flag: "🇰🇿", notes: "" }
+      ky: { supported: true, flag: "🇰🇬", notes: "" }
+      uz: { supported: true, flag: "🇺🇿", notes: "" }
+      be: { supported: true, flag: "🇧🇾", notes: "" }
+      fr: { supported: true, flag: "🇫🇷", notes: "" }
+      es: { supported: true, flag: "🇪🇸", notes: "" }
+      ba: { supported: true, flag: "🇷🇺", notes: "" }
+      ka: { supported: true, flag: "🇬🇪", notes: "" }
+      hy: { supported: true, flag: "🇦🇲", notes: "" }
+      ro: { supported: true, flag: "🇷🇴", notes: "" }
+      tk: { supported: true, flag: "🇹🇲", notes: "" }
+      az: { supported: true, flag: "🇦🇿", notes: "" }
+      tg: { supported: true, flag: "🇹🇯", notes: "" }
+      de: { supported: true, flag: "🇩🇪", notes: "" }
+      it: { supported: true, flag: "🇮🇹", notes: "" }
+      nl: { supported: true, flag: "🇳🇱", notes: "" }
+      pl: { supported: true, flag: "🇵🇱", notes: "" }
+      pt: { supported: true, flag: "🇵🇹", notes: "" }
+      tt: { supported: true, flag: "🇷🇺", notes: "" }
+
+    features:
+      voice_cloning: { supported: false, notes: "" }
+      reference_transcript: { requirement: not_applicable }
+      native_multi_speaker: { supported: false, notes: "" }
+      voice_conversion: { supported: false, notes: "" }
+      asr_transcribe: { supported: true, notes: "" }
+      emotion_control: { supported: false, notes: "" }
+      native_long_form: { supported: true, notes: "Official VAD with PyTorch" }
+      community_finetunes: { supported: false, notes: "" }
+      vram_efficient: { supported: true, notes: "ONNX CPU option" }
+      speed_performance: { supported: null, notes: "" }
+      reference_free_tts: { supported: null, notes: "N/A" }
+
   - id: step-editx
     name: Step Audio EditX
     models: "3B LLM + CosyVoice"
@@ -1950,8 +2073,10 @@ language_metadata:
   sl: { name: "Slovene", code: "SL", flag: "🇸🇮" }
   tl: { name: "Tagalog", code: "TL", flag: "🇵🇭" }
   tg: { name: "Tajik", code: "TG", flag: "🇹🇯" }
+  tt: { name: "Tatar", code: "TT", flag: "🇷🇺" }
   ta: { name: "Tamil", code: "TA", flag: "🇮🇳" }
   te: { name: "Telugu", code: "TE", flag: "🇮🇳" }
+  tk: { name: "Turkmen", code: "TK", flag: "🇹🇲" }
   uk: { name: "Ukrainian", code: "UK", flag: "🇺🇦" }
   ur: { name: "Urdu", code: "UR", flag: "🇵🇰" }
   ug: { name: "Uyghur", code: "UG", flag: "🇨🇳" }
@@ -1997,6 +2122,7 @@ table_notes:
     dialogue. Higgs Audio 2, Higgs Audio v3, and Dots TTS accept matching text
     when provided but do not require it.
   language_support:
+    - "**GigaAM ASR**: Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English."
     - "**CosyVoice3 Chinese**: Includes 18+ dialects (Cantonese, Sichuan, Dongbei, Shanghai, etc.)"
     - "**Higgs Audio 2**: Trained on EN, ZH (Mandarin), KO, DE, ES (English majority) - 10M hours AudioVerse dataset"
     - "**Higgs Audio v3**: Official model card lists 102 languages total: 85 polished-production languages and 17 usable but less polished languages."
@@ -2063,6 +2189,10 @@ readme_model_download_table:
     primary_model_path: "ComfyUI/models/TTS/granite_asr/"
     auto_download: "✅"
     notes: "Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback"
+  - engine: "GigaAM ASR"
+    primary_model_path: "ComfyUI/models/TTS/gigaam_asr/"
+    auto_download: "✅"
+    notes: "Downloads the selected ONNX or PyTorch weights on first use."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2449,6 +2579,57 @@ model_layouts_markdown: |
   - Granite downloads into its own `granite_asr` folder.
   - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
   - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
+
+  ## GigaAM ASR
+
+  ### Multilingual-v2
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+  ├── config.json
+  ├── manifest.json
+  ├── multilingual_v2_rnnt_encoder.int8.onnx
+  ├── multilingual_v2_rnnt_advance.onnx
+  ├── multilingual_v2_rnnt_mel.npz
+  ├── multilingual_v2_rnnt_e2e_tokenizer.model
+  ├── LICENSE
+  ├── LICENSE-APACHE-2.0
+  └── NOTICE
+  ```
+
+  INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+  | Subdirectory | Encoder files from that package |
+  | --- | --- |
+  | `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+  | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+  | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+  For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
+  ### v4 CTC
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+  ├── preprocessor.onnx
+  ├── tokens.txt
+  └── model.int8.onnx
+  ```
+
+  Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
+
+  ### Official PyTorch checkpoints
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/pytorch/
+  ├── v4_ctc.ckpt
+  ├── multilingual_v2_rnnt.ckpt
+  ├── multilingual_v2_rnnt_raw_tokenizer.model
+  ├── multilingual_v2_rnnt_e2e_tokenizer.model
+  └── vad.ckpt
+  ```
+
+  The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
 
   ## Echo-TTS
 

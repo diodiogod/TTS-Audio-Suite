@@ -12,6 +12,7 @@ from .cosyvoice_handler import CosyVoiceHandler
 from .qwen3_tts_handler import Qwen3TTSHandler
 from .moss_tts_handler import MossTTSHandler
 from .moss_soundeffect_v2_handler import MossSoundEffectV2Handler
+from .gigaam_asr_handler import GigaAMASRHandler
 
 
 def get_engine_handler(engine: str) -> BaseEngineHandler:
@@ -43,6 +44,8 @@ def get_engine_handler(engine: str) -> BaseEngineHandler:
     elif engine == "moss_tts":
         # Large MOSS checkpoints must be released, not copied into system RAM.
         return MossTTSHandler()
+    elif engine == "gigaam_asr":
+        return GigaAMASRHandler()
     elif engine == "moss_soundeffect_v2":
         # The v2 diffusion stack is also too large to copy to RAM on removal.
         return MossSoundEffectV2Handler()
@@ -62,5 +65,6 @@ __all__ = [
     'Qwen3TTSHandler',
     'MossTTSHandler',
     'MossSoundEffectV2Handler',
+    'GigaAMASRHandler',
     'get_engine_handler'
 ]

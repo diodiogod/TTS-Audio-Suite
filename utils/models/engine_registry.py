@@ -122,6 +122,8 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         fallback_languages=["English"],
     ),
 
+    "gigaam_asr": EngineCapabilities(fallback_languages=[]),
+
     "moss_tts": EngineCapabilities(
         supports_voice_conversion=False,
         multilingual_model_switching=False,  # Single multilingual model per selected variant

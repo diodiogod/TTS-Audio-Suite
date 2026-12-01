@@ -359,6 +359,57 @@ Notes:
 - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
 - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
 
+## GigaAM ASR
+
+### Multilingual-v2
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+├── config.json
+├── manifest.json
+├── multilingual_v2_rnnt_encoder.int8.onnx
+├── multilingual_v2_rnnt_advance.onnx
+├── multilingual_v2_rnnt_mel.npz
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+├── LICENSE
+├── LICENSE-APACHE-2.0
+└── NOTICE
+```
+
+INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+| Subdirectory | Encoder files from that package |
+| --- | --- |
+| `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+| `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+| `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
+### v4 CTC
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+├── preprocessor.onnx
+├── tokens.txt
+└── model.int8.onnx
+```
+
+Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
+
+### Official PyTorch checkpoints
+
+```text
+ComfyUI/models/TTS/gigaam_asr/pytorch/
+├── v4_ctc.ckpt
+├── multilingual_v2_rnnt.ckpt
+├── multilingual_v2_rnnt_raw_tokenizer.model
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+└── vad.ckpt
+```
+
+The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
+
 ## Echo-TTS
 
 ```text

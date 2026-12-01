@@ -420,6 +420,10 @@ class ComfyUIModelWrapper:
         """Detach the model - actually unload from GPU to CPU and invalidate cache"""
         print(f"🔧 TTS Model detach called: {self.model_info.engine} {self.model_info.model_type} (unpatch_all={unpatch_all})")
         
+        if self.model_info.engine == "gigaam_asr":
+            self.model_unload()
+            return
+
         # Actually unload the model from GPU
         freed = self.partially_unload('cpu', self._memory_size)
         if freed > 0:

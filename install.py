@@ -31,10 +31,11 @@ class TTSAudioInstaller:
 
     # Bump when the install procedure itself gains or changes dependencies.
     # This keeps normal ComfyUI patch updates on the fast path.
-    INSTALL_STATE_VERSION = 3
+    INSTALL_STATE_VERSION = 4
 
     # The fork fixes TorchAudio 2.11 compatibility in the Dots import check (#384).
     DOTS_TTS_REVISION = "434e08e1a087553909cbb25e4df83b58ed027e4f"
+    GIGAAM_REVISION = "e9bbf2e773eedd217c6f0d3b89b9728c41332b7d"
 
     CORE_MODULE_CHECKS = (
         ("torch", "PyTorch"),
@@ -53,6 +54,7 @@ class TTSAudioInstaller:
         ("Echo-TTS", ("echo_tts",)),
         ("OmniVoice", ("omnivoice",)),
         ("Dots TTS", ("dots_tts.runtime",)),
+        ("GigaAM ASR", ("gigaam", "hydra", "sentencepiece", "tqdm", "onnxruntime")),
         ("DramaBox", ("av", "einops", "yaml")),
         ("Fish Audio S2", ("fish_speech.inference_engine",)),
     )
@@ -583,18 +585,21 @@ class TTSAudioInstaller:
                 digest.update(b"<dependency-version-scan-unavailable>")
         return digest.hexdigest()
 
-    def _dots_revision_is_current(self) -> bool:
+    def _installed_source_revision_is_current(self, package, revision) -> bool:
         try:
-            dist = metadata.distribution("dots.tts")
+            dist = metadata.distribution(package)
             source = json.loads(dist.read_text("direct_url.json") or "{}")
-            return source.get("vcs_info", {}).get("commit_id") == self.DOTS_TTS_REVISION
+            return source.get("vcs_info", {}).get("commit_id") == revision
         except (metadata.PackageNotFoundError, OSError, ValueError, AttributeError):
             return False
 
     def _missing_engine_runtime_components(self, display_name, module_names):
         missing = [name for name in module_names if not self.module_available(name)]
-        if display_name == "Dots TTS" and not missing and not self._dots_revision_is_current():
-            missing.append("patched Dots TTS revision")
+        if not missing:
+            if display_name == "Dots TTS" and not self._installed_source_revision_is_current("dots.tts", self.DOTS_TTS_REVISION):
+                missing.append("patched Dots TTS revision")
+            if display_name == "GigaAM ASR" and not self._installed_source_revision_is_current("gigaam", self.GIGAAM_REVISION):
+                missing.append("pinned GigaAM revision")
         return missing
 
     def _quick_installation_status(self):
@@ -1297,7 +1302,7 @@ class TTSAudioInstaller:
                 continue
             self.run_pip_command(pip_args, description, ignore_errors=True)
 
-        if self.module_available("dots_tts.runtime") and self._dots_revision_is_current():
+        if self.module_available("dots_tts.runtime") and self._installed_source_revision_is_current("dots.tts", self.DOTS_TTS_REVISION):
             self.log("Patched Dots TTS runtime already installed - skipping", "SUCCESS")
             return
 
@@ -1322,6 +1327,48 @@ class TTSAudioInstaller:
             dots_install_args,
             "Installing patched Dots TTS from GitHub (--no-deps)",
             ignore_errors=True
+        )
+
+    def install_ffmpeg(self):
+        """Provide a shared FFmpeg binary when the environment has no working one."""
+        from utils.ffmpeg_utils import FFmpegUtils
+
+        if FFmpegUtils.get_path(refresh=True) is not None:
+            return
+
+        installed = self.run_pip_command(
+            ["install", "--only-binary=:all:", "--force-reinstall", "imageio-ffmpeg>=0.6.0"],
+            "Installing bundled FFmpeg for audio processing",
+            ignore_errors=True,
+        )
+        if installed:
+            importlib.invalidate_caches()
+            if FFmpegUtils.get_path(refresh=True) is not None:
+                return
+
+        message = "FFmpeg is unavailable. SRT stretching will use the phase vocoder, and GigaAM PyTorch requires a working FFmpeg."
+        self.add_install_warning("FFmpeg audio processing", message)
+        self.log(message, "WARNING")
+
+    def install_gigaam(self):
+        """Install GigaAM inference without replacing the Suite's shared ML dependencies."""
+        self.log("Installing GigaAM ASR engine", "INFO")
+        if not self.module_available("tqdm"):
+            self.run_pip_command(["install", "tqdm"], "Installing tqdm for GigaAM", ignore_errors=True)
+
+        if self.module_available("gigaam") and self._installed_source_revision_is_current("gigaam", self.GIGAAM_REVISION):
+            self.log("Pinned GigaAM runtime already installed - skipping", "SUCCESS")
+            return
+
+        # Let Suite setup provide shared inference dependencies. The upstream
+        # ONNX export dependency and ONNX Runtime pin are unnecessary here.
+        self.run_pip_command(
+            [
+                "install", "--no-deps", "--force-reinstall",
+                f"git+https://github.com/salute-developers/GigaAM.git@{self.GIGAAM_REVISION}",
+            ],
+            "Installing pinned GigaAM ASR runtime (--no-deps)",
+            ignore_errors=True,
         )
 
     def install_fish_audio_s2(self):
@@ -1953,6 +2000,7 @@ def main():
             installer.install_gradio_and_opencv_dependencies()  # Pre-install deps before --no-deps
             installer.install_problematic_packages()
             installer.install_onnxruntime_with_gpu_support()  # Install ONNX with GPU acceleration if available
+            installer.install_gigaam()
             installer.install_vibevoice()  # Install VibeVoice with careful dependency management
             installer.install_echo_tts()  # Install Echo-TTS with minimal dependency impact
             installer.install_dots_tts()  # Install Dots TTS in the main environment
@@ -1963,7 +2011,8 @@ def main():
             installer.handle_wandb_issues()  # Fix wandb circular import
             installer.install_mediapipe()
         
-        # Check the shared profile even when main dependencies took the fast path.
+        # Recheck external tools and the shared profile even on the fast path.
+        installer.install_ffmpeg()
         installer.prepare_shared_runtime()
 
         # Validation and summary

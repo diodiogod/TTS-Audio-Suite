@@ -101,6 +101,22 @@ Use this as the canonical list of model repositories/links for offline setup.
 | granite-speech-4.1-2b-plus | [ibm-granite/granite-speech-4.1-2b-plus](https://huggingface.co/ibm-granite/granite-speech-4.1-2b-plus) | ~4.6GB | ✅ | Plus variant supporting native speaker diarization and word-level timestamps |
 | Qwen3-ForcedAligner-0.6B | [Qwen/Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) | N/A | ✅ | Optional custom word-level timestamps/SRT path; reused from Qwen folder |
 
+## GigaAM ASR
+
+| Component | Source | Size | Auto-Download | Notes |
+|---|---|---|---|---|
+| GigaAM Multilingual-v2 PyTorch | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/multilingual_v2_rnnt.ckpt) | ~1.58GB | ✅ | CPU or CUDA with the raw and formatted-text tokenizers |
+| GigaAM v4 CTC PyTorch | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/v4_ctc.ckpt) | ~472MB | ✅ | CPU or CUDA with both decoding heads |
+| GigaAM long-form VAD | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/vad.ckpt) | ~5.4MB | ✅ | Shared by the PyTorch models and downloaded on the first long-form request |
+| GigaAM Multilingual-v2 INT8 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) | ~811MB | ✅ | CPU RNN-T with the formatted-text tokenizer |
+| GigaAM Multilingual-v2 INT4 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4) | ~519MB | ✅ | Smallest variant |
+| GigaAM Multilingual-v2 FP16 storage | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16) | ~1.60GB | ✅ | External weights can expand to FP32 in memory |
+| GigaAM Multilingual-v2 FP32 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32) | ~3.12GB | ✅ | FP32 encoder with external weights |
+| GigaAM v4 CTC INT8 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~243MB | ✅ | Default v4 CTC format |
+| GigaAM v4 CTC INT4 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~152MB | ✅ | Smallest v4 CTC format |
+| GigaAM v4 CTC FP16 storage | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~488MB | ✅ | FP16 storage |
+| GigaAM v4 CTC FP32 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~952MB | ✅ | FP32 weights |
+
 ## Step Audio EditX
 
 | Component | Source | Size | Auto-Download | Notes |

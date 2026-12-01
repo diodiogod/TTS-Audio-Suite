@@ -163,6 +163,11 @@ class UnifiedModelInterface:
                     from utils.models.comfyui_model_wrapper.cache_utils import invalidate_all_caches
                     invalidate_all_caches()
 
+        if config.engine_name == "gigaam_asr" and config.model_type == "asr":
+            for existing_key in list(tts_model_manager._model_cache):
+                if existing_key.startswith("gigaam_asr_asr_") and existing_key != cache_key:
+                    tts_model_manager.remove_model(existing_key)
+
         # Get existing model if cached
         wrapper = tts_model_manager.get_model(cache_key)
         if wrapper is not None:
@@ -2027,6 +2032,45 @@ def register_granite_asr_factory():
     unified_model_interface.register_model_factory("granite_asr", "asr", granite_asr_factory)
 
 
+def register_gigaam_asr_factory():
+    """Register the ONNX and PyTorch GigaAM runtimes."""
+
+    def gigaam_asr_factory(config: ModelLoadConfig):
+        backend = config.additional_params.get("backend", "onnx")
+        if backend == "pytorch":
+            from engines.gigaam_asr.torch_runtime import TorchGigaamModel
+
+            precision = config.additional_params["precision"]
+            variant = f"{config.model_name} (PyTorch, {precision}, {config.device})"
+            print(f"🔄 Loading GigaAM ASR: {variant}")
+            runtime = TorchGigaamModel(config.model_name, precision, config.device)
+            print(f"✅ GigaAM ASR ready: {variant}")
+            return runtime
+
+        if backend != "onnx":
+            raise ValueError("GigaAM backend must be onnx or pytorch.")
+        if config.device != "cpu":
+            raise ValueError("GigaAM ONNX requires device=cpu.")
+
+        from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
+
+        if config.model_name == MULTILINGUAL_MODEL_NAME:
+            from engines.gigaam_asr.runtime import GigaAMASRRuntime as runtime_class
+        elif config.model_name == V4_CTC_MODEL_NAME:
+            from engines.gigaam_asr.v4_ctc import GigaAMV4CTCRuntime as runtime_class
+        else:
+            raise ValueError(f"Unsupported GigaAM ASR model '{config.model_name}'.")
+
+        precision = config.additional_params.get("precision", DEFAULT_PRECISION)
+        variant = f"(precision={precision}) model={config.model_name}"
+        print(f"🔄 Loading GigaAM ASR on CPU {variant}")
+        runtime = runtime_class(precision=precision)
+        print(f"✅ GigaAM ASR loaded on CPU {variant}")
+        return runtime
+
+    unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)
+
+
 def initialize_all_factories():
     """Initialize all model factories"""
     register_chatterbox_factory()
@@ -2051,6 +2095,7 @@ def initialize_all_factories():
     register_qwen3_asr_factory()
     register_qwen3_aligner_factory()
     register_granite_asr_factory()
+    register_gigaam_asr_factory()
 
 
 # Auto-initialize on import
