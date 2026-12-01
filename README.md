@@ -1084,7 +1084,7 @@ Granite note:
 
 **Workflow example:**
 
-Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR**, or the [GigaAM ASR Transcribe example](example_workflows/GigaAM%20ASR%20Transcribe.json).
+Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR**, or the [GigaAM ASR integration example](example_workflows/GigaAM%20ASR%20Transcribe.json).
 
 </details>
 
@@ -1606,7 +1606,7 @@ Your support helps maintain and improve this project for the entire community!
 | **🌈 IndexTTS-2 Integration**                  | IndexTTS-2 engine with advanced emotion control            | ✅ **New in v4.9**    | [📁 JSON](example_workflows/🌈%20IndexTTS-2%20integration.json)                                                     |
 | **📝 F5 TTS + Text Normalizer**                | F5-TTS with multilingual text processing and phonemization | ✅ **New in v4.10.0** | [📁 JSON](example_workflows/F5%20TTS%20integration%20+%20📝%20Phoneme%20Text%20Normalizer.json)                     |
 | **Qwen3 integration + ASR**                    | Qwen3-TTS voice generation with ASR transcription          | ✅ **New in v4.21**   | [📁 JSON](example_workflows/Qwen3%20integration%20+%20ASR.json)                                                     |
-| **GigaAM ASR Transcribe** | Local transcription and timed subtitles with Text to SRT Builder | ✅ **New** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json) · [🖼️ Cover](example_workflows/GigaAM%20ASR%20Transcribe.jpg) |
+| **⚙️ GigaAM ASR Integration** | Local transcription and timed subtitles with Text to SRT Builder | ✅ **New in v5.12.0** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json) |
 | **VibeVoice Integration**                      | VibeVoice long-form TTS with multi-speaker support         | ✅ **Compatible**     | [📁 JSON](example_workflows/VibeVoice%20integration.json)                                                           |
 | **ChatterBox Integration**                     | General ChatterBox TTS and Voice Conversion                | ✅ **Compatible**     | [📁 JSON](example_workflows/Chatterbox%20integration.json)                                                          |
 | **F5-TTS Speech Editor**                       | Interactive waveform analysis for F5-TTS editing           | ✅ **Updated for v4** | [📁 JSON](example_workflows/👄%20F5-TTS%20Speech%20Editor%20Workflow.json)                                          |
