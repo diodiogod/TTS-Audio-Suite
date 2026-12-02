@@ -62,6 +62,57 @@ def test_engine_node_advertises_asr_and_vc_consumers():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(("family", "selection", "expected"), [
+    ("nemotron_asr", "English", "en-US"),
+    ("nemotron_asr", "en_GB", "en-GB"),
+    ("nemotron_asr", "Danish", "da-DK"),
+    ("nemotron_asr", "Portuguese", "pt-PT"),
+    ("nemotron_asr", "pt-BR", "pt-BR"),
+    ("nemotron_asr", "Auto", None),
+    ("nemotron_asr", None, None),
+    ("qwen3_asr", "English", "English"),
+])
+def test_asr_adapter_sends_loader_language_prompt(monkeypatch, tmp_path, family, selection, expected):
+    _paths, fake_save = _fake_save_factory(tmp_path)
+    monkeypatch.setattr(
+        asr_module.AudioProcessingUtils, "save_audio_to_temp_file", staticmethod(fake_save)
+    )
+    requests = []
+
+    def run(request):
+        requests.append(request)
+        return SimpleNamespace(raw={"text": "hello"})
+
+    # The external server's actual model family is authoritative.
+    session = SimpleNamespace(family=family, task="asr", model_id="asr", run=run)
+    monkeypatch.setattr(session_module, "get_audio_cpp_session", lambda _config: session)
+    adapter = asr_module.AudioCppASREngineAdapter({"connection_mode": "external_server"})
+    adapter.transcribe(ASRRequest(
+        audio={"waveform": torch.zeros(1, 1, 16000), "sample_rate": 16000},
+        language=selection,
+        chunk_size=0,
+    ))
+    assert len(requests) == 1
+    if expected is None:
+        assert "language" not in requests[0]
+    else:
+        assert requests[0]["language"] == expected
+
+
+@pytest.mark.unit
+def test_nemotron_rejects_unsupported_hint_before_sending_audio(monkeypatch):
+    session = SimpleNamespace(family="nemotron_asr", task="asr", model_id="nemotron")
+    monkeypatch.setattr(session_module, "get_audio_cpp_session", lambda _config: session)
+    adapter = asr_module.AudioCppASREngineAdapter({"family": "nemotron_asr"})
+    with pytest.raises(ValueError, match="does not support.*'Indonesian'.*Choose Auto"):
+        adapter.transcribe(ASRRequest(
+            audio={"waveform": torch.zeros(1, 1, 16000), "sample_rate": 16000},
+            language="Indonesian",
+            chunk_size=0,
+        ))
+
+
+@pytest.mark.unit
 def test_asr_adapter_normalizes_words_and_speaker_turns(monkeypatch, tmp_path):
     paths, fake_save = _fake_save_factory(tmp_path)
     monkeypatch.setattr(

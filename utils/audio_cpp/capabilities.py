@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from copy import deepcopy
 from functools import lru_cache
+import json
 from pathlib import Path
 import re
 from typing import Any, Dict, Mapping
+from urllib.parse import quote
 
 import yaml
 
-from .catalog import PackageRecord, load_catalog
+from .catalog import AUDIO_CPP_RELEASE_TAG, PackageRecord, load_catalog
 
 
 class CapabilityError(ValueError):
@@ -34,16 +36,30 @@ def get_capability_path() -> Path:
     return Path(__file__).resolve().with_name("integration_capabilities.yaml")
 
 
-@lru_cache(maxsize=1)
-def _load_overlay() -> Dict[str, Any]:
-    path = get_capability_path()
+def _load_metadata_yaml(path: Path) -> Dict[str, Any]:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
         raise CapabilityError(f"Cannot read audio.cpp capability overlay {path}: {exc}") from exc
     if raw.get("schema_version") != 1:
-        raise CapabilityError("Unrecognized audio.cpp capability overlay schema")
+        raise CapabilityError(f"Unrecognized audio.cpp metadata schema in {path.name}")
     return dict(raw)
+
+
+@lru_cache(maxsize=1)
+def _load_overlay() -> Dict[str, Any]:
+    return _load_metadata_yaml(get_capability_path())
+
+
+@lru_cache(maxsize=1)
+def _load_research() -> Dict[str, Any]:
+    return _load_metadata_yaml(get_capability_path().with_name("catalog_research.yaml"))
+
+
+@lru_cache(maxsize=1)
+def _size_snapshot() -> Dict[str, Any]:
+    path = Path(__file__).resolve().with_name("package_size_snapshot.json")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _merge(base: Mapping[str, Any], override: Mapping[str, Any]) -> Dict[str, Any]:
@@ -106,10 +122,13 @@ def load_capabilities() -> Dict[str, Dict[str, Any]]:
     raw = _load_overlay()
     catalog = load_catalog()
     families = raw.get("families") or {}
+    original_releases = _load_research().get("original_releases") or {}
     resolved: Dict[str, Dict[str, Any]] = {}
     defaults = raw.get("defaults") or {}
     for family_id, family in catalog.families.items():
         item = _merge(defaults, families.get(family_id) or _generic_capability(family))
+        if family_id in original_releases:
+            item["original_release"] = deepcopy(original_releases[family_id]["original_release"])
         item.update(
             id=family.id,
             display_name=family.display_name,
@@ -152,12 +171,47 @@ def get_capability(family: str) -> Dict[str, Any]:
         raise CapabilityError(f"Unknown audio.cpp capability family: {family!r}") from exc
 
 
+def _public_family_capability(family, item, override):
+    # The release declares loader features. These are informational; they
+    # don't turn on Suite-specific validation, switch inputs, or change routes.
+    task_ids = {"clone": "clon", "design": "vdes"}
+    declared = {}
+    for name, tags in (family.raw.get("capabilities") or {}).items():
+        task = task_ids.get(name, name)
+        if task in family.runtime_tasks and isinstance(tags, list):
+            declared.setdefault(task, []).extend(tag for tag in tags if isinstance(tag, str))
+    requests = family.options.get("request") or []
+    transcript = next((option for option in requests if option.get("name") == "reference_text"), None)
+    asr_features = {"diarization": "unknown", "timing": "unknown", **override.get("asr_features", {})}
+    return {
+        **item,
+        "asr_features": asr_features,
+        "upstream_capabilities": declared,
+        "upstream_status": family.status,
+        "upstream_reference_transcript": (
+            ("required" if transcript.get("required") else "optional") if transcript is not None
+            else "unknown"
+        ),
+    }
+
+
 def public_capabilities() -> Dict[str, Any]:
     catalog = load_catalog()
-    raw_sizes = _load_overlay().get("package_sizes") or {}
+    overlay = _load_overlay()
+    snapshot = _size_snapshot()
+    if catalog.release_tag == snapshot["release"]:
+        raw_sizes, checked_at = snapshot["package_sizes"], snapshot["checked_at"]
+    elif catalog.release_tag == AUDIO_CPP_RELEASE_TAG:
+        raw_sizes, checked_at = overlay.get("package_sizes") or {}, "2026-08-13"
+    else:
+        raw_sizes, checked_at = {}, None
+    variants = _load_research().get("package_metadata") or {}
     packages = {}
     for package_id, package in catalog.packages.items():
         size = raw_sizes.get(package_id)
+        metadata = variants.get(package_id) or {}
+        if metadata.get("original_release") is not None:
+            _validate_original_release(package_id, metadata["original_release"])
         dependencies = get_package_dependencies(package_id)
         dependency_bytes = sum(
             int(item["estimated_download_bytes"]) for item in dependencies
@@ -168,17 +222,30 @@ def public_capabilities() -> Dict[str, Any]:
             "display_name": package.display_name,
             "description": package.description,
             "can_download": package.can_download,
+            "gated": package.gated,
+            "source_url": (
+                f"https://huggingface.co/{package.repo}/tree/{quote(package.revision, safe='')}"
+                if package.can_download else None
+            ),
             "format": package.format,
             "precision": package.precision,
             "estimated_download_bytes": size + dependency_bytes if size is not None else None,
             "primary_download_bytes": size,
             "dependencies": [item["package"].id for item in dependencies],
+            "metadata": metadata,
         }
+    families = load_capabilities()
+    family_overrides = overlay.get("families") or {}
     return {
         "schema_version": 1,
         "release": catalog.release_tag,
-        "sizes_checked_at": "2026-08-13",
-        "families": load_capabilities(),
+        "sizes_checked_at": checked_at,
+        "families": {
+            family.id: _public_family_capability(
+                family, families[family.id], family_overrides.get(family.id) or {}
+            )
+            for family in catalog.iter_families()
+        },
         "packages": packages,
     }
 

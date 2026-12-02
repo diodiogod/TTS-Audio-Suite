@@ -101,7 +101,8 @@ def test_installed_catalog_adopts_new_packages_and_compiled_families(tmp_path, m
     upstream["packages"] = [package]
     (tmp_path / "qwen3_asr.json").write_text(json.dumps(upstream), encoding="utf-8")
     for family_id, task, package_id in (("new_asr", "asr", "asr_weights"), ("music", "gen", "music_weights")):
-        spec = dict(upstream, family=family_id, tasks=[task], packages=[dict(package, id=package_id)])
+        spec = dict(upstream, family=family_id, tasks=[task], packages=[dict(package, id=package_id)],
+                    capabilities={"asr": ["word_timestamps", "speaker_turns"], "gen": ["music"]})
         (tmp_path / f"{family_id}.json").write_text(json.dumps(spec), encoding="utf-8")
     catalog = _load_catalog(
         tmp_path, loaders={
@@ -120,6 +121,9 @@ def test_installed_catalog_adopts_new_packages_and_compiled_families(tmp_path, m
     assert data["release"] == "v9.9.9"
     assert data["families"]["new_asr"]["suite_support"] == "untested"
     assert data["families"]["new_asr"]["suite_tasks"] == ["asr"]
+    assert data["families"]["new_asr"]["asr_features"] == {"diarization": "unknown", "timing": "unknown"}
+    assert data["families"]["new_asr"]["upstream_capabilities"] == {"asr": ["word_timestamps", "speaker_turns"]}
+    assert data["families"]["qwen3_asr"]["asr_features"]["timing"] == "optional_forced_aligner"
     assert data["packages"]["new_checkpoint"]["estimated_download_bytes"] is None
 
     model_dir = tmp_path / "New-ASR"

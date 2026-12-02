@@ -53,6 +53,20 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 <!-- ENGINE_COMPARISON_END -->
 
+## Audio.cpp in ComfyUI
+
+**105 model families and 368 selectable packages with Audio.cpp v0.9.7.** The optional **Audio.cpp Multi-TTS Engine** connects to the Suite's existing TTS Text, TTS SRT, ASR Transcribe, and Voice Changer nodes. The Suite's native engines remain available with no change to their setup or workflows.
+
+Examples you can find in the Audio.cpp picker:
+
+- **Text to speech:** [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) (`kokoro_tts`) for lightweight synthesis, and [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (`pocket_tts`) for compact voice cloning.
+- **Transcription:** NVIDIA [Parakeet-TDT v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (`parakeet_tdt`) and [Nemotron 3.5 ASR](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) (`nemotron_asr`), plus [Oruk Fourier 2B](https://huggingface.co/oruk/oruk-fourier-2b), an English checkpoint listed under `qwen3_asr → oruk_fourier_2b_safetensors` (noncommercial weights).
+- **Voice conversion:** [Seed-VC](https://github.com/Plachtaa/seed-vc) (`seed_vc`) for converting speech to match a reference voice.
+
+The picker reads the installed runtime's catalog. One family can contain distinct models or several precisions of the same model. Availability in the picker is not a guarantee that every package or advanced feature has been tested in ComfyUI.
+
+[Set up Audio.cpp](#optional-audiocpp-setup) · [Browse Audio.cpp's upstream model table](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/README.md#supported-models) · [Check model licenses](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/model_licenses.md)
+
 ## 🚀 Project Evolution Timeline
 
 ```
@@ -1245,13 +1259,16 @@ The UI and installer read the same file. With a custom ComfyUI user directory, u
 
 ### Optional audio.cpp setup
 
-audio.cpp server support is optional and is not downloaded for everyone. Click **Runtime setup** on the audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI's menu. Choose **Automatic**, **NVIDIA GPU (CUDA)**, or **CPU**, then click **Install through Manager**. The dialog shows the download size before you confirm. Manager repairs the installed suite and prepares the server; restart when requested. This keeps your installed suite version.
+The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup currently supports Windows.
 
-After setup, the suite starts and stops its server automatically when needed. Model weights download separately on first use. If a workflow reports missing server support, the same setup dialog opens; running a workflow never installs the server. Managed server downloads currently support Windows. Advanced users can configure an existing executable or external server in the machine-local settings file shown in the dialog.
+1. Click **Runtime setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
+2. Choose **Automatic**, **NVIDIA GPU (CUDA)**, or **CPU**. Click **Install through Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
+3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
+4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
 
-After restarting ComfyUI, the engine picker reads compatible model packages from the installed Audio.cpp release. Newly discovered families are marked untested in the Suite; listing them does not download model weights.
+The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action. Advanced users can also configure an existing executable or external server in the machine-local settings file shown by the dialog.
 
-To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared** in the dialog. Existing files are kept. If Manager is unavailable or refuses the repair, use Manager's own repair action after resolving its restriction; the suite does not start an independent installer.
+To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared**. Existing files are kept.
 
 ### Option 2: Manual Installation
 

@@ -19,6 +19,8 @@ from utils.audio_cpp.catalog import _load_bundled_catalog, load_catalog
 
 @pytest.mark.unit
 def test_capability_overlay_covers_the_pinned_catalog():
+    from utils.audio_cpp.capabilities import _size_snapshot
+
     capabilities = load_capabilities()
     assert set(capabilities) == set(load_catalog().families)
     assert all(
@@ -55,11 +57,26 @@ def test_capability_overlay_covers_the_pinned_catalog():
     }
     public = public_capabilities()
     assert set(public["packages"]) == set(load_catalog().packages)
-    assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["estimated_download_bytes"] == 2695175104
+    snapshot = _size_snapshot()
+    if public["release"] == snapshot["release"]:
+        assert public["sizes_checked_at"] == snapshot["checked_at"]
+        assert public["packages"]["oruk_fourier_2b_safetensors"]["estimated_download_bytes"] == 4088462971
+        assert public["packages"]["oruk_fourier_2b_safetensors"]["metadata"]["languages"] == ["en"]
+        assert public["packages"]["oruk_fourier_2b_safetensors"]["metadata"]["original_release"]["date"] == "2026-11-22"
+        assert public["families"]["cohere_asr"]["original_release"]["date"] == "2026-03-26"
+        assert public["families"]["cohere_asr"]["suite_tasks"] == ["asr"]
+        assert public["families"]["cohere_asr"]["suite_support"] == "untested"
+        assert public["packages"]["m5_tts_50m_voiceclone_q8_0"]["metadata"]["original_release"]["date"] == "2026-11-09"
+        assert public["packages"]["m5_tts_50m_customvoice_q8_0"]["metadata"]["original_release"]["date"] == "2026-11-10"
+        assert public["packages"]["gradium_phonon_31m_en_q8_0"]["metadata"]["license"] == "Apache-2.0"
+        assert public["packages"]["gradium_phonon_40m_fr_q8_0"]["metadata"]["license"] == "CC BY-NC 4.0"
+    else:
+        assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["estimated_download_bytes"] == 2695175104
     mio = public["packages"]["miotts_1_7b_q8_0"]
     assert mio["dependencies"] == ["miocodec_q8_0"]
-    assert mio["estimated_download_bytes"] == 2496393216
-    assert get_package_dependencies("miotts_1_7b_q8_0")[0]["session_option"] == "miotts.codec_model_path"
+    aux = get_package_dependencies("miotts_1_7b_q8_0")[0]
+    assert mio["estimated_download_bytes"] == mio["primary_download_bytes"] + aux["estimated_download_bytes"]
+    assert aux["session_option"] == "miotts.codec_model_path"
 
 
 @pytest.mark.unit

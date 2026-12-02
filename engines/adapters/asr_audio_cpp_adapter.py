@@ -28,11 +28,38 @@ _NATIVE_CHUNK_FAMILIES = {
 # A fresh owned process is currently the only reliable reset contract.
 _RESTART_BETWEEN_CHUNKS_FAMILIES = {"nemotron_asr", "voxtral_realtime"}
 
+# Where a generic language can match several prompts, choose a stable default.
+_NEMOTRON_DEFAULT_LOCALES = {"en": "en-us", "es": "es-es", "fr": "fr-fr", "pt": "pt-pt"}
+
 
 def _session(config: Mapping[str, Any]):
     from utils.audio_cpp.session import get_audio_cpp_session
 
     return get_audio_cpp_session(dict(config))
+
+
+def _request_language(family: str, language: Optional[str]) -> Optional[str]:
+    if family != "nemotron_asr" or language is None:
+        return language
+    normalized = language.strip().lower().replace("_", "-")
+    if normalized in {"", "auto"}:
+        return None
+
+    from utils.audio_cpp.catalog import get_family
+    from utils.models.language_mapper import resolve_language_alias
+
+    locales = {locale.lower(): locale for locale in get_family(family).languages}
+    canonical = resolve_language_alias(normalized)
+    for key in (normalized, canonical, _NEMOTRON_DEFAULT_LOCALES.get(canonical)):
+        if key in locales:
+            return locales[key]
+    matches = [locale for key, locale in locales.items() if key.split("-", 1)[0] == canonical]
+    if len(matches) == 1:
+        return matches[0]
+    raise ValueError(
+        f"Nemotron ASR does not support the language hint {language!r}. "
+        "Choose Auto or a language listed for the model."
+    )
 
 
 def _advanced_options(config: Mapping[str, Any]) -> Dict[str, Any]:
@@ -307,6 +334,7 @@ class AudioCppASREngineAdapter:
                 f"audio.cpp model '{session.model_id}' is configured for task "
                 f"'{session.task}', not ASR"
             )
+        language = _request_language(getattr(session, "family", "") or family, req.language)
         restart_between_chunks = (
             len(ranges) > 1 and family in _RESTART_BETWEEN_CHUNKS_FAMILIES
         )
@@ -356,8 +384,8 @@ class AudioCppASREngineAdapter:
             })
             try:
                 request: Dict[str, Any] = {"audio": temp_path, "options": dict(options)}
-                if req.language:
-                    request["language"] = req.language
+                if language:
+                    request["language"] = language
                 result = session.run(request)
                 payload = result.raw if isinstance(result.raw, Mapping) else {}
                 payloads.append(payload)

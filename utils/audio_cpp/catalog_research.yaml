@@ -1,0 +1,598 @@
+# Curated original-model facts for the Audio.cpp picker.
+# These records are descriptive; the loader specs and integration overlay control execution.
+schema_version: 1
+
+# Research metadata only; none of these entries changes Suite routing or validation.
+original_releases:
+  auk:
+    original_release: {date: "2026-09-09", precision: day, source_type: official_repository, confidence: high, source_url: "https://github.com/Tencent-Hunyuan/AuK#news", notes: "Tencent made code and weights public; the Audio.cpp port came later."}
+  minimax_h3:
+    original_release: {date: "2026-08-03", precision: day, source_type: official_release, confidence: high, source_url: "https://www.minimax.io/news/minimax-h3-open-source", notes: "Open-weight H3 release; product announcement preceded it on July 31."}
+  neutts:
+    original_release: {date: "2026-07-30", precision: day, source_type: official_release, confidence: high, source_url: "https://www.neuphonic.com/blog/introducing-neutts-2e", notes: "Launch announcement for the NeuTTS-2E early alpha, not NeuTTS Air."}
+  phonon2_asr:
+    original_release: {date: "2026-09-29", precision: day, source_type: official_release, confidence: high, source_url: "https://www.fermionresearch.com/research/phonon-2/", notes: "Fermion Research ASR model, unrelated to Gradium Phonon TTS."}
+  sanotts:
+    original_release: {date: "2026-07-13", precision: day, source_type: hf_commit_proxy, confidence: medium, source_url: "https://huggingface.co/ampixa/sanoTTS/commit/c79c043401cbe79c8ab4d38d736322f4de6e4408", notes: "First original seven-voice weight upload; later voices may have different dates."}
+  underdog_bark3:
+    original_release: {date: "2026-10-15", precision: day, source_type: hf_commit_proxy, confidence: medium, source_url: "https://huggingface.co/ConwayResearch/Underdog-Bark-3.0/commit/85db2ad18ab41e534a222ee253c29191d77ed919", notes: "First public checkpoint in the Underdog Bark 3.0 Standard source repository."}
+  confucius4_r2t2:
+    original_release:
+      date: "2026-09-14"
+      precision: day
+      source_url: "https://huggingface.co/netease-youdao/Confucius4-R2T2/commit/9479eff5c11e0868c9182c115a1b57080e1abe03"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First source-model weights upload."
+  f5_tts:
+    original_release:
+      date: "2026-01-21"
+      precision: day
+      source_url: "https://huggingface.co/SWivid/Habibi-TTS/commit/880b7c927ebfba74438836c08530636602baa02f"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First Habibi-TTS checkpoint upload; the F5-TTS base architecture predates these Audio.cpp packages."
+  fluid_speech:
+    original_release:
+      date: "2026-10-30"
+      precision: day
+      source_url: "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro/commit/8104e7e457db59656b88299b1978236b0c763d74"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First source checkpoint, clean mode, and loader upload."
+  index_echo:
+    original_release:
+      date: "2026-09-28"
+      precision: day
+      source_url: "https://huggingface.co/IndexTeam/Index-Echo-S2TT-2B/commit/edbb8e18d858fb4eba23097c1de4d4b72555f02f"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First 2B checkpoint upload; the 9B repository also published its checkpoint on this day."
+  kale_tts:
+    original_release:
+      date: "2026-11-19"
+      precision: day
+      source_url: "https://huggingface.co/KaleComputer/kale-tts-1-nano/commit/ee603eeb14558179fa989b51a6321b0524ee0064"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First Nano checkpoint and export; Tiny was uploaded the same day."
+  kitten_tts2:
+    original_release:
+      date: "2026-10-22"
+      precision: day
+      source_url: "https://huggingface.co/KittenML/kitten-tts-2/commit/1f00fee525c7b2e30bbe9ca9ba67529734fce9c9"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "Earliest public upstream commit containing the TTS 2 weights; not the original KittenTTS or TTS 2 Mini."
+  meanvc2:
+    original_release:
+      date: "2026-07-30"
+      precision: day
+      source_url: "https://huggingface.co/ASLP-lab/MeanVC2/commit/4a73815c6b392bcb435769f69d7f5fdeccbc39dd"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First author checkpoint commit."
+  miocodec:
+    original_release:
+      date: "2026-02-14"
+      precision: day
+      source_url: "https://huggingface.co/Aratako/MioCodec-25Hz-44.1kHz-v2/commit/67faba34153fe74e6665991c432a7327e23c5c1c"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First upload of the original MioCodec 25 Hz 44.1 kHz v2 model weights."
+  owsm:
+    original_release:
+      date: "2025-02-06"
+      precision: day
+      source_url: "https://huggingface.co/espnet/owsm_v4_base_102M/commit/084ce5fa75958de0e6a68900a1baa18174510ee1"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First v4 Base checkpoint upload; the v4 Small was uploaded the same day."
+  owsm_ctc:
+    original_release:
+      date: "2025-01-16"
+      precision: day
+      source_url: "https://huggingface.co/espnet/owsm_ctc_v4_1B/commit/4f60adba1fd9aa04d55536bd8a386f90f5253ead"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First OWSM-CTC v4 1B checkpoint upload."
+  sopro_tts:
+    original_release:
+      date: "2026-08-26"
+      precision: day
+      source_url: "https://huggingface.co/samuel-vitorino/sopro-v2-turbo/commit/21fd3def08facaba725369cad048582db4a2143d"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First author upload of the V2 Turbo model, encoder, and vocoder."
+  tiny_voca:
+    original_release:
+      date: "2026-11-14"
+      precision: day
+      source_url: "https://huggingface.co/n4ze3m/tiny-voca/commit/5131e959f6da837cb855b02694341efbdba6fdf0"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First author upload with the model export and inference data."
+  whistle_asr:
+    original_release:
+      date: "2026-09-30"
+      precision: day
+      source_url: "https://huggingface.co/Cactus-Compute/whistle/commit/c6f632a1a24a78a038adeee13dfa0c9c5eb76fe0"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First author checkpoint upload."
+  zonos2:
+    original_release:
+      date: "2026-06-12"
+      precision: day
+      source_url: "https://huggingface.co/Zyphra/ZONOS2/commit/9fcd0e85ea301d0567ba1cfaaa3868a30cb6dac6"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First public checkpoint commit, not the June 23 technical report."
+  moss_ttsd:
+    original_release:
+      date: "2026-02-10"
+      precision: day
+      source_url: "https://github.com/OpenMOSS/MOSS-TTS#news"
+      source_type: official_repository
+      confidence: high
+      notes: "MOSS-TTSD v1.0 was part of the MOSS-TTS family launch."
+  samsone:
+    original_release:
+      date: "2026-09-18"
+      precision: day
+      source_url: "https://github.com/SamsungLabs/samsone/releases/tag/v1.0.0"
+      source_type: official_release
+      confidence: high
+      notes: "Samsung released all three sizes together: 99M, 134M, and 356M."
+  vibeasr:
+    original_release:
+      date: "2026-07-24"
+      precision: day
+      source_url: "https://huggingface.co/microsoft/VibeVoice-ASR-BitNet/commit/66e78021ab8f5f06133d1ab421ba4d348bda97c9"
+      source_type: official_release
+      confidence: high
+      notes: "Original repository explicitly calls this the initial model release."
+  voxmel_tts:
+    original_release:
+      date: "2026-11-10"
+      precision: day
+      source_url: "https://huggingface.co/VoxDance-Lab/VoxMel-0.6B/commit/b2acc42340b46994881631b98103bcf6212bd7a3"
+      source_type: official_release
+      confidence: high
+      notes: "The author commit explicitly releases the VoxMel 0.6B model."
+  audio8_asr:
+    original_release:
+      date: "2026-07-13"
+      precision: day
+      source_url: "https://huggingface.co/Edge0/Audio8-ASR-0.1B/commit/25ae981173eb"
+      source_type: official_model_card
+      confidence: high
+      notes: "The original checkpoint repository marks this commit as its public release."
+  audio8_tts:
+    original_release:
+      date: "2026-07-28"
+      precision: day
+      source_url: "https://huggingface.co/Edge0/Audio8-TTS-Preview-0.6b/commit/6aa989fb1214"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First Preview 0.6B weight upload, not the later Realistic checkpoint."
+  canary_asr:
+    original_release:
+      date: "2025-03-12"
+      precision: day
+      source_url: "https://huggingface.co/nvidia/canary-180m-flash/commit/611632e761d8"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First NVIDIA Canary 180M Flash weight upload, not the repository creation date."
+  moss_transcribe_diarize:
+    original_release:
+      date: "2026-05-21"
+      precision: day
+      source_url: "https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize"
+      source_type: official_model_card
+      confidence: high
+      notes: "The checkpoint card dates public release to May 21; the project overview lists an earlier, different date."
+  nemotron_transcribe:
+    original_release:
+      date: "2026-10-28"
+      precision: day
+      source_url: "https://research.nvidia.com/labs/nemotron/NVIDIA-Nemotron-3.5-Transcribe/"
+      source_type: official_release
+      confidence: high
+      notes: "30B-A4B; separate from the 0.6B Nemotron 3.5 ASR model."
+  plapre:
+    original_release:
+      date: "2026-10-12"
+      precision: day
+      source_url: "https://huggingface.co/syvai/plapre-3/commit/eab49dfbb7fc"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First published Plapre 3 checkpoint commit; no separate launch date verified."
+  vibevoice_asr_streaming:
+    original_release:
+      date: "2026-09-03"
+      precision: day
+      source_url: "https://github.com/microsoft/VibeVoice"
+      source_type: official_repository
+      confidence: high
+      notes: "Streaming variant release. The original offline model was released separately."
+  chatterbox_turbo:
+    original_release:
+      date: "2025-12-02"
+      precision: day
+      source_url: "https://huggingface.co/ResembleAI/chatterbox-turbo/commits/main"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "Original Turbo repository first-publication proxy; separate from Chatterbox base."
+  echo_tts:
+    original_release:
+      date: "2025-11-20"
+      precision: day
+      source_url: "https://jordandarefsky.com/blog/2025/echo/"
+      source_type: official_release
+      confidence: high
+      notes: "The creator’s dated Echo TTS announcement."
+  gradium_phonon:
+    original_release:
+      date: "2026-10-20"
+      precision: day
+      source_url: "https://gradium.ai/blog/release-phonon-open-weight"
+      source_type: official_release
+      confidence: high
+      notes: "First open-weight release of the 31M and 40M family; not the earlier private beta."
+  haas_asr:
+    original_release:
+      date: "2026-10-30"
+      precision: day
+      source_url: "https://third-intelligence.com/ja/posts/haas-ja-v1-release"
+      source_type: official_release
+      confidence: high
+      notes: "Haas-ja-v1.0 public release announcement."
+  hviske_asr_v6:
+    original_release:
+      date: "2026-09-22"
+      precision: day
+      source_url: "https://huggingface.co/syvai/hviske-v6/commits/main/README.md"
+      source_type: hf_commit_proxy
+      confidence: low
+      notes: "First visible upstream repository publication; a separate launch date was not verified."
+  kugelaudio:
+    original_release:
+      date: "2026-02-06"
+      precision: day
+      source_url: "https://huggingface.co/kugelaudio/kugelaudio-0-open/commit/22d6ed9b8627394d4bf3e5af35285ad37c4d72b6"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "Initial open-checkpoint publication proxy."
+  maya1:
+    original_release:
+      date: "2025-10-18"
+      precision: day
+      source_url: "https://huggingface.co/maya-research/maya1"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "The model-card chronology dates the first checkpoint and tokenizer upload to October 18; public announcement followed."
+  ming3_audio:
+    original_release:
+      date: "2026-09-03"
+      precision: day
+      source_url: "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny/commit/0bd29c6695e4"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First upstream large-file upload; not the later collection announcement."
+  moonshine_asr:
+    original_release:
+      date: "2026-01"
+      precision: month
+      source_url: "https://huggingface.co/moonshine-ai/moonshine-streaming-tiny/commits/main"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First Streaming checkpoint uploads; not the 2024 paper or an independently verified launch."
+  moss_tts_v15:
+    original_release:
+      date: "2026-05-26"
+      precision: day
+      source_url: "https://github.com/OpenMOSS/MOSS-TTS#news"
+      source_type: official_repository
+      confidence: high
+      notes: "MOSS-TTS-v1.5 release, distinct from the February family launch."
+  moss_voicegen:
+    original_release:
+      date: "2026-02-10"
+      precision: day
+      source_url: "https://github.com/OpenMOSS/MOSS-TTS#news"
+      source_type: official_repository
+      confidence: high
+      notes: "MOSS-TTS family launch, which included MOSS-VoiceGenerator."
+  pocket_tts_small:
+    original_release:
+      date: "2026-10-20"
+      precision: day
+      source_url: "https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.0"
+      source_type: official_release
+      confidence: high
+      notes: "Release of the 18M, 7M, and 2M models, including ReFL variants; not the original 100M model."
+  voxcpm1:
+    original_release:
+      date: "2025-09-16"
+      precision: day
+      source_url: "https://github.com/OpenBMB/VoxCPM"
+      source_type: official_repository
+      confidence: high
+      notes: "Release of the original VoxCPM-0.5B weights."
+  xtts_v2:
+    original_release:
+      date: "2023-11-06"
+      precision: day
+      source_url: "https://github.com/coqui-ai/TTS/releases/tag/v0.20.0"
+      source_type: official_release
+      confidence: high
+      notes: "Coqui TTS v0.20.0 release notes list XTTS v2; the creator’s blog post followed on November 11."
+  breeze_tts:
+    original_release:
+      date: "2026-08-17"
+      precision: day
+      source_url: "https://www.wboc.com/online_features/press_releases/breeze-blue-unveils-breeze-tts-2-real-time-flagship-voice-ai-for-interactive-media/article_3302f322-56ce-5d53-9983-8bb01216281e.html"
+      source_type: official_release
+      confidence: high
+      notes: "BreezeBlue product launch; the downloadable checkpoint was published separately."
+  cohere_asr:
+    original_release:
+      date: "2026-03-26"
+      precision: day
+      source_url: "https://docs.cohere.com/changelog/cohere-transcribe-03-2026"
+      source_type: official_release
+      confidence: high
+  cosyvoice3:
+    original_release:
+      date: "2025-12"
+      precision: month
+      source_url: "https://github.com/QwenAudio/CosyVoice#roadmap"
+      source_type: official_repository
+      confidence: high
+      notes: "Fun-CosyVoice3-0.5B-2512 release month."
+  crisperwhisper:
+    original_release:
+      date: "2026-07-21"
+      precision: day
+      source_url: "https://github.com/nyrahealth/CrisperWhisper/releases/tag/v2.0.0"
+      source_type: official_release
+      confidence: high
+      notes: "CrisperWhisper 2.0; not the original v1 release."
+  dots_tts:
+    original_release:
+      date: "2026-06"
+      precision: month
+      source_url: "https://github.com/studio-dots-ai/dots.tts#news"
+      source_type: official_repository
+      confidence: high
+      notes: "Initial dots.tts release; SOAR, MeanFlow, and Edit checkpoints can differ."
+  firered_audio:
+    original_release:
+      date: "2026-08-21"
+      precision: day
+      source_url: "https://github.com/FireRedTeam/FireRedAudio"
+      source_type: official_repository
+      confidence: high
+  fireredtts3:
+    original_release:
+      date: "2026-08-13"
+      precision: day
+      source_url: "https://github.com/FireRedTeam/FireRedTTS3/blob/main/README.md"
+      source_type: official_repository
+      confidence: high
+  fish_drama3:
+    original_release:
+      date: "2026-10-13"
+      precision: day
+      source_url: "https://www.prnewswire.com/news-releases/fish-audio-launches-drama-3-direct-ai-voices-in-plain-language-control-every-word-and-shift-emotion-mid-sentence-302906620.html"
+      source_type: official_release
+      confidence: high
+      notes: "Fish Audio's launch announcement for Drama 3."
+  granite5asr:
+    original_release:
+      date: "2026-08-25"
+      precision: day
+      source_url: "https://huggingface.co/blog/ibm-granite/granite-speech-5-0-470m-turboctc"
+      source_type: official_release
+      confidence: high
+      notes: "IBM's Granite Speech 5.0 470M TurboCTC and TurboCTC-NC release."
+  granite_speech5:
+    original_release:
+      date: "2026-10-21"
+      precision: day
+      source_url: "https://huggingface.co/blog/ibm-granite/granite-speech-5"
+      source_type: official_release
+      confidence: high
+      notes: "IBM's Granite Speech 5.0 2B release, separate from TurboCTC."
+  kokoro_tts:
+    original_release:
+      date: "2025-01-27"
+      precision: day
+      source_url: "https://huggingface.co/hexgrad/Kokoro-82M/blob/55bb9b01502af2e69d1961bc4c31d45e24ebf4b8/README.md"
+      source_type: official_model_card
+      confidence: high
+      notes: "Kokoro v1.0. The original v0.19 checkpoint was released on 2024-12-25."
+  lfm2_audio:
+    original_release:
+      date: "2026-01-05"
+      precision: day
+      source_url: "https://www.liquid.ai/blog/introducing-lfm2-5-the-next-generation-of-on-device-ai"
+      source_type: official_release
+      confidence: high
+      notes: "The base LFM2.5-Audio-1.5B launch; the Japanese checkpoint arrived separately."
+  lfm3_audio:
+    original_release:
+      date: "2026-10-27"
+      precision: day
+      source_url: "https://www.liquid.ai/blog/lfm3"
+      source_type: official_release
+      confidence: high
+      notes: "LFM3-Audio-2B launch."
+  magpie_tts:
+    original_release:
+      date: "2026-03"
+      precision: month
+      source_url: "https://huggingface.co/nvidia/magpie_tts_multilingual_357m"
+      source_type: official_model_card
+      confidence: high
+      notes: "First release listed by NVIDIA's card, v2602. Later checkpoints have separate dates."
+  ming3_tts:
+    original_release:
+      date: "2026-10"
+      precision: month
+      source_url: "https://github.com/inclusionAI/Ming-3.0-tts#news"
+      source_type: official_repository
+      confidence: high
+      notes: "Release month given for the 0.5B and Tiny checkpoints."
+  sense_asr:
+    original_release:
+      date: "2024-07"
+      precision: month
+      source_url: "https://huggingface.co/FunAudioLLM/SenseVoiceSmall"
+      source_type: official_model_card
+      confidence: high
+      notes: "The model card records the public release of SenseVoice-Small in July 2024."
+  soprano_tts:
+    original_release:
+      date: "2026-01-14"
+      precision: day
+      source_url: "https://huggingface.co/MurrayMacdonald/soprano-tts"
+      source_type: official_model_card
+      confidence: high
+      notes: "Soprano 1.1 80M, the checkpoint packaged by Audio.cpp. The first Soprano-80M predates it."
+  tone_color_vc:
+    original_release:
+      date: "2024-04"
+      precision: month
+      source_url: "https://github.com/myshell-ai/OpenVoice"
+      source_type: official_repository
+      confidence: high
+      notes: "OpenVoice V2 launch. Audio.cpp packages its tone-color converter as a separate model."
+  voxtral_tts:
+    original_release:
+      date: "2026-03-23"
+      precision: day
+      source_url: "https://docs.mistral.ai/resources/release-note/2026-03-23-voxtral-tts-release"
+      source_type: official_release
+      confidence: high
+      notes: "Voxtral 4B TTS; not the separate Voxtral ASR checkpoints."
+  zipvoice:
+    original_release:
+      date: "2025-06-16"
+      precision: day
+      source_url: "https://github.com/k2-fsa/ZipVoice"
+      source_type: official_repository
+      confidence: high
+      notes: "ZipVoice and ZipVoice-Distill launch. Dialogue checkpoints were released separately."
+  zonos3:
+    original_release:
+      date: "2026-11-09"
+      precision: day
+      source_url: "https://zyphra.com/our-work/zonos3-mini?from=models"
+      source_type: official_release
+      confidence: high
+      notes: "ZONOS3-Mini launch and weight availability."
+
+# Genuine package differences that aren't described by family-level metadata.
+package_metadata:
+  m5_tts_50m_voiceclone_f16: &m5_voiceclone
+    voice_mode: clone
+    original_release: {date: "2026-11-09", precision: day, source_type: hf_commit_proxy, confidence: medium, source_url: "https://huggingface.co/ASLP-lab/M5-TTS-50M-VoiceClone/commit/d9fb0eb50c757badb2b3202471ce5216758e9b74", notes: "First model.safetensors upload for this source checkpoint."}
+  m5_tts_50m_voiceclone_q8_0: *m5_voiceclone
+  m5_tts_50m_customvoice_f16: &m5_customvoice
+    voice_mode: built_in
+    original_release: {date: "2026-11-10", precision: day, source_type: hf_commit_proxy, confidence: medium, source_url: "https://huggingface.co/ASLP-lab/M5-TTS-50M-CustomVoice/commit/da6858f0704e745bc23f2795b180bb229aaa3178", notes: "First model.safetensors upload for this source checkpoint."}
+  m5_tts_50m_customvoice_q8_0: *m5_customvoice
+  edda_v0_2_large_safetensors:
+    original_release:
+      date: "2026-10-09"
+      precision: day
+      source_url: "https://huggingface.co/danish-foundation-models/edda-v0.2-large/commit/796bf033ce51d03bfe793844fa3412e72997b826"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First official v0.2 Large checkpoint upload. Does not date the Hurtig fine-tune."
+  niagara_19m_f32:
+    original_release:
+      date: "2025-11-13"
+      precision: day
+      source_url: "https://huggingface.co/abr-ai/niagara-19m-batch.en/commit/b6fa8bc806880029b60bbd82ede0c1d07b51c802"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First 19M batch weights upload."
+  niagara_38m_f32:
+    original_release:
+      date: "2026-02-19"
+      precision: day
+      source_url: "https://huggingface.co/abr-ai/niagara-38m-batch.en/commit/78db06680586d1915deebfcc72b8bdc5e8de325e"
+      source_type: hf_commit_proxy
+      confidence: medium
+      notes: "First 38M batch weights upload."
+  oruk_fourier_2b_safetensors:
+    languages: [en]
+    license: CC BY-NC 4.0
+    summary: "Oruk's English transcription model, served by Audio.cpp's Qwen3-ASR loader."
+    original_release:
+      date: "2026-11-22"
+      precision: day
+      source_url: "https://huggingface.co/oruk/oruk-fourier-2b/commit/8c2a8871f130"
+      source_type: official_release
+      confidence: high
+      notes: "Initial public release of the Fourier 2B checkpoint. Not the release of the Qwen3-ASR loader."
+  audio_flamingo_3_q8_0: &audio_flamingo_3
+    original_release:
+      date: "2025-07-09"
+      precision: day
+      source_url: "https://research.nvidia.com/labs/adlr/AF3/"
+      source_type: official_release
+      confidence: high
+      notes: "Audio Flamingo 3 publication and checkpoint links. This date does not apply to Next or Music Flamingo."
+  audio_flamingo_3_q4_k: *audio_flamingo_3
+  audio_flamingo_3_bf16: *audio_flamingo_3
+  gigaam_v3_ctc_f16: &gigaam_v3_release
+    original_release:
+      date: "2025-11-20"
+      precision: day
+      source_url: "https://github.com/salute-developers/GigaAM/issues/18#issuecomment-3559490699"
+      source_type: official_release
+      confidence: high
+      notes: "Official GigaAM-v3 release announcement. Multilingual checkpoints were released separately."
+  gigaam_v3_rnnt_f16: *gigaam_v3_release
+  gigaam_v3_e2e_ctc_f16: *gigaam_v3_release
+  gigaam_v3_e2e_rnnt_f16: *gigaam_v3_release
+  kitten_tts_mini_0_8_orig:
+    original_release:
+      date: "2026-02-19"
+      precision: day
+      source_url: "https://github.com/KittenML/KittenTTS/releases/tag/0.8"
+      source_type: official_release
+      confidence: high
+      notes: "KittenTTS v0.8 release, not the 0.1 preview or Kitten TTS 2 Mini."
+  # Audio.cpp v0.9.7 model-license table lists these as distinct checkpoints.
+  gradium_phonon_31m_en_q8_0: &phonon_english
+    languages: [en]
+    license: Apache-2.0
+  gradium_phonon_31m_en_safetensors: *phonon_english
+  gradium_phonon_40m_fr_q8_0:
+    languages: [fr]
+    license: CC BY-NC 4.0
+  gradium_phonon_40m_multilingual_q8_0:
+    license: CC BY-NC 4.0
+  # Same Qwen3 variant metadata across its precision and format packages.
+  qwen3_tts_1_7b_base_q8_0: &qwen_base
+    voice_mode: clone
+  qwen3_tts_1_7b_base_bf16: *qwen_base
+  qwen3_tts_1_7b_base_orig: *qwen_base
+  qwen3_tts_1_7b_base_safetensors: *qwen_base
+  qwen3_tts_0_6b_base_q8_0: *qwen_base
+  qwen3_tts_0_6b_base_bf16: *qwen_base
+  qwen3_tts_0_6b_base_safetensors: *qwen_base
+  qwen3_tts_1_7b_customvoice_q8_0: &qwen_custom
+    voice_mode: built_in
+  qwen3_tts_1_7b_customvoice_bf16: *qwen_custom
+  qwen3_tts_0_6b_customvoice_q8_0: *qwen_custom
+  qwen3_tts_0_6b_customvoice_bf16: *qwen_custom
+  qwen3_tts_0_6b_customvoice_safetensors: *qwen_custom
+  qwen3_tts_1_7b_voicedesign_q8_0: &qwen_design
+    voice_mode: design
+  qwen3_tts_1_7b_voicedesign_bf16: *qwen_design
