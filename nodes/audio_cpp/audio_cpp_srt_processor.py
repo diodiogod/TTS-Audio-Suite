@@ -118,6 +118,12 @@ class AudioCppSRTProcessor:
             timing_mode, has_overlaps, "audio.cpp SRT"
         )
         self.processor.reset_sample_rate()
+        speaker_order = None
+        if self.config.get("speaker_references") or self.config.get("multi_speaker_mode") == "Native Multi-Speaker":
+            # Each cue is generated on its own, but linked inputs belong to the
+            # whole script's cast rather than being renumbered for every cue.
+            script = "\n".join(subtitle.text for subtitle in subtitles if subtitle.text)
+            speaker_order = self.processor.get_character_order(script)
         audio_segments: List[Optional[torch.Tensor]] = []
         for index, subtitle in enumerate(subtitles):
             self._check_interrupt(index, len(subtitles))
@@ -134,6 +140,8 @@ class AudioCppSRTProcessor:
                 apply_edit_postprocessing=True,
                 show_text_logging=True,
                 reset_sample_rate=False,
+                speaker_order=speaker_order,
+                native_fallback=True,
             )
             if not records:
                 raise RuntimeError(f"audio.cpp produced no audio for subtitle {index + 1}")

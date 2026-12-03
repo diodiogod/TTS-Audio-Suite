@@ -1278,6 +1278,8 @@ The engine node is included with the Suite. The optional server runtime is insta
 
 The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action. Advanced users can also configure an existing executable or external server in the machine-local settings file shown by the dialog.
 
+For local **VibeVoice**, choose **Native Multi-Speaker** in the Audio.cpp engine to generate a tagged `[Alice]` / `[Bob]` dialogue in one TTS Text request, or one request per compatible TTS SRT cue. Connect the first voice to **opt_narrator**, then the other voices to **Speaker 2–4**, or use saved character voices for the tags. SRT keeps speaker assignments consistent across cues and uses **Custom Character Switching** for cues with features such as pause tags or per-turn settings. Custom remains the default.
+
 To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared**. Existing files are kept.
 
 ### Option 2: Manual Installation

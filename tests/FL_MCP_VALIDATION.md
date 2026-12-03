@@ -137,6 +137,7 @@ For every TTS engine:
 
 - Run TTS Text.
 - Run SRT with at least two subtitle entries.
+- When an engine exposes native dialogue and custom switching, run both modes and any advertised SRT fallback. Inspect the actual backend payload in adapter tests; routing-only mocks do not verify each mode's prompt and reference format.
 - Run one supported character, narrator, or reference-audio path as applicable.
 - Run pause tags.
 - Run one real engine-specific parameter switch when supported.

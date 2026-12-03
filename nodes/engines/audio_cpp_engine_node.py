@@ -232,6 +232,8 @@ class AudioCppEngineNode:
                     },
                 ),
                 "speaker2": (any_type, {"tooltip": "Optional ordered character/Speaker 2 reference."}),
+                "speaker3": (any_type, {"tooltip": "Optional ordered character/Speaker 3 reference."}),
+                "speaker4": (any_type, {"tooltip": "Optional ordered character/Speaker 4 reference."}),
                 "temperature": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 5.0, "step": 0.05, "tooltip": "Sampling temperature. -1 uses the selected model/package default."}),
                 "top_p": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.01, "tooltip": "Nucleus sampling threshold. -1 uses the model default."}),
                 "top_k": ("INT", {"default": -1, "min": -1, "max": 1000, "tooltip": "Top-k sampling limit. -1 uses the model default."}),
@@ -275,6 +277,13 @@ class AudioCppEngineNode:
                         "tooltip": "Debug only: launch a visible console for a Suite-owned audio.cpp server.",
                     },
                 ),
+                "speaker_mode": (
+                    ["Custom Character Switching", "Native Multi-Speaker"],
+                    {
+                        "default": "Custom Character Switching",
+                        "tooltip": "Custom generates each [Character] separately. Native (local VibeVoice) sends one request for TTS Text, or one per compatible SRT cue. Cues with pauses, inline edits or per-turn settings use Custom. Use opt_narrator for Speaker 1; extra inputs override the corresponding character voices.",
+                    },
+                ),
             },
         }
 
@@ -313,6 +322,8 @@ class AudioCppEngineNode:
         show_server_console: bool = False,
         speaker_mode: str = "Custom Character Switching",
         speaker2: Any = None,
+        speaker3: Any = None,
+        speaker4: Any = None,
         **kwargs: Any,
     ) -> tuple:
         mode = str(connection_mode).strip().lower()
@@ -375,12 +386,13 @@ class AudioCppEngineNode:
             "show_server_console": bool(show_server_console),
             "multi_speaker_mode": str(speaker_mode),
         }
-        speakers = [speaker2] if speaker2 is not None else []
-        dynamic_speakers = []
-        for key, value in kwargs.items():
-            if key.startswith("speaker") and key[7:].isdigit() and value is not None:
-                dynamic_speakers.append((int(key[7:]), value))
-        speakers.extend(value for _, value in sorted(dynamic_speakers))
+        speaker_slots = {2: speaker2, 3: speaker3, 4: speaker4}
+        speaker_slots.update(
+            (int(key[7:]), value) for key, value in kwargs.items()
+            if key.startswith("speaker") and key[7:].isdigit() and int(key[7:]) > 4
+        )
+        last_speaker = max((index for index, value in speaker_slots.items() if value is not None), default=1)
+        speakers = [speaker_slots.get(index) for index in range(2, min(last_speaker, 4) + 1)]
         config["speaker_references"] = speakers
 
         try:
@@ -388,13 +400,13 @@ class AudioCppEngineNode:
 
             capability = get_capability(family)
             maximum = int(capability["native_multi_speaker"]["max_speakers"])
-            if len(speakers) > max(0, maximum - 1):
+            if last_speaker > maximum:
                 raise ValueError(f"audio.cpp {family} supports at most {maximum} speakers")
-            if speaker_mode == "Native Multi-Speaker" and capability["native_multi_speaker"]["suite_status"] != "supported":
-                raise ValueError(
-                    f"audio.cpp {family} native multi-speaker mode is not integrated; "
-                    "use Custom Character Switching"
-                )
+            if speaker_mode == "Native Multi-Speaker":
+                if capability["native_multi_speaker"]["suite_status"] != "supported":
+                    raise ValueError(f"audio.cpp {family} native multi-speaker mode is not integrated; use Custom Character Switching")
+                if uses_existing_server or resolved_task != "tts":
+                    raise ValueError("Audio.cpp native dialogue requires a local VibeVoice TTS server. Use Custom Character Switching otherwise.")
         except ImportError:
             pass
         optional_values = {

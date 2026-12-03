@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from typing import Any, Dict, Mapping, Optional, Tuple
 
@@ -328,6 +329,12 @@ class AudioCppEngineAdapter:
             return torch.zeros(1, 0, dtype=torch.float32), self._last_sample_rate
 
         session = _get_session(self.config)
+        family = getattr(session, "family", None) or self.config.get("family")
+        if family == "vibevoice":
+            # A custom turn has exactly one reference, but the backend still
+            # parses a dialogue script and requires a matching speaker label.
+            unlabelled = re.sub(r"(?im)^[ \t]*Speaker[ \t]+\d+[ \t]*:[ \t]*", "", stripped)
+            stripped = "Speaker 1: " + " ".join(unlabelled.split())
         task = self._resolved_task(session)
         advanced = self._advanced_options()
         cleanup_path: Optional[str] = None
@@ -342,30 +349,70 @@ class AudioCppEngineAdapter:
                 advanced,
                 character_name,
                 session,
-            )
-            if enable_audio_cache:
-                cached = self.audio_cache.get_cached_audio(cache_key)
-                with _CACHE_SAMPLE_RATES_LOCK:
-                    cached_rate = _CACHE_SAMPLE_RATES.get(cache_key)
-                if cached is not None and cached_rate is not None:
-                    label = character_name or "narrator"
-                    print(f"💾 CACHE HIT for {label}: '{stripped[:30]}...'")
-                    self._last_sample_rate = cached_rate
-                    return cached[0].clone(), cached_rate
-
+            ) if enable_audio_cache else None
             request = self._build_request(stripped, voice_path, reference_text, seed, advanced, task)
-            waveform, sample_rate = self._normalize_result(session.run(request))
-            self._last_sample_rate = sample_rate
-            if enable_audio_cache:
-                duration = waveform.shape[-1] / sample_rate
-                self.audio_cache.cache_audio(cache_key, waveform, duration)
-                with _CACHE_SAMPLE_RATES_LOCK:
-                    _CACHE_SAMPLE_RATES[cache_key] = sample_rate
-            return waveform, sample_rate
+            return self._run_generation(session, request, cache_key, character_name or "narrator")
         finally:
             if cleanup_path:
                 try:
                     os.remove(cleanup_path)
+                except FileNotFoundError:
+                    pass
+
+    def _run_generation(self, session, request, cache_key, label):
+        if cache_key is not None:
+            cached = self.audio_cache.get_cached_audio(cache_key)
+            with _CACHE_SAMPLE_RATES_LOCK:
+                cached_rate = _CACHE_SAMPLE_RATES.get(cache_key)
+            if cached is not None and cached_rate is not None:
+                print(f"💾 CACHE HIT for {label}: '{request['text'][:30]}...'")
+                self._last_sample_rate = cached_rate
+                return cached[0].clone(), cached_rate
+
+        waveform, sample_rate = self._normalize_result(session.run(request))
+        self._last_sample_rate = sample_rate
+        if cache_key is not None:
+            self.audio_cache.cache_audio(cache_key, waveform, waveform.shape[-1] / sample_rate)
+            with _CACHE_SAMPLE_RATES_LOCK:
+                _CACHE_SAMPLE_RATES[cache_key] = sample_rate
+        return waveform, sample_rate
+
+    def generate_dialogue(self, text, voice_refs, seed=0, enable_audio_cache=True):
+        if self.config.get("family") != "vibevoice":
+            raise ValueError("Native Audio.cpp dialogue is currently available for VibeVoice only.")
+        session = _get_session(self.config)
+        if not session.owned:
+            raise ValueError("Native Audio.cpp dialogue requires a local server to read the speaker WAVs. Use Custom Character Switching for external servers.")
+        if not 1 <= len(voice_refs) <= 4:
+            raise ValueError("Native Audio.cpp VibeVoice requires one to four speaker references.")
+
+        options = self._advanced_options()
+        options.pop("voice_samples", None)
+        options.pop("vibevoice.voice_samples", None)
+        paths, hashes, cleanup = [], [], []
+        try:
+            for index, voice_ref in enumerate(voice_refs, start=1):
+                path, _, component, temporary = self._materialize_reference(voice_ref)
+                if temporary:
+                    cleanup.append(temporary)
+                if not path:
+                    raise ValueError(f"Native Audio.cpp VibeVoice needs audio for Speaker {index}.")
+                if "," in path:
+                    raise ValueError(f"Speaker {index}'s WAV path contains a comma, which VibeVoice uses as a separator. Move the WAV or pass an audio connection.")
+                paths.append(path)
+                hashes.append(component)
+
+            label = "native VibeVoice dialogue"
+            cache_key = self._cache_key(
+                text, json.dumps(hashes), "", seed, "tts", options, label, session
+            ) if enable_audio_cache else None
+            request = self._build_request(text, None, "", seed, {**options, "voice_samples": ",".join(paths)}, "tts")
+            request.pop("voice_id", None)
+            return self._run_generation(session, request, cache_key, label)
+        finally:
+            for path in cleanup:
+                try:
+                    os.remove(path)
                 except FileNotFoundError:
                     pass
 

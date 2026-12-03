@@ -124,6 +124,10 @@ function applyWidgetVisibility(node, capability) {
     setWidgetVisible(node, "model_id", external);
     setWidgetVisible(node, "voice_id", Boolean(capability.built_in_voices));
     setWidgetVisible(node, "instruct", Boolean(capability.voice_design));
+    const nativeMode = !external && capability.native_multi_speaker?.suite_status === "supported";
+    setWidgetVisible(node, "speaker_mode", nativeMode);
+    const speakerMode = widget(node, "speaker_mode");
+    if (!nativeMode && speakerMode) speakerMode.value = "Custom Character Switching";
     for (const name of REQUEST_ADVANCED_WIDGETS) setWidgetVisible(node, name, advanced);
     for (const name of OWNED_ADVANCED_WIDGETS) setWidgetVisible(node, name, !external && advanced);
 
@@ -248,21 +252,16 @@ function removeUnusedSpeakerInputs(node, maximum) {
 function syncSpeakers(node, capability) {
     const native = capability?.native_multi_speaker || {};
     const maximum = native.supported ? Number(native.max_speakers || 1) : 1;
-    removeUnusedSpeakerInputs(node, maximum);
-    const speakers = (node.inputs || []).filter(inputIsSpeaker);
-    if (maximum <= 1) {
-        for (let index = (node.inputs || []).length - 1; index >= 0; index -= 1) {
-            if (inputIsSpeaker(node.inputs[index]) && node.inputs[index].link == null) node.removeInput(index);
-        }
-        return;
+    const linked = (node.inputs || []).filter((input) => inputIsSpeaker(input) && input.link != null);
+    const lastLinked = Math.max(1, ...linked.map((input) => Number(input.name.slice(7))));
+    const visibleMaximum = Math.min(maximum, lastLinked + 1);
+    removeUnusedSpeakerInputs(node, visibleMaximum);
+    for (let number = 2; number <= visibleMaximum; number += 1) {
+        const name = `speaker${number}`;
+        if (!(node.inputs || []).some((input) => input.name === name)) node.addInput(name, "*");
     }
-    speakers.forEach((input, index) => {
-        input.name = `speaker${index + 2}`;
-        input.label = `Speaker ${index + 2}`;
-    });
-    const last = speakers[speakers.length - 1];
-    if (speakers.length < maximum - 1 && (!last || last.link != null)) {
-        node.addInput(`speaker${speakers.length + 2}`, "*");
+    for (const input of (node.inputs || []).filter(inputIsSpeaker)) {
+        input.label = `Speaker ${input.name.slice(7)}`;
     }
 }
 
@@ -510,7 +509,7 @@ function render(node, panel, data, capability) {
     if (capability.native_multi_speaker?.supported) {
         const fullySupported = capability.native_multi_speaker.suite_status === "supported";
         const title = fullySupported
-            ? "Native multi-speaker generation is supported by the Suite."
+            ? "Native dialogue is available for local TTS Text and compatible SRT cues."
             : "Native multi-speaker support is partial in the Suite; see the model summary for details.";
         pills.append(pill(`Up to ${capability.native_multi_speaker.max_speakers} speakers`, fullySupported ? "info" : "warn", title));
     } else if (upstreamSpeech.has("multi_speaker")) {

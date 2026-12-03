@@ -32,7 +32,7 @@ def test_capability_overlay_covers_the_pinned_catalog():
     assert capabilities["vibevoice"]["native_multi_speaker"] == {
         "supported": True,
         "max_speakers": 4,
-        "suite_status": "partial",
+        "suite_status": "supported",
     }
     assert capabilities["vibevoice_asr"]["asr_features"] == {
         "diarization": "native",

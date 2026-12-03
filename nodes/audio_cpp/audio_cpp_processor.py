@@ -20,6 +20,10 @@ from utils.voice.discovery import get_available_characters, get_character_mappin
 from utils.voice.reference import effective_voice_audio
 
 
+class _NativeDialogueIneligible(ValueError):
+    """Script features that require the Suite's per-character path."""
+
+
 class AudioCppProcessor:
     """Apply suite text features while accepting the runtime's response sample rate."""
 
@@ -196,12 +200,67 @@ class AudioCppProcessor:
 
     def get_character_order(self, text: str) -> List[str]:
         self._setup_character_parser(text)
-        seen: List[str] = []
-        for segment in character_parser.parse_text_segments(text, engine_type="audio_cpp"):
-            character = segment.character or "narrator"
-            if character not in seen:
-                seen.append(character)
-        return seen
+        return self._character_order(character_parser.parse_text_segments(text, engine_type="audio_cpp"))
+
+    @staticmethod
+    def _character_order(segments):
+        return list(dict.fromkeys(
+            segment.character or "narrator" for segment in segments if str(segment.text or "").strip()
+        ))
+
+    @staticmethod
+    def _narrator_first(characters):
+        if "narrator" in characters:
+            return ["narrator", *(name for name in characters if name != "narrator")]
+        return characters
+
+    def _process_native_dialogue(self, segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging):
+        from utils.audio_cpp.capabilities import validate_voice_reference
+
+        turns = []
+        for segment in segments:
+            text = str(segment.text or "").strip()
+            if not text:
+                continue
+            clean_text, edit_tags = get_edit_tags_for_segment(text)
+            if (PauseTagProcessor.has_pause_tags(text) or edit_tags
+                    or segment.parameters or getattr(segment, "explicit_language", False)):
+                raise _NativeDialogueIneligible(
+                    "Native dialogue cannot use pause tags, inline edits, or per-turn settings."
+                )
+            if clean_text.strip():
+                turns.append((segment.character or "narrator", " ".join(clean_text.split())))
+        if not turns:
+            return []
+
+        cast = self._narrator_first(list(dict.fromkeys(character for character, _ in turns)))
+        if len(cast) > 4:
+            raise _NativeDialogueIneligible(
+                "Native Audio.cpp VibeVoice supports up to four speakers per request. "
+                "Use Custom Character Switching for a larger cast."
+            )
+
+        named_voices = {key: value for key, value in voice_mapping.items() if key != "narrator"}
+        references = []
+        for index, character in enumerate(cast, start=1):
+            # Do not silently clone a missing character with the narrator's reference.
+            reference = self._voice_for_character(
+                character, voice_mapping if character == "narrator" else named_voices, discovered
+            )
+            validate_voice_reference("vibevoice", reference, f"{character} (Speaker {index})")
+            references.append(reference)
+
+        speaker_ids = {character: index for index, character in enumerate(cast, start=1)}
+        script = "\n".join(f"Speaker {speaker_ids[character]}: {line}" for character, line in turns)
+        if show_text_logging:
+            print(f"🎭 Audio.cpp (vibevoice) - Native dialogue: {len(cast)} speaker(s), {len(turns)} turn(s)")
+            print(format_resolved_character_block("native dialogue", script, {}))
+        self._check_interrupt()
+        self.adapter.update_config(self.config)
+        waveform, rate = self.adapter.generate_dialogue(script, references, seed, enable_audio_cache)
+        self._check_interrupt()
+        return [{"waveform": waveform, "sample_rate": self._adopt_sample_rate(rate),
+                 "text": "\n".join(line for _, line in turns), "edit_tags": []}]
 
     def process_text(
         self,
@@ -216,6 +275,8 @@ class AudioCppProcessor:
         apply_edit_postprocessing: bool = True,
         show_text_logging: bool = True,
         reset_sample_rate: bool = True,
+        speaker_order: Optional[List[str]] = None,
+        native_fallback: bool = False,
         **_: Any,
     ) -> List[Dict[str, Any]]:
         del chunk_combination_method, silence_between_chunks_ms
@@ -247,16 +308,27 @@ class AudioCppProcessor:
             "audio_and_text" if transcript_requirement == "required" else "audio_only"
         )
         discovered = get_character_mapping(characters, engine_type=discovery_type)
+        native_mode = base_config.get("multi_speaker_mode") == "Native Multi-Speaker"
         configured_speakers = list(base_config.get("speaker_references") or [])
-        ordered_characters = []
-        for segment in segments:
-            name = segment.character or "narrator"
-            if name not in ordered_characters:
-                ordered_characters.append(name)
+        ordered_characters = speaker_order if speaker_order is not None else self._character_order(segments)
+        if native_mode or speaker_order is not None:
+            ordered_characters = self._narrator_first(ordered_characters)
+        narrator = voice_mapping.get("narrator")
+        if (native_mode or (speaker_order is not None and configured_speakers)) and ordered_characters and narrator is not None:
+            voice_mapping[ordered_characters[0]] = narrator
         for index, reference in enumerate(configured_speakers, start=1):
-            if index < len(ordered_characters):
+            if reference is not None and index < len(ordered_characters):
                 selected = reference if isinstance(reference, Mapping) else {"audio": reference}
                 voice_mapping[ordered_characters[index]] = dict(selected)
+        if native_mode:
+            try:
+                return self._process_native_dialogue(
+                    segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging
+                )
+            except _NativeDialogueIneligible as exc:
+                if not native_fallback:
+                    raise ValueError(f"{exc} Use Custom Character Switching.") from None
+                print(f"ℹ️ Audio.cpp SRT cue: switching to Custom Character Switching. {exc}")
         records: List[Dict[str, Any]] = []
 
         for segment in segments:

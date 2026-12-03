@@ -409,14 +409,14 @@ families:
     summary: "TTS and reference-targeted voice conversion; S2S/SVC remain advanced upstream routes."
   vibevoice:
     reference_audio: required_per_speaker
-    native_multi_speaker: {supported: true, max_speakers: 4, suite_status: partial}
+    native_multi_speaker: {supported: true, max_speakers: 4, suite_status: supported}
     original_release:
       date: "2025-08-25"
       precision: day
       source_url: "https://github.com/microsoft/VibeVoice"
       source_type: official_release
       confidence: high
-    summary: "Long-form dialogue for up to four speakers. Native single-request mode is not wired yet."
+    summary: "Long-form dialogue for up to four speakers. Native mode runs locally in TTS Text and on compatible SRT cues."
   vibevoice_asr:
     suite_tasks: [asr, diarization]
     asr_features: {diarization: native, timing: native_segment}
