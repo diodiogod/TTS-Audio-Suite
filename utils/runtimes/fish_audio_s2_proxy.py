@@ -21,6 +21,7 @@ class FishAudioS2Proxy:
         if self.device == "auto":
             self.device = "cpu"
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.parent = None
         self.currently_used = True
         self.model_options = {}

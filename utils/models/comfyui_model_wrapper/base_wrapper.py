@@ -3,6 +3,7 @@ Base ComfyUI model wrapper class
 """
 
 import torch
+import uuid
 import weakref
 import gc
 from typing import Optional, Any
@@ -70,6 +71,7 @@ class ComfyUIModelWrapper:
         """
         self.model = model
         self.model_info = model_info
+        self.clone_base_uuid = uuid.uuid4()
         self.load_device = model_info.load_device
         self._memory_size = model_info.memory_size
         self._cache_key = cache_key  # Store cache key for ensure_device calls
