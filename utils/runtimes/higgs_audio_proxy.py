@@ -33,6 +33,7 @@ class HiggsAudioIsolatedProxy:
         self.enable_cuda_graphs = bool(config.additional_params.get("enable_cuda_graphs", True))
         self.currently_used = True
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.model_options = {}
