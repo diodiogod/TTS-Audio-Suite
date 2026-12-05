@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 
+from utils.audio_cpp.prompt_escapes import AudioCppPromptEscapes
 from utils.system.import_manager import import_manager
 from utils.timing.assembly import AudioAssemblyEngine
 from utils.timing.engine import TimingEngine
@@ -109,9 +110,14 @@ class AudioCppSRTProcessor:
         enable_audio_cache: bool = True,
     ) -> Tuple[Dict[str, Any], str, str, str]:
         self._check_interrupt()
-        subtitles = self.SRTParser().parse_srt_content(srt_content, allow_overlaps=True)
+        prompt = AudioCppPromptEscapes(srt_content or "")
+        subtitles = self.SRTParser().parse_srt_content(prompt.text, allow_overlaps=True)
         if not subtitles:
             raise ValueError("audio.cpp SRT input contains no subtitles")
+        for subtitle in subtitles:
+            # Keep escapes in the adjusted SRT; the text processor removes them
+            # only from the request it sends to Audio.cpp.
+            subtitle.text = prompt.restore(subtitle.text, keep_escape=True)
 
         has_overlaps = SRTOverlapHandler.detect_overlaps(subtitles)
         active_mode, switched = SRTOverlapHandler.handle_smart_natural_fallback(

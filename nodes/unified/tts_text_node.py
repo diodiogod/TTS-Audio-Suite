@@ -85,7 +85,12 @@ class UnifiedTTSTextNode(BaseTTSNode):
 [Alice] Hi there! I'm Alice speaking with the selected TTS engine.
 [Bob] And I'm Bob! This works with any TTS engine.
 Back to the main narrator voice for the conclusion.""",
-                    "tooltip": "Text to convert to speech. Use [Character] tags for voice switching. Characters not found in voice folders will use the narrator voice."
+                    "tooltip": (
+                        "Text to convert to speech. Use [Character] tags for voice switching. "
+                        "Characters not found in voice folders will use the narrator voice.\n\n"
+                        r"Audio.cpp only: Type \[laughs] to send [laughs] to the model instead of switching characters. "
+                        "Use cues supported by the selected model."
+                    ),
                 }),
                 "narrator_voice": (reference_files, {
                     "default": "none",

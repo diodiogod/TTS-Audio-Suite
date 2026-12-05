@@ -8,6 +8,8 @@ import os
 from typing import Any, Dict, List, Mapping, Optional
 from urllib.parse import urlparse
 
+from utils.voice.speaker_inputs import DynamicSpeakerInputs, SPEAKER_INPUT_PATTERN
+
 
 class AnyType(str):
     def __ne__(self, __value: object) -> bool:
@@ -187,7 +189,7 @@ class AudioCppEngineNode:
                     },
                 ),
             },
-            "optional": {
+            "optional": DynamicSpeakerInputs({
                 "server_url": (
                     "STRING",
                     {
@@ -231,9 +233,9 @@ class AudioCppEngineNode:
                         "tooltip": "Optional natural-language voice design or style instruction. Used only by families/tasks that support instructions.",
                     },
                 ),
-                "speaker2": (any_type, {"tooltip": "Optional ordered character/Speaker 2 reference."}),
-                "speaker3": (any_type, {"tooltip": "Optional ordered character/Speaker 3 reference."}),
-                "speaker4": (any_type, {"tooltip": "Optional ordered character/Speaker 4 reference."}),
+                "speaker2": (any_type, {
+                    "tooltip": "Optional Speaker 2 reference. Connect it to reveal Speaker 3.",
+                }),
                 "temperature": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 5.0, "step": 0.05, "tooltip": "Sampling temperature. -1 uses the selected model/package default."}),
                 "top_p": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.01, "tooltip": "Nucleus sampling threshold. -1 uses the model default."}),
                 "top_k": ("INT", {"default": -1, "min": -1, "max": 1000, "tooltip": "Top-k sampling limit. -1 uses the model default."}),
@@ -281,10 +283,12 @@ class AudioCppEngineNode:
                     ["Custom Character Switching", "Native Multi-Speaker"],
                     {
                         "default": "Custom Character Switching",
-                        "tooltip": "Custom generates each [Character] separately. Native (local VibeVoice) sends one request for TTS Text, or one per compatible SRT cue. Cues with pauses, inline edits or per-turn settings use Custom. Use opt_narrator for Speaker 1; extra inputs override the corresponding character voices.",
+                        "tooltip": "Custom generates each [Character] separately. Native sends one dialogue request for TTS Text, or one per compatible SRT cue, on a local Audio.cpp server. Cues with pauses, inline edits or per-turn settings use Custom. Use opt_narrator for Speaker 1; extra inputs override the corresponding character voices.",
                     },
                 ),
-            },
+            }, (any_type, {
+                "tooltip": "Optional speaker reference. Connect a character voice with its transcript when the model requires one.",
+            })),
         }
 
     RETURN_TYPES = ("TTS_ENGINE",)
@@ -386,29 +390,28 @@ class AudioCppEngineNode:
             "show_server_console": bool(show_server_console),
             "multi_speaker_mode": str(speaker_mode),
         }
-        speaker_slots = {2: speaker2, 3: speaker3, 4: speaker4}
-        speaker_slots.update(
-            (int(key[7:]), value) for key, value in kwargs.items()
-            if key.startswith("speaker") and key[7:].isdigit() and int(key[7:]) > 4
-        )
-        last_speaker = max((index for index, value in speaker_slots.items() if value is not None), default=1)
-        speakers = [speaker_slots.get(index) for index in range(2, min(last_speaker, 4) + 1)]
-        config["speaker_references"] = speakers
-
+        speaker_slots = {number: voice for number, voice in ((2, speaker2), (3, speaker3), (4, speaker4)) if voice is not None}
+        for key, voice in kwargs.items():
+            match = SPEAKER_INPUT_PATTERN.fullmatch(key)
+            if match and voice is not None:
+                speaker_slots[int(match.group(1))] = voice
+        last_speaker = max(speaker_slots, default=1)
         try:
             from utils.audio_cpp.capabilities import get_capability
+            from utils.audio_cpp.dialogue import DIALOGUE_STATUSES
 
             capability = get_capability(family)
-            maximum = int(capability["native_multi_speaker"]["max_speakers"])
-            if last_speaker > maximum:
+            maximum = capability["native_multi_speaker"]["max_speakers"]
+            if maximum is not None and last_speaker > maximum:
                 raise ValueError(f"audio.cpp {family} supports at most {maximum} speakers")
             if speaker_mode == "Native Multi-Speaker":
-                if capability["native_multi_speaker"]["suite_status"] != "supported":
+                if capability["native_multi_speaker"]["suite_status"] not in DIALOGUE_STATUSES:
                     raise ValueError(f"audio.cpp {family} native multi-speaker mode is not integrated; use Custom Character Switching")
-                if uses_existing_server or resolved_task != "tts":
-                    raise ValueError("Audio.cpp native dialogue requires a local VibeVoice TTS server. Use Custom Character Switching otherwise.")
+                if uses_existing_server or resolved_task not in {"tts", "clon"}:
+                    raise ValueError("Audio.cpp native dialogue requires a local TTS or voice cloning server. Use Custom Character Switching otherwise.")
         except ImportError:
             pass
+        config["speaker_references"] = speaker_slots
         optional_values = {
             "temperature": float(temperature),
             "top_p": float(top_p),

@@ -20,7 +20,9 @@ export function createModelPanel() {
       .tts-acpp-package{font-weight:600;color:color-mix(in srgb,var(--input-text,#ddd) 55%,var(--fg-color,#fff));overflow-wrap:anywhere}
       .tts-acpp-facts{display:flex;flex-wrap:wrap;gap:2px 6px;font-size:11px;color:var(--input-text,#ddd)}
       .tts-acpp-facts>span{white-space:nowrap}
-      .tts-acpp-facts>span+span::before{content:"·";margin-right:6px;color:var(--descrip-text,#aaa)}
+      .tts-acpp-facts>span:not([hidden])~span:not([hidden])::before{content:"·";margin-right:6px;color:var(--descrip-text,#aaa)}
+      .tts-acpp-on-disk{display:inline-flex;align-items:center;gap:4px;padding:0 5px;border:1px solid #38684e;border-radius:5px;background:#294d3b;color:#bdebd2}
+      .tts-acpp-on-disk svg{width:12px;height:12px;flex:none}
       .tts-acpp-description{margin:0;line-height:16px;max-height:calc(2lh + var(--tts-acpp-description-extra,0px));color:color-mix(in srgb,var(--input-text,#ddd) 70%,var(--fg-color,#fff));overflow-wrap:anywhere;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:transparent transparent;user-select:text}
       .tts-acpp-description:is(:hover,:focus-visible){scrollbar-color:color-mix(in srgb,var(--input-text,#ddd) 55%,transparent) transparent}
       .tts-acpp-details{border-top:1px solid var(--border-color,#555);margin-top:2px;padding-top:5px}
@@ -28,7 +30,8 @@ export function createModelPanel() {
       .tts-acpp-report{margin:6px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;overflow-wrap:anywhere;user-select:text}
       .tts-acpp-report dt{max-width:112px;color:color-mix(in srgb,var(--input-text,#ddd) 76%,var(--descrip-text,#aaa))}
       .tts-acpp-report dd{margin:0}
-      .tts-acpp-full-description{margin:6px 0 0;overflow-wrap:anywhere;user-select:text}
+      .tts-acpp-description-notes{margin-top:7px;overflow-wrap:anywhere;user-select:text}
+      .tts-acpp-description-notes p{margin:2px 0 0}
     </style>
     <div class="tts-acpp-head">
       <strong class="tts-acpp-title">audio.cpp capabilities</strong>
@@ -138,6 +141,16 @@ function languageSummary(capability, metadata) {
     return { text: bases.map((code) => code.toUpperCase()).join(" / "), tooltip };
 }
 
+function modelDescriptions(capability, selectedPackage) {
+    const clean = (text) => typeof text === "string" ? text.trim().replace(/\s+/g, " ") : "";
+    // The overview describes the family and should not change with the package.
+    const overview = clean(capability.description) || clean(capability.summary);
+    const packageNotes = [...new Set([
+        clean(selectedPackage?.metadata?.summary), clean(selectedPackage?.description),
+    ])].filter((text) => text && text !== overview);
+    return { overview, packageNotes };
+}
+
 export function renderModelOverview(panel, capability, selectedPackage) {
     const metadata = selectedPackage?.metadata || {};
     const name = panel.querySelector(".tts-acpp-package");
@@ -171,16 +184,16 @@ export function renderModelOverview(panel, capability, selectedPackage) {
         part.title = tooltip;
         return part;
     }));
-
-    const descriptions = new Map();
-    for (const [value, prefix] of [
-        [metadata.summary, ""], [selectedPackage?.description, ""],
-        [capability.summary, "Family: "], [capability.description, "Family: "],
-    ]) {
-        const text = value?.trim().replace(/\s+/g, " ");
-        if (text && !descriptions.has(text)) descriptions.set(text, prefix + text);
+    if (selectedPackage) {
+        const badge = document.createElement("span");
+        badge.className = "tts-acpp-on-disk";
+        badge.hidden = true;
+        badge.title = "The selected package and its known dependencies are available in configured local model folders.";
+        badge.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="7" width="12" height="6" rx="1.5"/><path d="M2 8l2-4h8l2 4m-9 2.5h.1m3 0h.1"/></svg>On disk`;
+        line.prepend(badge);
     }
-    const [overview = "", ...extraDescriptions] = descriptions.values();
+
+    const { overview, packageNotes } = modelDescriptions(capability, selectedPackage);
     const description = panel.querySelector(".tts-acpp-description");
     if (description.textContent !== overview) {
         description.textContent = overview;
@@ -189,11 +202,11 @@ export function renderModelOverview(panel, capability, selectedPackage) {
     description.hidden = !overview;
 
     const disclosure = panel.querySelector(".tts-acpp-details");
-    renderInlineDetails(disclosure.querySelector(".tts-acpp-details-body"), capability, selectedPackage, extraDescriptions);
+    renderInlineDetails(disclosure.querySelector(".tts-acpp-details-body"), capability, selectedPackage, packageNotes);
     disclosure.hidden = false;
 }
 
-function renderInlineDetails(body, capability, selectedPackage, extraDescriptions) {
+function renderInlineDetails(body, capability, selectedPackage, packageNotes) {
     const packageMetadata = selectedPackage?.metadata || {};
     const suiteTasks = new Set(capability.suite_tasks || []);
     const upstream = capability.upstream_capabilities || {};
@@ -245,10 +258,11 @@ function renderInlineDetails(body, capability, selectedPackage, extraDescription
         addDetail("Inputs", "Source audio + target reference audio");
     }
     if (suiteTasks.size) addDetail("Suite", [...suiteTasks].join(" · "));
-    if (capability.inline_controls) addDetail("Inline controls", "Translated by the Suite");
+    if (capability.inline_controls) addDetail("Inline controls", "Model-specific; not translated by the Suite");
     if (capability.native_multi_speaker?.supported) {
         const { max_speakers, suite_status } = capability.native_multi_speaker;
-        addDetail("Native multi-speaker", `Up to ${max_speakers} speakers (Suite support: ${suite_status})`);
+        const limit = max_speakers == null ? "No fixed limit documented" : `Up to ${max_speakers} speakers`;
+        addDetail("Native multi-speaker", `${limit} (Suite support: ${suite_status})`);
     }
     if (capability.upstream_status) addDetail("Audio.cpp status", capability.upstream_status);
     const declaredFeatures = Object.entries(upstream).filter(([, tags]) => tags.length)
@@ -263,10 +277,17 @@ function renderInlineDetails(body, capability, selectedPackage, extraDescription
     }
     if (capability.suite_support === "untested") addDetail("Suite status", "Not tested");
 
-    body.replaceChildren(details, ...extraDescriptions.map((text) => {
-        const paragraph = document.createElement("p");
-        paragraph.className = "tts-acpp-full-description";
-        paragraph.textContent = text;
-        return paragraph;
-    }));
+    body.replaceChildren(details);
+    if (packageNotes.length) {
+        const section = document.createElement("div");
+        section.className = "tts-acpp-description-notes";
+        const heading = document.createElement("strong");
+        heading.textContent = "Package notes";
+        section.append(heading, ...packageNotes.map((text) => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = text;
+            return paragraph;
+        }));
+        body.append(section);
+    }
 }

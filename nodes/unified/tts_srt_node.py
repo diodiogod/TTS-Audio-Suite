@@ -80,7 +80,12 @@ Hello! This is unified SRT TTS with character switching.
 3
 00:00:10,000 --> 00:00:14,000
 [Bob] And I'm Bob! The audio matches these exact SRT timings.""",
-                    "tooltip": "The SRT subtitle content. Each entry defines a text segment and its precise start and end times. Supports character switching with [Character] tags."
+                    "tooltip": (
+                        "The SRT subtitle content. Each entry defines a text segment and its precise start and end times. "
+                        "Supports character switching with [Character] tags.\n\n"
+                        r"Audio.cpp only: Type \[laughs] in a cue to send [laughs] to the model instead of switching characters. "
+                        "Use cues supported by the selected model."
+                    ),
                 }),
                 "narrator_voice": (reference_files, {
                     "default": "none",

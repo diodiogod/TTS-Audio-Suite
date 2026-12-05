@@ -144,8 +144,13 @@ def features(task, family, package):
         bits.append("No reference audio")
     if family["native_multi_speaker"]["supported"]:
         speakers = family["native_multi_speaker"]
-        suffix = " (local TTS Text / SRT)" if speakers["suite_status"] == "supported" else " (partial in Suite)"
-        bits.append(f"Up to {speakers['max_speakers']} native speakers{suffix}")
+        suffix = " (experimental)" if speakers["suite_status"] == "experimental" else " (local TTS Text / SRT)"
+        maximum = speakers["max_speakers"]
+        bits.append(f"Native multi-speaker{suffix}" if maximum is None else f"Up to {maximum} native speakers{suffix}")
+        if speakers.get("references") == "audio_and_transcript":
+            bits.append("Native dialogue requires audio + transcript per speaker")
+        elif speakers.get("references") == "optional_audio_and_transcript":
+            bits.append("Native dialogue: audio + transcript for cloned speakers")
     elif "multi_speaker" in speech_tags:
         bits.append("Multi-speaker (upstream)")
     if family["inline_controls"]:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import uuid
 import weakref
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional
@@ -38,6 +39,7 @@ class AudioCppRuntimeProxy:
     def __init__(self, session: "AudioCppSession") -> None:
         self._session_ref = weakref.ref(session)
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.currently_used = True

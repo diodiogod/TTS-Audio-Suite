@@ -380,7 +380,7 @@ dataset formats, training workflow, adapter loading, and CPU-safe preflight.
 
 - **Voice Cloning from Reference Audio**: Upload any 30+ second audio file for voice replication
 - **Multi-Language Support**: English (tested), with potential support for Chinese, Korean, German, and Spanish (based on model training data)
-- **Character Switching**: Use `[CharacterName]` syntax for multi-speaker dialogues
+- **Character Switching**: Custom mode uses `[CharacterName]` tags and generates each voice separately. The Suite's native Higgs Audio 2 modes currently wire two voices (`[SPEAKER0]` and `[SPEAKER1]`); this is a Suite limitation, not a model speaker limit.
 - **Advanced Generation Control**: Fine-tune temperature, top-p, top-k, and token limits
 - **Smart Chunking**: Automatic handling of unlimited text length with seamless audio combination
 - **Intelligent Caching**: Instant regeneration of previously processed content
@@ -1275,14 +1275,20 @@ The UI and installer read the same file. With a custom ComfyUI user directory, u
 
 The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup currently supports Windows.
 
-1. Click **Runtime setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
-2. Choose **Automatic**, **NVIDIA GPU (CUDA)**, or **CPU**. Click **Install through Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
+1. Click **Setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
+2. Choose **Automatic**, **NVIDIA GPU**, or **CPU**. Click **Install with ComfyUI Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
 3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
 4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
 
 The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action. Advanced users can also configure an existing executable or external server in the machine-local settings file shown by the dialog.
 
+The engine panel shows **On disk** next to the size when the selected package and its known dependencies are present in your configured model folders, even if the server is stopped. This checks the exact package selected by `package_id` (the recommended package when set to `auto`) without loading or downloading it.
+
 For local **VibeVoice**, choose **Native Multi-Speaker** in the Audio.cpp engine to generate a tagged `[Alice]` / `[Bob]` dialogue in one TTS Text request, or one request per compatible TTS SRT cue. Connect the first voice to **opt_narrator**, then the other voices to **Speaker 2–4**, or use saved character voices for the tags. SRT keeps speaker assignments consistent across cues and uses **Custom Character Switching** for cues with features such as pause tags or per-turn settings. Custom remains the default.
+
+The same mode is experimental for **Fish S2 Pro**, **Fish Drama 3**, and **MOSS-TTSD**. Both Fish families need audio and its matching transcript for each speaker. Fish S2 Pro exposes more inputs as you connect them: the Suite does not set a fixed speaker count, but the references and dialogue still have to fit the model's context. Fish Drama 3 has 16 speaker tags, and MOSS-TTSD supports five speakers. MOSS-TTSD can generate voices for speakers without a reference; any cloned voice needs both audio and its transcript.
+
+**Native bracket cues:** In Audio.cpp TTS Text or SRT, put a backslash before a model's bracket tag so the Suite doesn't treat it as a character or pause. For example, `[Alice] You got me. \[laughs]` selects Alice and sends `[laughs]` to the model. Use only cues supported by the selected model; the Suite does not translate them. Ordinary `[Character]` and `[pause:500ms]` tags still follow the Suite's rules.
 
 To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared**. Existing files are kept.
 

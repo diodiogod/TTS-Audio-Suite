@@ -177,6 +177,7 @@ families:
     summary: "TTS and optional voice cloning."
   fish_audio:
     reference_audio: optional
+    native_multi_speaker: {supported: true, max_speakers: null, suite_status: experimental, references: audio_and_transcript}
     original_release:
       date: "2026-03-09"
       precision: day
@@ -184,6 +185,15 @@ families:
       source_type: official_model_card
       confidence: high
     summary: "Reference-conditioned TTS."
+  fish_drama3:
+    suite_support: untested
+    reference_audio: optional
+    native_multi_speaker:
+      supported: true
+      max_speakers: 16
+      limit_source: "https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/models/fish_drama3.md"
+      suite_status: experimental
+      references: audio_and_transcript
   fun_asr_nano:
     suite_tasks: [asr]
     original_release:
@@ -304,6 +314,15 @@ families:
       source_type: official_release
       confidence: high
     summary: "Compact TTS with optional cloning."
+  moss_ttsd:
+    suite_support: untested
+    reference_audio: optional
+    native_multi_speaker:
+      supported: true
+      max_speakers: 5
+      limit_source: "https://github.com/OpenMOSS/MOSS-TTSD#jsonl-input-format"
+      suite_status: experimental
+      references: optional_audio_and_transcript
   nemotron_asr:
     suite_tasks: [asr]
     asr_features: {timing: native_word}
@@ -409,7 +428,12 @@ families:
     summary: "TTS and reference-targeted voice conversion; S2S/SVC remain advanced upstream routes."
   vibevoice:
     reference_audio: required_per_speaker
-    native_multi_speaker: {supported: true, max_speakers: 4, suite_status: supported}
+    native_multi_speaker:
+      supported: true
+      max_speakers: 4
+      limit_source: "https://github.com/microsoft/VibeVoice/blob/main/docs/vibevoice-tts.md"
+      suite_status: supported
+      references: audio
     original_release:
       date: "2025-08-25"
       precision: day

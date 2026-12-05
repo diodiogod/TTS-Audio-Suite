@@ -117,6 +117,17 @@ def _generic_capability(family) -> Dict[str, Any]:
     }
 
 
+def _validate_native_speaker_limit(family_id, native):
+    maximum = native["max_speakers"]
+    if native["supported"] and maximum is not None and (
+        type(maximum) is not int or maximum < 2 or not str(native.get("limit_source", "")).startswith("https://")
+    ):
+        raise CapabilityError(
+            f"audio.cpp {family_id} needs a documented upstream source for max_speakers; "
+            "use null when no fixed limit is documented"
+        )
+
+
 @lru_cache(maxsize=1)
 def load_capabilities() -> Dict[str, Dict[str, Any]]:
     raw = _load_overlay()
@@ -140,6 +151,7 @@ def load_capabilities() -> Dict[str, Dict[str, Any]]:
         )
         if item.get("original_release") is not None:
             _validate_original_release(family_id, item["original_release"])
+        _validate_native_speaker_limit(family_id, item["native_multi_speaker"])
         asr_features = item.get("asr_features") or {}
         if not isinstance(asr_features, Mapping):
             raise CapabilityError(

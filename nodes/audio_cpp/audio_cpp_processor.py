@@ -8,6 +8,13 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 import torch
 
 from utils.audio.chunk_combiner import ChunkCombiner
+from utils.audio_cpp.dialogue import (
+    DIALOGUE_STATUSES,
+    format_dialogue,
+    reference_transcript,
+    validate_dialogue_reference,
+)
+from utils.audio_cpp.prompt_escapes import AudioCppPromptEscapes
 from utils.text.character_parser import character_parser
 from utils.text.pause_processor import PauseTagProcessor
 from utils.text.segment_parameters import ParameterValidator, apply_segment_parameters
@@ -199,8 +206,14 @@ class AudioCppProcessor:
             )
 
     def get_character_order(self, text: str) -> List[str]:
+        return self._character_order(self._parse_segments(AudioCppPromptEscapes(text).text))
+
+    def _parse_segments(self, text: str):
         self._setup_character_parser(text)
-        return self._character_order(character_parser.parse_text_segments(text, engine_type="audio_cpp"))
+        segments = character_parser.parse_text_segments(text, engine_type="audio_cpp")
+        if not segments and text.strip():
+            segments = character_parser.parse_text_segments(f"[narrator]{text}", engine_type="audio_cpp")
+        return segments
 
     @staticmethod
     def _character_order(segments):
@@ -214,8 +227,15 @@ class AudioCppProcessor:
             return ["narrator", *(name for name in characters if name != "narrator")]
         return characters
 
-    def _process_native_dialogue(self, segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging):
-        from utils.audio_cpp.capabilities import validate_voice_reference
+    def _process_native_dialogue(
+        self, segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging, *, restore_prompt=str
+    ):
+        from utils.audio_cpp.capabilities import get_capability
+
+        family = self.config["family"]
+        native = get_capability(family)["native_multi_speaker"]
+        if native["suite_status"] not in DIALOGUE_STATUSES:
+            raise ValueError(f"Native Audio.cpp dialogue is not integrated for {family}.")
 
         turns = []
         for segment in segments:
@@ -229,15 +249,15 @@ class AudioCppProcessor:
                     "Native dialogue cannot use pause tags, inline edits, or per-turn settings."
                 )
             if clean_text.strip():
-                turns.append((segment.character or "narrator", " ".join(clean_text.split())))
+                turns.append((segment.character or "narrator", restore_prompt(" ".join(clean_text.split()))))
         if not turns:
             return []
 
         cast = self._narrator_first(list(dict.fromkeys(character for character, _ in turns)))
-        if len(cast) > 4:
+        maximum = native["max_speakers"]
+        if maximum is not None and len(cast) > maximum:
             raise _NativeDialogueIneligible(
-                "Native Audio.cpp VibeVoice supports up to four speakers per request. "
-                "Use Custom Character Switching for a larger cast."
+                f"Native Audio.cpp {family} supports up to {maximum} speakers per request."
             )
 
         named_voices = {key: value for key, value in voice_mapping.items() if key != "narrator"}
@@ -247,13 +267,16 @@ class AudioCppProcessor:
             reference = self._voice_for_character(
                 character, voice_mapping if character == "narrator" else named_voices, discovered
             )
-            validate_voice_reference("vibevoice", reference, f"{character} (Speaker {index})")
+            validate_dialogue_reference(
+                family, effective_voice_audio(reference) is not None,
+                reference_transcript(reference), f"'{character}' (Speaker {index})",
+            )
             references.append(reference)
 
         speaker_ids = {character: index for index, character in enumerate(cast, start=1)}
-        script = "\n".join(f"Speaker {speaker_ids[character]}: {line}" for character, line in turns)
+        script = format_dialogue(family, [(speaker_ids[character], line) for character, line in turns])
         if show_text_logging:
-            print(f"🎭 Audio.cpp (vibevoice) - Native dialogue: {len(cast)} speaker(s), {len(turns)} turn(s)")
+            print(f"🎭 Audio.cpp ({family}) - Native dialogue: {len(cast)} speaker(s), {len(turns)} turn(s)")
             print(format_resolved_character_block("native dialogue", script, {}))
         self._check_interrupt()
         self.adapter.update_config(self.config)
@@ -284,13 +307,9 @@ class AudioCppProcessor:
             self.reset_sample_rate()
         self._check_interrupt()
         voice_mapping = dict(voice_mapping or {})
-        self._setup_character_parser(text)
+        prompt = AudioCppPromptEscapes(text or "")
         base_config = self.config.copy()
-        segments = character_parser.parse_text_segments(text, engine_type="audio_cpp")
-        if not segments and str(text or "").strip():
-            segments = character_parser.parse_text_segments(
-                f"[narrator]{text}", engine_type="audio_cpp"
-            )
+        segments = self._parse_segments(prompt.text)
 
         characters = list({segment.character for segment in segments if segment.character})
         # GLM-TTS requires the transcript paired with its reference voice.
@@ -309,21 +328,29 @@ class AudioCppProcessor:
         )
         discovered = get_character_mapping(characters, engine_type=discovery_type)
         native_mode = base_config.get("multi_speaker_mode") == "Native Multi-Speaker"
-        configured_speakers = list(base_config.get("speaker_references") or [])
+        configured_speakers = base_config.get("speaker_references") or {}
+        # Numbered slots stay sparse so a high connection does not fill gaps
+        # or change the speaker assignment of other connected references.
+        speaker_slots = (
+            configured_speakers.items() if isinstance(configured_speakers, Mapping)
+            else enumerate(configured_speakers, start=2)
+        )
         ordered_characters = speaker_order if speaker_order is not None else self._character_order(segments)
         if native_mode or speaker_order is not None:
             ordered_characters = self._narrator_first(ordered_characters)
         narrator = voice_mapping.get("narrator")
         if (native_mode or (speaker_order is not None and configured_speakers)) and ordered_characters and narrator is not None:
             voice_mapping[ordered_characters[0]] = narrator
-        for index, reference in enumerate(configured_speakers, start=1):
+        for number, reference in speaker_slots:
+            index = int(number) - 1
             if reference is not None and index < len(ordered_characters):
                 selected = reference if isinstance(reference, Mapping) else {"audio": reference}
                 voice_mapping[ordered_characters[index]] = dict(selected)
         if native_mode:
             try:
                 return self._process_native_dialogue(
-                    segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging
+                    segments, voice_mapping, discovered, seed, enable_audio_cache, show_text_logging,
+                    restore_prompt=prompt.restore,
                 )
             except _NativeDialogueIneligible as exc:
                 if not native_fallback:
@@ -367,13 +394,16 @@ class AudioCppProcessor:
                     pass
 
             def generate_fragment(content: str, edit_tags: List[Any]) -> None:
-                chunks = self._chunks(content, enable_chunking, max_chars_per_chunk)
+                chunks = [prompt.restore(chunk) for chunk in self._chunks(content, enable_chunking, max_chars_per_chunk)]
+                for tag in edit_tags:
+                    if tag.position is not None:
+                        tag.position = prompt.restore_position(content, tag.position)
                 if show_text_logging:
                     language = str(current_config.get("language", "auto") or "auto")
                     family = str(current_config.get("family", "unknown") or "unknown")
                     self._log_generation_text(
                         character,
-                        content,
+                        prompt.restore(content),
                         voice_ref,
                         language,
                         family,

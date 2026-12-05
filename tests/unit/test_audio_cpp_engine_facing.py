@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -137,6 +138,106 @@ def test_native_dialogue_sends_ordered_samples_and_caches_the_cast(monkeypatch, 
         adapter.generate_dialogue(script, refs)
 
 
+@pytest.fixture
+def native_dialogue_capabilities(monkeypatch):
+    from utils.audio_cpp import capabilities
+
+    # Use the same Suite metadata even when the test environment has only the
+    # small, bundled bootstrap catalog and not the installed Audio.cpp runtime.
+    overlay = capabilities._load_overlay()["families"]
+    original = capabilities.get_capability
+    monkeypatch.setattr(capabilities, "get_capability", lambda family: {
+        "reference_transcript": "none", **overlay[family]
+    } if family in {"fish_audio", "fish_drama3", "moss_ttsd"} else original(family))
+
+
+@pytest.mark.parametrize("family, audio_field, tagged", [
+    ("fish_audio", "audio", False),
+    ("fish_drama3", "audio_path", True),
+])
+def test_native_fish_requests_use_ordered_audio_and_transcripts(
+    monkeypatch, tmp_path, native_dialogue_capabilities, family, audio_field, tagged
+):
+    session = _FakeSession()
+    session.family = family
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    adapter = adapter_module.AudioCppEngineAdapter({
+        "family": family, "advanced_options": {"multi_reference_cond": "override", "temperature": 0.7},
+    })
+    adapter.audio_cache.clear_cache()
+    refs = []
+    for name in ("ada", "ben"):
+        path = tmp_path / f"{name}.wav"
+        path.write_bytes(name.encode())
+        refs.append({"audio_path": str(path), "reference_text": f"{name} sample"})
+    script = "<|speaker:1|>Second speaker first. <|speaker:0|>First speaker last."
+    adapter.generate_dialogue(script, refs)
+    adapter.generate_dialogue(script, refs)
+    assert len(session.requests) == 1
+    request = session.requests[0]
+    assert request["text"] == script
+    assert "voice_ref" not in request
+    assert request["options"]["temperature"] == 0.7
+    assert json.loads(request["options"]["multi_reference_cond"]) == [
+        {audio_field: ref["audio_path"], "text": (
+            f"<|speaker:{index}|> " if tagged else ""
+        ) + ref["reference_text"]}
+        for index, ref in enumerate(refs)
+    ]
+    with pytest.raises(ValueError, match="reference transcript for Speaker 2"):
+        adapter.generate_dialogue(script, [refs[0], {"audio_path": refs[1]["audio_path"]}])
+    with pytest.raises(ValueError, match="reference audio for Speaker 2"):
+        adapter.generate_dialogue(script, [refs[0], None])
+    refs[1]["reference_text"] = "Different transcript"
+    adapter.generate_dialogue(script, refs)
+    assert len(session.requests) == 2
+
+
+def test_native_moss_requests_keep_uncloned_speaker_positions(
+    monkeypatch, tmp_path, native_dialogue_capabilities
+):
+    session = _FakeSession()
+    session.family = "moss_ttsd"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    adapter = adapter_module.AudioCppEngineAdapter({
+        "family": "moss_ttsd",
+        "advanced_options": {"moss_ttsd.voice_samples": "override", "moss_ttsd.reference_text": "override"},
+    })
+    path = tmp_path / "ben.wav"
+    path.touch()
+    voice = {"audio_path": str(path), "reference_text": "Ben sample"}
+    script = "[S1] First. [S2] Second. [S3] Third."
+    adapter.generate_dialogue(script, [None, voice, None], enable_audio_cache=False)
+    request = session.requests[-1]
+    assert request["text"] == script
+    assert "voice_ref" not in request
+    assert request["options"] == {"voice_samples": f",{path},", "reference_text": "[S2] Ben sample"}
+    adapter.generate_dialogue(script, [None, None, None], enable_audio_cache=False)
+    assert session.requests[-1]["options"] == {}
+    with pytest.raises(ValueError, match="reference transcript for Speaker 2"):
+        adapter.generate_dialogue(script, [None, {"audio_path": str(path)}, None])
+
+
+def test_fish_dialogue_has_no_suite_speaker_ceiling(monkeypatch, tmp_path, native_dialogue_capabilities):
+    session = _FakeSession()
+    session.family = "fish_audio"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    config = {"family": "fish_audio"}
+    processor = processor_module.AudioCppProcessor(adapter_module.AudioCppEngineAdapter(config), config)
+    reference = tmp_path / "sample.wav"
+    reference.touch()
+    cast = [f"Character{i}" for i in range(17)]
+    segments = [SimpleNamespace(character=name, text=f"Line {i}.", parameters={}) for i, name in enumerate(cast)]
+    voices = {name: {"audio_path": str(reference), "reference_text": f"Reference {i}."}
+              for i, name in enumerate(cast)}
+    processor._process_native_dialogue(segments, voices, {}, 0, False, False)
+
+    (request,) = session.requests
+    assert "<|speaker:16|>Line 16." in request["text"]
+    refs = json.loads(request["options"]["multi_reference_cond"])
+    assert len(refs) == 17 and refs[-1] == {"audio": str(reference), "text": "Reference 16."}
+
+
 class _ProcessorAdapter:
     def __init__(self, sample_rate=24000):
         self.sample_rate = sample_rate
@@ -147,6 +248,85 @@ class _ProcessorAdapter:
 
     def generate_single(self, **kwargs):
         return torch.ones(1, self.sample_rate // 10), self.sample_rate
+
+
+def test_audio_cpp_text_escapes_only_the_requested_cues(monkeypatch, tmp_path, native_dialogue_capabilities):
+    session = _FakeSession()
+    session.family = "fish_drama3"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    monkeypatch.setattr(processor_module, "get_character_mapping", lambda *args, **kwargs: {})
+    config = {"family": session.family}
+    processor = processor_module.AudioCppProcessor(adapter_module.AudioCppEngineAdapter(config), config)
+    ada = tmp_path / "ada.wav"
+    ada.write_bytes(b"voice")
+    cue = "[a long native cue. " + "very " * 22 + "softly]"
+    lead = "A short sentence. " * 7
+    text = rf"[Ada] {lead}First. \[laughs] \{cue} End. [pause:0.1] \[pause:0.2] Still Ada."
+    assert processor.get_character_order(text) == ["ada"]
+    assert processor.get_character_order("[Ada] First. [laughs] Still talking.") == ["ada", "laughs"]
+
+    records = processor.process_text(
+        text, {"ada": {"audio_path": str(ada)}}, seed=5, max_chars_per_chunk=100,
+        show_text_logging=False, enable_audio_cache=False,
+    )
+    sent = [request["text"] for request in session.requests]
+    assert len(sent) >= 3
+    assert any(f"[laughs] {cue}" in chunk for chunk in sent)
+    assert sent[-1] == "[pause:0.2] Still Ada."
+    assert all(request["voice_ref"] == str(ada) for request in session.requests)
+    assert [record["waveform"].shape[-1] for record in records if record["text"] == "[pause:0.1s]"] == [3200]
+    assert r"\[" not in "".join(sent)
+
+
+def test_audio_cpp_preserves_edit_positions_after_restoring_a_native_cue(monkeypatch):
+    monkeypatch.setattr(processor_module, "get_character_mapping", lambda *args, **kwargs: {})
+    processor = processor_module.AudioCppProcessor(_ProcessorAdapter(), {"family": "fish_audio"})
+    (record,) = processor.process_text(
+        r"[Ada] Hello \[laughs] friend <Laughter> again.", {}, seed=5,
+        enable_chunking=False, apply_edit_postprocessing=False, show_text_logging=False,
+    )
+    (edit,) = record["edit_tags"]
+    assert record["text"] == "Hello [laughs] friend again."
+    assert record["text"][:edit.position].rstrip() == "Hello [laughs] friend"
+
+
+@pytest.mark.parametrize("mode", ["Custom Character Switching", "Native Multi-Speaker"])
+def test_audio_cpp_srt_escapes_native_cues_and_keeps_adjusted_srt_reusable(
+    monkeypatch, tmp_path, native_dialogue_capabilities, mode
+):
+    from utils.timing.parser import SRTParser
+
+    session = _FakeSession()
+    session.family = "fish_drama3"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    monkeypatch.setattr(processor_module, "get_character_mapping", lambda *args, **kwargs: {})
+    ada, ben = tmp_path / "ada.wav", tmp_path / "ben.wav"
+    for path in (ada, ben):
+        path.write_bytes(b"voice")
+    config = {"family": session.family, "multi_speaker_mode": mode,
+              "speaker_references": {2: {"audio_path": str(ben), "reference_text": "Ben sample."}}}
+    instance = srt_module.AudioCppSRTProcessor.__new__(srt_module.AudioCppSRTProcessor)
+    instance.config = config
+    instance._processor = processor_module.AudioCppProcessor(adapter_module.AudioCppEngineAdapter(config), config)
+    instance.SRTParser = SRTParser
+    cue = r"\[native  <model-event!> cue]"
+    first = f"[Ada] First. {cue}\n[Ben] Second."
+    last = r"[Ben] Last. \[laughs]"
+    script = f"1\n00:00:00,000 --> 00:00:01,000\n{first}\n\n2\n00:00:01,000 --> 00:00:02,000\n{last}\n"
+    _, _, _, adjusted = instance.process_srt_content(
+        script, {"narrator": {"audio_path": str(ada), "reference_text": "Ada sample."}}, seed=9,
+        timing_mode="pad_with_silence", timing_params={}, enable_audio_cache=False,
+    )
+    if mode == "Native Multi-Speaker":
+        assert [request["text"] for request in session.requests] == [
+            f"<|speaker:0|>First. {cue[1:]} <|speaker:1|>Second.",
+            "<|speaker:0|>Last. [laughs]",
+        ]
+        assert json.loads(session.requests[1]["options"]["multi_reference_cond"])[0]["audio_path"] == str(ben)
+    else:
+        assert [request["text"] for request in session.requests] == [f"First. {cue[1:]}", "Second.", "Last. [laughs]"]
+        assert [request["voice_ref"] for request in session.requests] == [str(ada), str(ben), str(ben)]
+    assert first in adjusted and last in adjusted
 
 
 def test_native_dialogue_formats_character_turns_and_preserves_speaker_slots(monkeypatch):
@@ -166,7 +346,7 @@ def test_native_dialogue_formats_character_turns_and_preserves_speaker_slots(mon
     processor = processor_module.AudioCppProcessor(adapter, {
         "family": "vibevoice",
         "multi_speaker_mode": "Native Multi-Speaker",
-        "speaker_references": [None, {"audio_path": "celia.wav"}],
+        "speaker_references": {3: {"audio_path": "celia.wav"}},
     })
     records = processor.process_text(
         "[Ada] First.\n[Ben] Second.\n[Celia] Third.\n[Ada] Fourth.",
@@ -186,7 +366,15 @@ def test_native_dialogue_formats_character_turns_and_preserves_speaker_slots(mon
 
 
 @pytest.mark.parametrize("mode", ["Native Multi-Speaker", "Custom Character Switching"])
-def test_srt_speaker_mode_keeps_cast_and_cue_timing(monkeypatch, capsys, mode):
+@pytest.mark.parametrize("family, first_cue, reversed_cue", [
+    ("vibevoice", "Speaker 1: First.\nSpeaker 2: Second.", "Speaker 1: Third.\nSpeaker 2: Fourth."),
+    ("fish_audio", "<|speaker:0|>First. <|speaker:1|>Second.", "<|speaker:0|>Third. <|speaker:1|>Fourth."),
+    ("fish_drama3", "<|speaker:0|>First. <|speaker:1|>Second.", "<|speaker:0|>Third. <|speaker:1|>Fourth."),
+    ("moss_ttsd", "[S1] First. [S2] Second.", "[S1] Third. [S2] Fourth."),
+])
+def test_srt_speaker_mode_keeps_cast_and_cue_timing(
+    monkeypatch, capsys, native_dialogue_capabilities, mode, family, first_cue, reversed_cue
+):
     class CueAdapter(_ProcessorAdapter):
         def generate_single(self, **kwargs):
             calls.append(("custom", kwargs["text"], [kwargs["voice_ref"]["audio_path"]]))
@@ -200,22 +388,22 @@ def test_srt_speaker_mode_keeps_cast_and_cue_timing(monkeypatch, capsys, mode):
     calls = []
     cues = [
         _Subtitle(1, "[Ada] First.\n[Ben] Second.", 0, 0.5),
-        _Subtitle(2, "[Ben] Third.", 1, 1.5),
-        _Subtitle(3, "[Ben] Fourth. [pause:0.1] [Ada] Fifth.", 2, 2.5),
+        _Subtitle(2, "[Ben] Third.\n[Ada] Fourth.", 1, 1.5),
+        _Subtitle(3, "[Ben] Fifth. [pause:0.1] [Ada] Sixth.", 2, 2.5),
     ]
     instance = srt_module.AudioCppSRTProcessor.__new__(srt_module.AudioCppSRTProcessor)
-    instance.config = {"family": "vibevoice", "multi_speaker_mode": mode,
-                       "speaker_references": [{"audio_path": "ben.wav"}]}
+    instance.config = {"family": family, "multi_speaker_mode": mode,
+                       "speaker_references": [{"audio_path": "ben.wav", "reference_text": "Ben sample."}]}
     instance._processor = processor_module.AudioCppProcessor(CueAdapter(), instance.config)
     instance.SRTParser = lambda: SimpleNamespace(parse_srt_content=lambda *args, **kwargs: cues)
     audio, _, _, adjusted = instance.process_srt_content(
-        "unused", {"narrator": {"audio_path": "ada.wav"}}, seed=9,
+        "unused", {"narrator": {"audio_path": "ada.wav", "reference_text": "Ada sample."}}, seed=9,
         timing_mode="pad_with_silence", timing_params={}, enable_audio_cache=False,
     )
     if mode == "Native Multi-Speaker":
         assert calls[:-2] == [
-            ("native", "Speaker 1: First.\nSpeaker 2: Second.", ["ada.wav", "ben.wav"]),
-            ("native", "Speaker 1: Third.", ["ben.wav"]),
+            ("native", first_cue, ["ada.wav", "ben.wav"]),
+            ("native", reversed_cue, ["ben.wav", "ada.wav"]),
         ]
         assert "SRT cue: switching to Custom Character Switching" in capsys.readouterr().out
     else:
@@ -223,8 +411,9 @@ def test_srt_speaker_mode_keeps_cast_and_cue_timing(monkeypatch, capsys, mode):
             ("custom", "First.", ["ada.wav"]),
             ("custom", "Second.", ["ben.wav"]),
             ("custom", "Third.", ["ben.wav"]),
+            ("custom", "Fourth.", ["ada.wav"]),
         ]
-    assert calls[-2:] == [("custom", "Fourth.", ["ben.wav"]), ("custom", "Fifth.", ["ada.wav"])]
+    assert calls[-2:] == [("custom", "Fifth.", ["ben.wav"]), ("custom", "Sixth.", ["ada.wav"])]
     assert audio["sample_rate"] == 24000
     assert audio["waveform"].shape[-1] >= 2.5 * 24000
     assert "00:00:01,000" in adjusted
@@ -347,13 +536,35 @@ def test_engine_node_uses_pinned_catalog_contract():
 def test_engine_node_exposes_native_mode_and_does_not_shift_speaker_four():
     optional = node_module.AudioCppEngineNode.INPUT_TYPES()["optional"]
     assert optional["speaker_mode"][0] == ["Custom Character Switching", "Native Multi-Speaker"]
-    assert {"speaker2", "speaker3", "speaker4"} <= set(optional)
+    assert all(name in optional for name in ("speaker2", "speaker3", "speaker4"))
     engine = node_module.AudioCppEngineNode().create_engine_config(
         "managed", "vibevoice", "auto", "auto", "cpu", 0, 4, "auto",
         speaker_mode="Native Multi-Speaker", speaker4="fourth",
     )[0]
-    assert engine["config"]["speaker_references"] == [None, None, "fourth"]
+    assert engine["config"]["speaker_references"] == {4: "fourth"}
     assert engine["config"]["multi_speaker_mode"] == "Native Multi-Speaker"
+
+
+def test_engine_node_keeps_speaker_sixteen_in_its_slot(monkeypatch, native_dialogue_capabilities):
+    optional = node_module.AudioCppEngineNode.INPUT_TYPES()["optional"]
+    assert "speaker16" in optional
+    monkeypatch.setattr(node_module, "_recommended_package", lambda family: "package")
+    monkeypatch.setattr(node_module, "_validate_package", lambda family, package: None)
+    engine = node_module.AudioCppEngineNode().create_engine_config(
+        "managed", "fish_drama3", "auto", "clon", "cpu", 0, 4, "auto",
+        speaker_mode="Native Multi-Speaker", speaker16="sixteenth",
+    )[0]
+    assert engine["config"]["speaker_references"] == {16: "sixteenth"}
+    with pytest.raises(ValueError, match="at most 16 speakers"):
+        node_module.AudioCppEngineNode().create_engine_config(
+            "managed", "fish_drama3", "auto", "clon", "cpu", 0, 4, "auto", speaker17="seventeenth",
+        )
+    fish = node_module.AudioCppEngineNode().create_engine_config(
+        "managed", "fish_audio", "auto", "tts", "cpu", 0, 4, "auto",
+        speaker_mode="Native Multi-Speaker", speaker5="fifth", speaker17="seventeenth",
+    )[0]
+    assert optional.get("speaker17")[0] == "*"
+    assert fish["config"]["speaker_references"] == {5: "fifth", 17: "seventeenth"}
 
 
 def test_unified_nodes_construct_audio_cpp_processors_without_nodes_package_collision():

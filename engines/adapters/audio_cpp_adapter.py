@@ -13,6 +13,13 @@ import torch
 from utils.audio.audio_hash import generate_stable_audio_component
 from utils.audio.cache import get_audio_cache
 from utils.audio.processing import AudioProcessingUtils
+from utils.audio_cpp.dialogue import (
+    DIALOGUE_STATUSES,
+    REFERENCE_OPTIONS,
+    build_reference_options,
+    format_dialogue,
+    reference_transcript,
+)
 from utils.voice.reference import effective_voice_audio
 
 
@@ -60,20 +67,9 @@ class AudioCppEngineAdapter:
     def update_config(self, new_config: Optional[Dict[str, Any]]) -> None:
         self.config = dict(new_config or {})
 
-    @staticmethod
-    def _reference_text(voice_ref: Any) -> str:
-        if not isinstance(voice_ref, Mapping):
-            return ""
-        return str(
-            voice_ref.get("reference_text")
-            or voice_ref.get("prompt_text")
-            or voice_ref.get("text")
-            or ""
-        ).strip()
-
     def _materialize_reference(self, voice_ref: Any) -> Tuple[Optional[str], str, str, Optional[str]]:
         """Return path, transcript, stable hash, and the path that must be removed."""
-        reference_text = AudioCppEngineAdapter._reference_text(voice_ref)
+        reference_text = reference_transcript(voice_ref)
         if not isinstance(voice_ref, Mapping):
             return None, reference_text, "default_voice", None
 
@@ -335,6 +331,8 @@ class AudioCppEngineAdapter:
             # parses a dialogue script and requires a matching speaker label.
             unlabelled = re.sub(r"(?im)^[ \t]*Speaker[ \t]+\d+[ \t]*:[ \t]*", "", stripped)
             stripped = "Speaker 1: " + " ".join(unlabelled.split())
+        elif family == "moss_ttsd" and not re.match(r"\[S\d+\]", stripped):
+            stripped = format_dialogue(family, [(1, stripped)])
         task = self._resolved_task(session)
         advanced = self._advanced_options()
         cleanup_path: Optional[str] = None
@@ -350,6 +348,9 @@ class AudioCppEngineAdapter:
                 character_name,
                 session,
             ) if enable_audio_cache else None
+            if family == "moss_ttsd" and voice_path and reference_text:
+                advanced.setdefault("reference_text", format_dialogue(family, [(1, reference_text)]))
+                reference_text = ""
             request = self._build_request(stripped, voice_path, reference_text, seed, advanced, task)
             return self._run_generation(session, request, cache_key, character_name or "narrator")
         finally:
@@ -378,35 +379,43 @@ class AudioCppEngineAdapter:
         return waveform, sample_rate
 
     def generate_dialogue(self, text, voice_refs, seed=0, enable_audio_cache=True):
-        if self.config.get("family") != "vibevoice":
-            raise ValueError("Native Audio.cpp dialogue is currently available for VibeVoice only.")
+        from utils.audio_cpp.capabilities import get_capability
+
+        family = self.config.get("family", "")
+        native = get_capability(family)["native_multi_speaker"]
+        if family not in REFERENCE_OPTIONS or native["suite_status"] not in DIALOGUE_STATUSES:
+            raise ValueError(f"Native Audio.cpp dialogue is not integrated for {family}.")
+        maximum = native["max_speakers"]
+        if not voice_refs:
+            raise ValueError(f"Native Audio.cpp {family} requires at least one speaker.")
+        if maximum is not None and len(voice_refs) > maximum:
+            raise ValueError(f"Native Audio.cpp {family} supports one to {maximum} speakers.")
         session = _get_session(self.config)
         if not session.owned:
             raise ValueError("Native Audio.cpp dialogue requires a local server to read the speaker WAVs. Use Custom Character Switching for external servers.")
-        if not 1 <= len(voice_refs) <= 4:
-            raise ValueError("Native Audio.cpp VibeVoice requires one to four speaker references.")
 
         options = self._advanced_options()
-        options.pop("voice_samples", None)
-        options.pop("vibevoice.voice_samples", None)
-        paths, hashes, cleanup = [], [], []
+        for key in REFERENCE_OPTIONS[family]:
+            options.pop(key, None)
+        references, hashes, cleanup = [], [], []
         try:
-            for index, voice_ref in enumerate(voice_refs, start=1):
-                path, _, component, temporary = self._materialize_reference(voice_ref)
+            for voice_ref in voice_refs:
+                path, transcript, component, temporary = self._materialize_reference(voice_ref)
                 if temporary:
                     cleanup.append(temporary)
-                if not path:
-                    raise ValueError(f"Native Audio.cpp VibeVoice needs audio for Speaker {index}.")
-                if "," in path:
-                    raise ValueError(f"Speaker {index}'s WAV path contains a comma, which VibeVoice uses as a separator. Move the WAV or pass an audio connection.")
-                paths.append(path)
+                references.append((path, transcript))
                 hashes.append(component)
 
-            label = "native VibeVoice dialogue"
+            reference_options = build_reference_options(family, references)
+            label = "native VibeVoice dialogue" if family == "vibevoice" else f"native {family} dialogue"
+            task = self._resolved_task(session)
+            transcripts = "" if family == "vibevoice" else json.dumps(
+                [transcript if path else "" for path, transcript in references]
+            )
             cache_key = self._cache_key(
-                text, json.dumps(hashes), "", seed, "tts", options, label, session
+                text, json.dumps(hashes), transcripts, seed, task, options, label, session
             ) if enable_audio_cache else None
-            request = self._build_request(text, None, "", seed, {**options, "voice_samples": ",".join(paths)}, "tts")
+            request = self._build_request(text, None, "", seed, {**options, **reference_options}, task)
             request.pop("voice_id", None)
             return self._run_generation(session, request, cache_key, label)
         finally:

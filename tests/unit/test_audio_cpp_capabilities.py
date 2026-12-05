@@ -32,7 +32,9 @@ def test_capability_overlay_covers_the_pinned_catalog():
     assert capabilities["vibevoice"]["native_multi_speaker"] == {
         "supported": True,
         "max_speakers": 4,
+        "limit_source": "https://github.com/microsoft/VibeVoice/blob/main/docs/vibevoice-tts.md",
         "suite_status": "supported",
+        "references": "audio",
     }
     assert capabilities["vibevoice_asr"]["asr_features"] == {
         "diarization": "native",
@@ -59,6 +61,10 @@ def test_capability_overlay_covers_the_pinned_catalog():
     assert set(public["packages"]) == set(load_catalog().packages)
     snapshot = _size_snapshot()
     if public["release"] == snapshot["release"]:
+        for family, maximum in [("fish_audio", None), ("fish_drama3", 16), ("moss_ttsd", 5)]:
+            native = public["families"][family]["native_multi_speaker"]
+            assert native["supported"] and native["suite_status"] == "experimental"
+            assert native["max_speakers"] == maximum
         assert public["sizes_checked_at"] == snapshot["checked_at"]
         assert public["packages"]["oruk_fourier_2b_safetensors"]["estimated_download_bytes"] == 4088462971
         assert public["packages"]["oruk_fourier_2b_safetensors"]["metadata"]["languages"] == ["en"]
@@ -95,3 +101,12 @@ def test_glm_requires_audio_and_matching_transcript():
 def test_optional_reference_family_accepts_default_voice():
     validate_voice_reference("pocket_tts", {}, "narrator")
     assert get_capability("supertonic")["built_in_voices"] is True
+
+
+@pytest.mark.unit
+def test_native_speaker_cap_needs_upstream_evidence():
+    from utils.audio_cpp.capabilities import CapabilityError, _validate_native_speaker_limit
+
+    with pytest.raises(CapabilityError, match="documented upstream source"):
+        _validate_native_speaker_limit("new_family", {"supported": True, "max_speakers": 4})
+    _validate_native_speaker_limit("new_family", {"supported": True, "max_speakers": None})

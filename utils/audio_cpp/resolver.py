@@ -291,6 +291,40 @@ def _external_task(config: Mapping[str, Any]) -> str:
     return requested
 
 
+def _resolved_connection_mode(workflow, settings, external=None):
+    if external is not None:
+        return "external_server" if external else "owned_process"
+    mode = _normalize_mode(_first_value(workflow, "connection_mode", "source", default="auto"))
+    if mode != "auto":
+        return mode
+    if settings.connection_mode == "external" and _has_value(settings.external_server_url):
+        return "external_server"
+    return "owned_process"
+
+
+def audio_cpp_package_on_disk(package_id: str, connection_mode: str = "auto") -> bool:
+    """Check one catalog package and its dependencies, without installing or loading anything."""
+    settings = load_settings()
+    if _resolved_connection_mode({"connection_mode": connection_mode}, settings) != "owned_process":
+        return False
+    catalog = _catalog_module().load_catalog()
+    package = catalog.packages.get(package_id)
+    if package is None:
+        return False
+
+    from .capabilities import get_package_dependencies
+
+    discovery_api = _discovery_module()
+    roots = discovery_api.resolve_model_roots(settings=settings)
+    dependencies = get_package_dependencies(package_id)
+    for record in (package, *(item["package"] for item in dependencies)):
+        resolved = discovery_api.resolve_model(record, roots, catalog=catalog, settings=settings)
+        # Packages without a known file list cannot be verified from a folder alone.
+        if resolved is None or not resolved.package.local_files:
+            return False
+    return True
+
+
 def resolve_audio_cpp_config(
     config: Mapping[str, Any],
     *,
@@ -309,21 +343,8 @@ def resolve_audio_cpp_config(
     except ValueError as exc:
         raise AudioCppResolutionError(str(exc)) from exc
     merged = _merge_settings(workflow, settings)
-    workflow_mode = _normalize_mode(_first_value(workflow, "connection_mode", "source", default="auto"))
+    mode = _resolved_connection_mode(workflow, settings, external)
     merged_url = settings.external_server_url
-
-    if external is True:
-        mode = "external_server"
-    elif external is False:
-        mode = "owned_process"
-    elif workflow_mode != "auto":
-        mode = workflow_mode
-    elif settings.connection_mode == "external" and _has_value(merged_url):
-        mode = "external_server"
-    elif _has_value(settings.executable_path):
-        mode = "owned_process"
-    else:
-        mode = "owned_process"
 
     device_index = _device_index(_first_value(merged, "device_index", "device", default=0))
     family = str(_first_value(merged, "family", "model_family", default="") or "").strip()

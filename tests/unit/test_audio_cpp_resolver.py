@@ -17,6 +17,77 @@ from utils.audio_cpp.settings import AudioCppSettings
 
 
 @pytest.mark.unit
+def test_package_on_disk_checks_exact_files_and_dependencies_without_loading(monkeypatch, tmp_path):
+    from utils.audio_cpp.capabilities import get_package_dependencies
+    from utils.audio_cpp.catalog import _load_bundled_catalog
+
+    catalog = _load_bundled_catalog()
+    shared, managed = tmp_path / "existing-install", tmp_path / "managed"
+    settings = AudioCppSettings(
+        connection_mode="external",
+        external_server_url="http://127.0.0.1:18080",
+        model_roots=(str(shared),),
+        managed_model_root=str(managed),
+    )
+    monkeypatch.setattr(resolver, "load_settings", lambda: settings)
+    monkeypatch.setattr(resolver, "_catalog_module", lambda: SimpleNamespace(load_catalog=lambda: catalog))
+    monkeypatch.setattr(resolver, "_downloader_module", lambda: pytest.fail("Badge invoked downloader"))
+    monkeypatch.setattr(resolver, "prepared_binary", lambda *args: pytest.fail("Badge probed the runtime"))
+    package = catalog.package("miotts_1_7b_q8_0")
+    (dependency,) = get_package_dependencies(package.id)
+
+    def write_package_files(record, root):
+        for relative_path in record.local_files:
+            file = package_install_path(record, root) / relative_path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(b"test")
+
+    assert not resolver.audio_cpp_package_on_disk(package.id, "managed")
+    write_package_files(package, shared)
+    assert not resolver.audio_cpp_package_on_disk(package.id, "managed")
+    write_package_files(dependency["package"], managed)
+    assert resolver.audio_cpp_package_on_disk(package.id, "managed")
+    assert not resolver.audio_cpp_package_on_disk("miotts_1_7b_bf16", "managed")
+    assert not resolver.audio_cpp_package_on_disk("../not-a-package", "managed")
+    assert not resolver.audio_cpp_package_on_disk(package.id, "auto")  # Machine prefers a remote server.
+    assert not resolver.audio_cpp_package_on_disk(package.id, "external_server")
+    (package_install_path(package, shared) / package.local_files[0]).write_bytes(b"")
+    assert not resolver.audio_cpp_package_on_disk(package.id, "managed")
+
+
+@pytest.mark.unit
+def test_status_keeps_server_light_when_package_lookup_fails(monkeypatch):
+    import asyncio
+    from utils.audio_cpp import capability_api, session
+
+    handlers = {}
+    routes = SimpleNamespace(get=lambda path: lambda handler: handlers.setdefault(path, handler),
+                             post=lambda path: lambda handler: handler)
+    web = SimpleNamespace(json_response=lambda payload, **kwargs: (payload, kwargs))
+    capability_api.register_audio_cpp_capability_routes(routes, web)
+    status = handlers["/api/tts-audio-suite/audio-cpp-status"]
+    sessions = [{"state": "model_ready"}]
+    monkeypatch.setattr(session, "audio_cpp_session_statuses", lambda: sessions)
+
+    seen = []
+    def on_disk(package_id, connection_mode):
+        seen.append((package_id, connection_mode))
+        if connection_mode == "managed":
+            return True
+        raise OSError("Configured disk unavailable")
+
+    monkeypatch.setattr(resolver, "audio_cpp_package_on_disk", on_disk)
+    payload, headers = asyncio.run(status(SimpleNamespace(query={})))
+    assert payload == {"sessions": sessions} and seen == []
+    assert headers["headers"]["Cache-Control"] == "no-store"
+    for mode, complete in (("managed", True), ("auto", False)):
+        query = {"package_id": "requested-package", "connection_mode": mode}
+        payload, _ = asyncio.run(status(SimpleNamespace(query=query)))
+        assert payload == {"sessions": sessions, "package_on_disk": complete}
+    assert seen == [("requested-package", "managed"), ("requested-package", "auto")]
+
+
+@pytest.mark.unit
 def test_auto_reuses_machine_external_server_without_loading_owned_dependencies(monkeypatch):
     monkeypatch.setattr(
         resolver,

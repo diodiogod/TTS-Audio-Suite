@@ -124,7 +124,7 @@ function applyWidgetVisibility(node, capability) {
     setWidgetVisible(node, "model_id", external);
     setWidgetVisible(node, "voice_id", Boolean(capability.built_in_voices));
     setWidgetVisible(node, "instruct", Boolean(capability.voice_design));
-    const nativeMode = !external && capability.native_multi_speaker?.suite_status === "supported";
+    const nativeMode = !external && ["supported", "experimental"].includes(capability.native_multi_speaker?.suite_status);
     setWidgetVisible(node, "speaker_mode", nativeMode);
     const speakerMode = widget(node, "speaker_mode");
     if (!nativeMode && speakerMode) speakerMode.value = "Custom Character Switching";
@@ -154,6 +154,11 @@ function addAdvancedToggle(node) {
     return toggle;
 }
 
+function selectedPackageId(node, capability) {
+    const selection = widget(node, "package_id")?.value;
+    return selection === "auto" ? capability.recommended_package_id : selection;
+}
+
 function syncPackageChoices(node, data, capability) {
     const packageWidget = widget(node, "package_id");
     if (!packageWidget || !capability) return null;
@@ -161,10 +166,7 @@ function syncPackageChoices(node, data, capability) {
     packageWidget.options ??= {};
     packageWidget.options.values = allowed;
     if (!allowed.includes(String(packageWidget.value))) packageWidget.value = "auto";
-    const resolvedId = packageWidget.value === "auto"
-        ? capability.recommended_package_id
-        : String(packageWidget.value);
-    return data.packages?.[resolvedId] || null;
+    return data.packages?.[selectedPackageId(node, capability)] || null;
 }
 
 function syncTaskChoices(node, capability) {
@@ -226,39 +228,63 @@ function renderStatus(node, panel, sessions, failed = false) {
     panel.querySelector(".tts-acpp-runtime").hidden = memory.hidden && stop.hidden;
 }
 
+function packageStatusQuery(node) {
+    const capability = node.__ttsAudioCppCapability;
+    const mode = widget(node, "connection_mode")?.value || "auto";
+    if (!capability || capability.id !== widget(node, "family")?.value
+            || mode === "external_server" || String(widget(node, "model_path")?.value || "").trim()) return "";
+    const packageId = selectedPackageId(node, capability);
+    return capability.packages?.includes(packageId)
+        ? new URLSearchParams({ package_id: packageId, connection_mode: mode }).toString()
+        : "";
+}
+
+function setOnDiskBadge(panel, onDisk) {
+    const badge = panel.querySelector(".tts-acpp-on-disk");
+    const hidden = !onDisk;
+    if (badge && badge.hidden !== hidden) badge.hidden = hidden;
+}
+
 async function refreshStatus(node, panel) {
+    const query = packageStatusQuery(node);
+    if (node.__ttsAudioCppDiskQuery !== query) {
+        node.__ttsAudioCppDiskQuery = query;
+        setOnDiskBadge(panel, false);
+    }
+    const token = node.__ttsAudioCppStatusToken = {};
     try {
-        const response = await api.fetchApi(STATUS_ENDPOINT);
+        const response = await api.fetchApi(query ? `${STATUS_ENDPOINT}?${query}` : STATUS_ENDPOINT);
         if (!response.ok) throw new Error(`Status request failed (${response.status})`);
         const data = await response.json();
+        if (token !== node.__ttsAudioCppStatusToken) return;
         renderStatus(node, panel, data.sessions);
+        setOnDiskBadge(panel, Boolean(query && query === packageStatusQuery(node) && data.package_on_disk === true));
     } catch (_error) {
+        if (token !== node.__ttsAudioCppStatusToken) return;
         renderStatus(node, panel, [], true);
+        setOnDiskBadge(panel, false);
     }
 }
 
 function inputIsSpeaker(input) {
-    return /^speaker\d+$/.test(String(input?.name || ""));
-}
-
-function removeUnusedSpeakerInputs(node, maximum) {
-    for (let index = (node.inputs || []).length - 1; index >= 0; index -= 1) {
-        const input = node.inputs[index];
-        const number = Number(String(input?.name || "").replace("speaker", ""));
-        if (inputIsSpeaker(input) && input.link == null && number > maximum) node.removeInput(index);
-    }
+    return /^speaker(?:[2-9]|[1-9][0-9]+)$/.test(String(input?.name || ""));
 }
 
 function syncSpeakers(node, capability) {
     const native = capability?.native_multi_speaker || {};
-    const maximum = native.supported ? Number(native.max_speakers || 1) : 1;
-    const linked = (node.inputs || []).filter((input) => inputIsSpeaker(input) && input.link != null);
-    const lastLinked = Math.max(1, ...linked.map((input) => Number(input.name.slice(7))));
-    const visibleMaximum = Math.min(maximum, lastLinked + 1);
-    removeUnusedSpeakerInputs(node, visibleMaximum);
-    for (let number = 2; number <= visibleMaximum; number += 1) {
-        const name = `speaker${number}`;
-        if (!(node.inputs || []).some((input) => input.name === name)) node.addInput(name, "*");
+    const linked = new Set((node.inputs || [])
+        .filter((input) => inputIsSpeaker(input) && input.link != null).map((input) => input.name));
+    let next = 2;
+    while (linked.has(`speaker${next}`)) next += 1;
+    const available = native.supported && (native.max_speakers == null || next <= native.max_speakers)
+        ? `speaker${next}` : null;
+    // Show one spare socket, and never renumber a connected voice when a gap opens.
+    for (let index = (node.inputs || []).length - 1; index >= 0; index -= 1) {
+        const input = node.inputs[index];
+        if (inputIsSpeaker(input) && input.link == null && input.name !== available) node.removeInput(index);
+    }
+    if (available && !(node.inputs || []).some((input) => input.name === available)) {
+        node.addInput(available, "*");
     }
     for (const input of (node.inputs || []).filter(inputIsSpeaker)) {
         input.label = `Speaker ${input.name.slice(7)}`;
@@ -483,7 +509,7 @@ function render(node, panel, data, capability) {
         pills.append(pill("Untested in Suite", "warn", "The installed Audio.cpp release provides this loader. Suite-specific behavior has not been verified."));
     }
     const suiteTasks = new Set(capability.suite_tasks || []);
-    if (suiteTasks.has("tts")) pills.append(pill("TTS", "good", "Text-to-speech is wired to the Suite's Unified Text and SRT nodes."));
+    if (suiteTasks.has("tts")) pills.append(pill("TTS", "good", "Works with TTS Text and SRT. Type \\[laughs] to pass [laughs] through to a model that supports it."));
     if (suiteTasks.has("asr")) pills.append(pill("ASR", "good", "Speech recognition is wired to the Suite's Unified ASR node."));
     if (suiteTasks.has("voice_conversion")) pills.append(pill("VC", "good", "Voice conversion is wired to the Suite's Unified Voice Changer node."));
     const voiceMode = packageMetadata.voice_mode;
@@ -505,13 +531,22 @@ function render(node, panel, data, capability) {
     if (voiceMode === "design" || (!voiceMode && capability.voice_design)) {
         pills.append(pill("Voice design", "info", "Can synthesize from a written voice description."));
     }
-    if (capability.inline_controls) pills.append(pill("Inline controls", "info", "The Suite translates supported inline controls for this family."));
+    if (capability.inline_controls) pills.append(pill("Inline controls", "info", "Use the model's native inline controls. The Suite does not translate them."));
     if (capability.native_multi_speaker?.supported) {
-        const fullySupported = capability.native_multi_speaker.suite_status === "supported";
-        const title = fullySupported
-            ? "Native dialogue is available for local TTS Text and compatible SRT cues."
-            : "Native multi-speaker support is partial in the Suite; see the model summary for details.";
-        pills.append(pill(`Up to ${capability.native_multi_speaker.max_speakers} speakers`, fullySupported ? "info" : "warn", title));
+        const { max_speakers, suite_status, references } = capability.native_multi_speaker;
+        const experimental = suite_status === "experimental";
+        const requirement = {
+            audio: "Each speaker needs reference audio.",
+            audio_and_transcript: "Each speaker needs reference audio and its matching transcript.",
+            optional_audio_and_transcript: "Cloned voices need audio and its transcript. Unconnected voices are generated by the model.",
+        }[references];
+        const title = [
+            "Native dialogue for local TTS Text and compatible SRT cues.",
+            requirement,
+            experimental ? "Experimental: native generation has not been verified in the Suite." : "",
+        ].filter(Boolean).join(" ");
+        const speakersLabel = max_speakers == null ? "Native multi-speaker" : `Up to ${max_speakers} speakers`;
+        pills.append(pill(`${speakersLabel}${experimental ? " (experimental)" : ""}`, experimental ? "warn" : "info", title));
     } else if (upstreamSpeech.has("multi_speaker")) {
         pills.append(pill("Multi-speaker (upstream)", "info", "Audio.cpp declares multi-speaker synthesis; native Suite speaker inputs are not wired for this family."));
     }
@@ -564,29 +599,33 @@ app.registerExtension({
             const result = original?.apply(this, arguments);
             addAdvancedToggle(this);
             const panel = makePanel(this);
+            const refresh = () => refreshStatus(this, panel);
             const update = () => manifest().then((data) => {
                 const familyId = syncFamilyChoices(this, data);
                 this.__ttsAudioCppFamiliesByJob[this.__ttsAudioCppJobFilter || "all"] = familyId;
                 render(this, panel, data, data.families?.[familyId]);
+                refresh();
             }).catch((error) => {
                 const label = panel.querySelector(".tts-acpp-package");
                 label.title = label.textContent = error.message;
+                refresh();
             });
             panel.querySelector(".tts-acpp-content").before(makeJobFilter(this, update));
             hookWidgetCallback(this, "family", update);
             hookWidgetCallback(this, "package_id", update);
             hookWidgetCallback(this, "task", update);
             hookWidgetCallback(this, "connection_mode", update);
+            hookWidgetCallback(this, "model_path", refresh);
             hookWidgetCallback(this, "backend", () => applyWidgetVisibility(this, this.__ttsAudioCppCapability));
-            const refresh = () => refreshStatus(this, panel);
             this.__ttsAudioCppStatusRefresh = refresh;
-            setTimeout(() => { update(); refresh(); }, 0);
+            setTimeout(update, 0);
             this.__ttsAudioCppStatusTimer = setInterval(refresh, 5000);
             return result;
         };
         const removed = nodeType.prototype.onRemoved;
         nodeType.prototype.onRemoved = function() {
             clearInterval(this.__ttsAudioCppStatusTimer);
+            this.__ttsAudioCppStatusToken = null;
             this.__ttsAudioCppPanelObserver?.disconnect();
             if (this.__ttsAudioCppResizeFrame) cancelAnimationFrame(this.__ttsAudioCppResizeFrame);
             return removed?.apply(this, arguments);
