@@ -294,6 +294,35 @@ def get_package_dependencies(package_id: str) -> list[Dict[str, Any]]:
     return dependencies
 
 
+VOICE_REFERENCE_HELP = (
+    "To use the default voice, disconnect opt_narrator, set narrator_voice to none, "
+    "and remove any [Character] tags that select saved voices. "
+    "To clone a voice, select a model package that supports reference audio."
+)
+
+
+def validate_voice_reference_support(
+    family: str, package_id: str, voice_ref: Any, character: str,
+) -> None:
+    """Reject references only when the selected family/package explicitly disallows them."""
+    from .dialogue import reference_transcript
+    from utils.voice.reference import effective_voice_audio
+
+    if effective_voice_audio(voice_ref) is None and not reference_transcript(voice_ref):
+        return
+    family_rule = (_load_overlay().get("families") or {}).get(family, {})
+    package_rule = (_load_research().get("package_metadata") or {}).get(package_id, {})
+    if package_rule.get("accepts_voice_reference", family_rule.get("accepts_voice_reference")) is not False:
+        return
+
+    family_record = load_catalog().families.get(family)
+    name = family_record.display_name if family_record else family
+    raise ValueError(
+        f"Audio.cpp {name} does not accept a reference recording or transcript for '{character}'. "
+        + VOICE_REFERENCE_HELP
+    )
+
+
 def validate_voice_reference(family: str, voice_ref: Any, character: str = "narrator") -> None:
     """Enforce requirements that the frontend panel merely explains."""
     from utils.voice.reference import effective_voice_audio

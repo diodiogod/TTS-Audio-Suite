@@ -13,6 +13,7 @@ import torch
 from utils.audio.audio_hash import generate_stable_audio_component
 from utils.audio.cache import get_audio_cache
 from utils.audio.processing import AudioProcessingUtils
+from utils.audio_cpp.client import AudioCppHTTPError
 from utils.audio_cpp.dialogue import (
     DIALOGUE_STATUSES,
     REFERENCE_OPTIONS,
@@ -25,6 +26,10 @@ from utils.voice.reference import effective_voice_audio
 
 _CACHE_SAMPLE_RATES: Dict[str, int] = {}
 _CACHE_SAMPLE_RATES_LOCK = threading.Lock()
+_REJECTED_REFERENCE_FIELD = re.compile(
+    r"\b(?:unknown|unsupported) (?:[\w.-]+ )?request (?:option|field)\s*:\s*"
+    r"""["'\x60]?(voice_ref|reference_text)\b""", re.IGNORECASE,
+)
 
 
 def _get_session(config: Mapping[str, Any]):
@@ -326,6 +331,13 @@ class AudioCppEngineAdapter:
 
         session = _get_session(self.config)
         family = getattr(session, "family", None) or self.config.get("family")
+        if session.owned:
+            from utils.audio_cpp.capabilities import validate_voice_reference_support
+
+            validate_voice_reference_support(
+                family, session.config.get("package_id") or self.config.get("package_id", ""),
+                voice_ref, character_name or "narrator",
+            )
         if family == "vibevoice":
             # A custom turn has exactly one reference, but the backend still
             # parses a dialogue script and requires a matching speaker label.
@@ -370,7 +382,20 @@ class AudioCppEngineAdapter:
                 self._last_sample_rate = cached_rate
                 return cached[0].clone(), cached_rate
 
-        waveform, sample_rate = self._normalize_result(session.run(request))
+        try:
+            result = session.run(request)
+        except AudioCppHTTPError as exc:
+            rejected = _REJECTED_REFERENCE_FIELD.search(str(exc))
+            field = rejected[1].lower() if rejected else None
+            if field and (field in request or field in request.get("options", {})):
+                from utils.audio_cpp.capabilities import VOICE_REFERENCE_HELP
+
+                raise RuntimeError(
+                    f"Audio.cpp rejected the voice-reference field '{field}' for '{label}'. "
+                    f"{VOICE_REFERENCE_HELP}\n\nOriginal server error: {exc}"
+                ) from exc
+            raise
+        waveform, sample_rate = self._normalize_result(result)
         self._last_sample_rate = sample_rate
         if cache_key is not None:
             self.audio_cache.cache_audio(cache_key, waveform, waveform.shape[-1] / sample_rate)

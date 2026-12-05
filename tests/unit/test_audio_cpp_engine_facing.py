@@ -54,6 +54,63 @@ class _FakeSession:
         )
 
 
+def test_phonon_rejects_references_but_allows_plain_tts(monkeypatch, tmp_path):
+    session = _FakeSession()
+    session.family = "gradium_phonon"
+    session.config["package_id"] = "gradium_phonon_31m_en_q8_0"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    adapter = adapter_module.AudioCppEngineAdapter(
+        {"family": session.family, "advanced_options": {"voice_embedding_file": "preset.safetensors"}}
+    )
+    for voice in ({"audio_path": str(tmp_path / "does-not-exist.wav")}, {"reference_text": "Sample transcript"}):
+        with pytest.raises(ValueError, match=r"does not accept a reference recording or transcript for 'Alice'.*opt_narrator"):
+            adapter.generate_single("Test.", voice, character_name="Alice")
+    assert session.requests == []
+
+    adapter.generate_single("Test.", enable_audio_cache=False)
+    (request,) = session.requests
+    assert request["options"]["voice_embedding_file"] == "preset.safetensors"
+    assert "reference_text" not in request and "voice_ref" not in request
+
+
+@pytest.mark.parametrize(("family", "owned"), [("new_family", True), ("gradium_phonon", False)])
+def test_audio_cpp_keeps_server_error_when_reference_support_is_unknown(monkeypatch, family, owned):
+    session = _FakeSession()
+    session.family, session.owned = family, owned
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": family})
+    original = adapter_module.AudioCppHTTPError(
+        500, f"unknown {family} request option: reference_text. See the runtime docs.",
+        path="/v1/tasks/run", error_type="server_error",
+    )
+
+    def run(request):
+        session.requests.append(request)
+        raise original
+
+    monkeypatch.setattr(session, "run", run)
+    with pytest.raises(RuntimeError, match=r"rejected the voice-reference field 'reference_text'.*opt_narrator") as exc:
+        adapter.generate_single("Test.", {"reference_text": "Transcript"}, enable_audio_cache=False)
+    assert exc.value.__cause__ is original
+    assert str(original) in str(exc.value)
+    (request,) = session.requests
+    assert request["reference_text"] == "Transcript"
+
+
+def test_audio_cpp_does_not_relabel_unrelated_or_unsent_option_errors(monkeypatch):
+    session = _FakeSession()
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": "qwen3_tts"})
+    for option in ("temperature", "reference_text"):
+        original = adapter_module.AudioCppHTTPError(
+            500, f"unknown qwen3_tts request option: {option}", path="/v1/tasks/run"
+        )
+        monkeypatch.setattr(session, "run", lambda request: (_ for _ in ()).throw(original))
+        with pytest.raises(adapter_module.AudioCppHTTPError) as exc:
+            adapter.generate_single("Test.", enable_audio_cache=False)
+        assert exc.value is original
+
+
 def test_adapter_caches_real_sample_rate_and_cleans_reference(monkeypatch, tmp_path):
     adapter_module.get_audio_cache().clear_cache()
     adapter_module._CACHE_SAMPLE_RATES.clear()

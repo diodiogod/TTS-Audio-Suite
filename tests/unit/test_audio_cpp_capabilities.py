@@ -104,6 +104,23 @@ def test_optional_reference_family_accepts_default_voice():
 
 
 @pytest.mark.unit
+def test_explicit_package_reference_support_overrides_family_rule(monkeypatch):
+    from utils.audio_cpp import capabilities
+
+    monkeypatch.setattr(capabilities, "_load_research", lambda: {
+        "package_metadata": {
+            "allows_clone": {"accepts_voice_reference": True},
+            "fixed_voice": {"accepts_voice_reference": False},
+        },
+    })
+    reference = {"audio_path": "reference.wav"}
+    capabilities.validate_voice_reference_support("gradium_phonon", "allows_clone", reference, "Alice")
+    capabilities.validate_voice_reference_support("unknown_family", "unknown_package", reference, "Alice")
+    with pytest.raises(ValueError, match="does not accept a reference"):
+        capabilities.validate_voice_reference_support("unknown_family", "fixed_voice", reference, "Alice")
+
+
+@pytest.mark.unit
 def test_native_speaker_cap_needs_upstream_evidence():
     from utils.audio_cpp.capabilities import CapabilityError, _validate_native_speaker_limit
 
