@@ -1624,6 +1624,10 @@ Your support helps maintain and improve this project for the entire community!
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
 
+### ⚙️ Audio.cpp Integration
+
+**[Download the Audio.cpp example workflow](example_workflows/Audio.cpp%20Integration.json)** — try several Audio.cpp models through the Suite's unified nodes in one workflow: text-to-speech, SRT-to-speech, voice conversion, transcription, and timed subtitles. The examples use small model packages, and the workflow includes first-time setup instructions.
+
 ### 🆕 Unified Workflows (v4.5+)
 
 | Workflow                     | Description                                   | Features                                                                                                             | Status                 | Files                                                                                       |
