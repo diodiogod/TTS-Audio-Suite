@@ -29,6 +29,7 @@ class StepAudioEditXIsolatedProxy:
         self.offload_device = "cpu"
         self.currently_used = True
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.engine = self
         self.parent = None
         self.model_options = {}

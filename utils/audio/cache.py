@@ -461,6 +461,11 @@ class MossTTSCacheKeyGenerator(CacheKeyGenerator):
             'engine': 'moss_tts',
         }
 
+        # Preserve existing full-precision cache keys for old workflows.
+        quantization = params.get('quantization', 'none')
+        if quantization != 'none':
+            cache_data['quantization'] = quantization
+
         cache_string = str(sorted(cache_data.items()))
         return hashlib.md5(cache_string.encode()).hexdigest()
 
@@ -739,6 +744,28 @@ class AudioCppCacheKeyGenerator(CacheKeyGenerator):
         return hashlib.md5(str(sorted(cache_data.items())).encode()).hexdigest()
 
 
+class Zonos3MiniCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for ZONOS3-Mini: every native request field plus the voice identity."""
+
+    @staticmethod
+    def _stable(value):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, float):
+            return round(value, 3)
+        if isinstance(value, dict):
+            return tuple(sorted((str(k), Zonos3MiniCacheKeyGenerator._stable(v)) for k, v in value.items()))
+        return value
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {key: self._stable(value) for key, value in params.items()}
+        cache_data.setdefault('character', 'narrator')
+        cache_data['engine'] = 'zonos3_mini'
+
+        cache_string = str(sorted(cache_data.items()))
+        return hashlib.md5(cache_string.encode()).hexdigest()
+
+
 class AudioCache:
     """Unified audio cache manager for all TTS engines."""
     
@@ -759,6 +786,7 @@ class AudioCache:
             'fish_audio_s2': FishAudioS2CacheKeyGenerator(),
             'audio_cpp': AudioCppCacheKeyGenerator(),
             'omnivoice': OmniVoiceCacheKeyGenerator(),
+            'zonos3_mini': Zonos3MiniCacheKeyGenerator(),
             'moss_tts': MossTTSCacheKeyGenerator(),
             'moss_soundeffect_v2': MossSoundEffectV2CacheKeyGenerator(),
             'echo_tts': EchoTTSCacheKeyGenerator()

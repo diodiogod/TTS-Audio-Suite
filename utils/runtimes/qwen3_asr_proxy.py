@@ -63,6 +63,7 @@ class Qwen3ASRIsolatedProxy:
         self.offload_device = "cpu"
         self.dtype = self._resolve_dtype(config.additional_params.get("precision", "auto"))
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.currently_used = True

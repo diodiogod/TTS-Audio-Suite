@@ -7,7 +7,7 @@
 [![Dynamic TOML Badge][version-shield]][version-url]
 [![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/diogogo)
 
-# TTS Audio Suite v5.10.0
+# TTS Audio Suite v5.12.1
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/diogogo)
 
@@ -23,7 +23,7 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 <!-- ENGINE_COMPARISON_START -->
 
-## Quick Engine Comparison — 19 Engines
+## Quick Engine Comparison — 21 Engines
 
 | Engine | Languages | Size | Key Features |
 |--------|-----------|------|--------------|
@@ -37,12 +37,14 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 | **CosyVoice3** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~5.4GB | Paralinguistic tags |
 | **Qwen3-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4 | ~3-6GB | Voice design, ASR (Automatic Speech Recognition) |
 | **Granite ASR** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹 | ~4.6GB | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant) |
+| **GigaAM ASR** | 🌐 21 languages | ~152MB–3.12GB | ONNX CPU or official PyTorch CPU/CUDA, Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch |
 | **Step Audio EditX** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~7GB | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles |
 | **Echo-TTS** | 🇺🇸 | ~5.3GB + ~1.8GB | Diffusion-based (~30s best), Force Speaker KV (speaker drift control) |
 | **Fish Audio S2 Pro** | 🌐 80+ languages | ~10.3GB / ~8.0GB | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references |
 | **Dots TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +13 | ~6GB | Official auto language detect / language control, SOAR and MeanFlow distilled variants |
 | **DramaBox** | 🇺🇸 | ~16.4GB | Expressive scene prompting and stage directions, Native and SRT-aware duration targeting |
 | **OmniVoice** | 🌐 600+ languages | ~3.7GB | Inline non-verbal tags and pronunciation overrides, Reference-free voice design |
+| **ZONOS3-Mini** | 🌐 44 languages | ~10.3GB (+4GB full_mr) | Fast CUDA-graph inference, six-axis emotion vectors, voice and delivery steering, 30 built-in voices |
 | **MOSS-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +18 | ~8.5GB tokenizer + ~6.1GB/17GB/18GB model | Reference-free voice design with MOSS-VoiceGenerator, Native 1-5 speaker TTSD dialogue |
 | **MOSS-SoundEffect v2** | 🇺🇸​🇨🇳 | ~11.2GB | Durations up to 30 seconds, Native negative prompting, CFG, flow shift, and diffusion-step controls |
 | **RVC** | 🌐 Any | 100-300MB | Real-time VC, Integrated training workflow |
@@ -329,6 +331,7 @@ dataset formats, training workflow, adapter loading, and CPU-safe preflight.
 * **Audio Wave Analyzer**: Interactive waveform visualization for precise timing extraction
 * **Multi-language Support**: English, German, Spanish, French, Japanese models
 * **Speech Editing Workflows**: Advanced F5-TTS editing capabilities
+* **Reference preparation**: [F5-TTS Reference and Inference Guidelines](docs/F5_TTS_REFERENCE_GUIDE.md)
 
 </details>
 
@@ -467,15 +470,14 @@ VibeVoice and KugelAudio run directly in the suite's Transformers 5 main environ
 <details>
 <summary><h3>Character and Narrator Switching</h3></summary>
 
-**NEW in v3.1.0**: Seamless character switching for both F5TTS and ChatterBox engines!
+Use shared `[CharacterName]` tags in TTS Text and TTS SRT to switch between saved voices. Engine and mode determine reference requirements and supported languages.
 
 * **Multi-Character Support**: Use `[CharacterName]` tags to switch between different voices
 * **Voice Folder Integration**: Organized character voice management system
-* **🏷️ Character Aliases**: User-friendly alias system - use `[Alice]` instead of `[female_01]` with `#character_alias_map.txt`
-* **Robust Fallback**: Graceful handling when characters not found (no errors!)
-* **Universal Compatibility**: Works with both F5TTS and ChatterBox TTS engines
+* **🏷️ Character Alias Manager**: Visually assign voices and languages to names such as `[Alice]` → [demo and setup](docs/CHARACTER_SWITCHING_GUIDE.md#aliases-optional)
+* **Narrator Fallback**: Unknown character names use the narrator voice with a warning
+* **Language Tags**: Request a supported language with `[de:Alice]`
 * **SRT Integration**: Character switching within subtitle timing
-* **Backward Compatible**: Existing workflows work unchanged
 
 **📖 [Complete Character Switching Guide](docs/CHARACTER_SWITCHING_GUIDE.md)**
 
@@ -933,7 +935,7 @@ Instruct: 用兴奋的语气说话。
 <summary><h3>Qwen3-TTS - 4 Model Types with Text-to-Voice Design</h3></summary>
 
 **NEW in v4.19**: Alibaba's Qwen3-TTS with 3 distinct TTS model types - CustomVoice presets, dedicated text-to-voice design, and zero-shot voice cloning. The engine's **model** dropdown exposes every checkpoint and marks installed checkpoints with a `local:` prefix. Model-specific controls appear only when they apply.
-**NEW**: ✏️ Unified ASR Transcribe support now includes **Qwen3-ASR** and **Granite ASR**, giving the suite a second ASR engine option with optional custom timestamps/SRT for Granite via the reused Qwen forced aligner. Granite `4.1 plus` also adds native speaker diarization and native word timestamps.
+✏️ Unified ASR Transcribe accepts **Qwen3-ASR**, **Granite ASR**, and **GigaAM ASR**. Granite can produce optional timestamps/SRT via the reused Qwen forced aligner. Granite `4.1 plus` also adds native speaker diarization and native word timestamps.
 
 **Model Types:**
 
@@ -966,7 +968,7 @@ Instruct: 用兴奋的语气说话。
 
 **Unified Features Support:**
 - Works with all project features: character switching, language switching, pause tags, SRT timing, Step Audio EditX post-processing
-- **ASR Transcription**: The ✏️ ASR Transcribe node now supports both Qwen3-ASR and Granite ASR
+- **ASR Transcription**: ✏️ ASR Transcribe supports Qwen3-ASR, Granite ASR, and GigaAM ASR.
 
 **Voice Designer Node:**
 
@@ -1061,6 +1063,8 @@ Per-segment overrides are supported with `[]` parameter syntax for whole-segment
 * [📖 MOSS Training Guide](docs/MOSS_TRAINING_GUIDE.md)
 * [📖 Parameter Switching Guide](docs/PARAMETER_SWITCHING_GUIDE.md)
 
+**Load-time quantization:** The engine's optional `quantization` selector offers `none` (default), `bnb_int8`, and `bnb_nf4`. INT8/NF4 quantize the language backbone when loading the original checkpoint and keep it quantized between runs. They require an NVIDIA CUDA GPU, BitsAndBytes, and Accelerate. Audio prediction heads remain at the selected floating dtype, and the shared audio tokenizer stays on CPU. Quantization reduces weight memory, but generation still needs additional VRAM and speed/quality can change. Clear VRAM releases quantized weights; the next generation reloads them. The selector is appended after existing widgets so older workflows retain their saved values and default to `none`.
+
 **Training status:**
 
 * **Initial MOSS LoRA training support is now integrated** through the unified `🎓 Model Training` flow.
@@ -1092,7 +1096,7 @@ This matters because the suite can now:
 
 **Current intended use:**
 
-* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR** or **Granite ASR**
+* `✏️ ASR Transcribe` for timed transcription with **Qwen3-ASR**, **Granite ASR**, or **GigaAM ASR** (PyTorch)
 * `📝 ASR Punctuation / Truecase` mainly for low-punctuation ASR outputs like Granite
 * `📺 Text to SRT Builder` to turn cleaned text + ASR timing data into final SRT
 
@@ -1104,7 +1108,7 @@ Granite note:
 
 **Workflow example:**
 
-Use the new [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) workflow for both **Granite ASR** and **Qwen3-ASR** examples.
+Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) for **Granite ASR** and **Qwen3-ASR**, or the [GigaAM ASR integration example](example_workflows/GigaAM%20ASR%20Transcribe.json).
 
 </details>
 
@@ -1162,12 +1166,12 @@ Use the new [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unif
 
 **NEW in v4.12.0**: Fine-grained per-segment control over TTS generation parameters across all engines with an interactive tag editor!
 
-Beyond character switching and language control, you can now override generation parameters (seed, temperature, CFG, speed, etc.) on a per-segment basis using inline tags. The new **🏷️ Multiline TTS Tag Editor** node makes building complex tags easier and more visual with:
+Use **Character** to choose the voice and language for a segment or load a preset. Use **Parameters** to adjust that segment's settings. The **🏷️ Multiline TTS Tag Editor** includes:
 - **Rich Text Editor**: Multiline editor with resizable font sizes (2-120px), multiple font families, and customizable UI scaling
 - **Visual Tag Management**: Character/language/parameter dropdowns for quick selection, inline tag validation with syntax checking
 - **Engine-Aware Inline Tags**: dedicated editor modes for Step Audio EditX, Higgs Audio v3, CosyVoice3, and OmniVoice
 - **One-Click Tag Swapping**: click a character, language, audio reference, parameter, or supported native inline tag to open an engine-aware replacement palette; click again or press-drag-release to apply
-- **IndexTTS-2 Emotion Editing**: insert vectors, named emotion values, presets, quoted text, and `{seg}` dynamic emotion controls directly from the Inline Tags panel
+- **Per-Segment Steering**: choose IndexTTS-2 or ZONOS3-Mini under Steering Engine on the Parameters tab to edit emotion vectors and other steering controls
 - **Safe Long-Tag Layout**: long bracket and angle tags wrap inside the editor instead of overflowing the text area; quoted emotion text remains directly editable
 - **Preset System**: Save and load up to 3 preset configurations for rapid tag reuse
 - **Keyboard Shortcuts**: Alt+L/C/P for tag insertion, Alt+1/2/3 for preset loading
@@ -1229,7 +1233,7 @@ Perfect for:
 
 1. Use ComfyUI Manager to install **"TTS Audio Suite"**
 2. **That's it!** ComfyUI Manager automatically runs our install.py script which handles:
-   - ✅ **Python 3.13 compatibility** (MediaPipe → OpenSeeFace fallback)
+   - ✅ **Python 3.13 compatibility** (MediaPipe Tasks / OpenSeeFace)
    - ✅ **Dependency conflicts** (NumPy, librosa, etc.)
    - ✅ **All bundled engines** (ChatterBox, F5-TTS, Higgs Audio)
    - ✅ **RVC voice conversion** dependencies
@@ -1240,7 +1244,7 @@ Perfect for:
 - 🟢 **All TTS engines**: ChatterBox, F5-TTS, Higgs Audio ✅ Working
 - 🟢 **RVC voice conversion**: ✅ Working  
 - 🟢 **OpenSeeFace mouth movement**: ✅ Working (experimental)
-- 🔴 **MediaPipe mouth movement**: ❌ Incompatible (use OpenSeeFace)
+- **MediaPipe mouth movement**: Current SDK supports Python 3.13+ through Face Landmarker Tasks. Older installations retain legacy FaceMesh support.
 
 ### Shared Runtime installation
 
@@ -1329,7 +1333,7 @@ To skip preparation during future Manager updates and repairs, uncheck **Keep th
 
 5. **Restart ComfyUI** and look for 🎤 TTS Audio Suite nodes
 
-> **🧪 Python 3.13 Users**: Installation is fully supported! The system automatically uses OpenSeeFace for mouth movement analysis when MediaPipe is unavailable.
+> **🧪 Python 3.13 Users**: Installation is fully supported! New nodes default to MediaPipe when its face tracking API is available, otherwise OpenSeeFace. Existing workflow selections are preserved.
 
 > **Need offline/manual setup?** Use [docs/MODEL_DOWNLOAD_SOURCES.md](docs/MODEL_DOWNLOAD_SOURCES.md) and [docs/MODEL_LAYOUTS.md](docs/MODEL_LAYOUTS.md)
 
@@ -1553,35 +1557,9 @@ After running the command above, install the node's specific requirements:
 python install.py
 ```
 
-### 3. Optional: Install FFmpeg for Enhanced Audio Processing
+### 3. FFmpeg Audio Processing
 
-ChatterBox Voice now supports FFmpeg for high-quality audio stretching. While not required, it's recommended for the best audio quality:
-
-**Windows:**
-
-```bash
-winget install FFmpeg
-# or with Chocolatey
-choco install ffmpeg
-```
-
-**macOS:**
-
-```bash
-brew install ffmpeg
-```
-
-**Linux:**
-
-```bash
-# Ubuntu/Debian
-sudo apt-get install ffmpeg
-
-# Fedora
-sudo dnf install ffmpeg
-```
-
-If FFmpeg is not available, ChatterBox will automatically fall back to using the built-in phase vocoder method for audio stretching - your workflows will continue to work without interruption.
+Suite setup uses system FFmpeg when available and installs the `imageio-ffmpeg` bundle when needed. SRT stretching uses FFmpeg when available and falls back to the built-in phase vocoder otherwise.
 
 ### 4. Models — All Auto-Download
 
@@ -1610,11 +1588,13 @@ For offline/manual setup:
 | MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
 | MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
 | Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
+| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX or PyTorch weights on first use. |
 | Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
 | Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
 | DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |
 | Fish Audio S2 Pro | `ComfyUI/models/TTS/fish_audio_s2_pro/` | ✅ | Official BF16 or optional community FP8 checkpoint; the official checkpoint can be quantized on load with BNB INT8/NF4; main T5 environment with process teardown for Clear VRAM; Fish Audio Research License |
 | OmniVoice | `ComfyUI/models/TTS/omnivoice/` | ✅ | Official OmniVoice model. Voice cloning in this suite requires explicit reference text. |
+| ZONOS3-Mini | `ComfyUI/models/TTS/zonos3_mini/` | ✅ | Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed. |
 
 *Generated from [tts_audio_suite_engines.yaml](docs/Dev%20reports/tts_audio_suite_engines.yaml).*
 
@@ -1665,6 +1645,7 @@ Your support helps maintain and improve this project for the entire community!
 | **🌈 IndexTTS-2 Integration**                  | IndexTTS-2 engine with advanced emotion control            | ✅ **New in v4.9**    | [📁 JSON](example_workflows/🌈%20IndexTTS-2%20integration.json)                                                     |
 | **📝 F5 TTS + Text Normalizer**                | F5-TTS with multilingual text processing and phonemization | ✅ **New in v4.10.0** | [📁 JSON](example_workflows/F5%20TTS%20integration%20+%20📝%20Phoneme%20Text%20Normalizer.json)                     |
 | **Qwen3 integration + ASR**                    | Qwen3-TTS voice generation with ASR transcription          | ✅ **New in v4.21**   | [📁 JSON](example_workflows/Qwen3%20integration%20+%20ASR.json)                                                     |
+| **⚙️ GigaAM ASR Integration** | Local transcription and timed subtitles with Text to SRT Builder | ✅ **New in v5.12.0** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json) |
 | **VibeVoice Integration**                      | VibeVoice long-form TTS with multi-speaker support         | ✅ **Compatible**     | [📁 JSON](example_workflows/VibeVoice%20integration.json)                                                           |
 | **ChatterBox Integration**                     | General ChatterBox TTS and Voice Conversion                | ✅ **Compatible**     | [📁 JSON](example_workflows/Chatterbox%20integration.json)                                                          |
 | **F5-TTS Speech Editor**                       | Interactive waveform analysis for F5-TTS editing           | ✅ **Updated for v4** | [📁 JSON](example_workflows/👄%20F5-TTS%20Speech%20Editor%20Workflow.json)                                          |
@@ -1728,3 +1709,9 @@ The **TTS Audio Suite project code** is licensed under **MIT**.
 
 [version-shield]: https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdiodiogod%2FTTS-Audio-Suite%2Fmain%2Fpyproject.toml&query=%24.project.version&label=Version&color=red&style=for-the-badge
 [version-url]: pyproject.toml
+
+### MediaPipe mouth analysis
+
+`install.py` installs MediaPipe Tasks when MediaPipe is missing and preserves existing legacy installations. Its controlled dependency installation keeps the installed NumPy and OpenCV provider; it does not install a second OpenCV-contrib distribution over an existing `cv2`. Consequently, `pip check` may report MediaPipe's declared OpenCV-contrib dependency as missing even though face tracking uses the installed standard OpenCV API.
+
+The Tasks backend downloads Google's `face_landmarker.task` on first use into `ComfyUI/models/TTS/mediapipe/`, respecting extra model paths. Each video starts a new tracking session. Select **MediaPipe** in Mouth Movement Analyzer; preview, sensitivity and viseme options are unchanged. OpenSeeFace remains available.

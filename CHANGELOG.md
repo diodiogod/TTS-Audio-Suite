@@ -5,6 +5,163 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.12.1] - 2026-12-03
+
+### Fixed
+
+- Fixed a ComfyUI sampler crash that could occur when starting image generation while a TTS Audio Suite model was still loaded. [PR #395](https://github.com/diodiogod/TTS-Audio-Suite/pull/395)
+
+### Changed
+
+- Clarified the README listing for the GigaAM ASR integration example and marked it as introduced in v5.12.0.
+
+## [5.12.0] - 2026-12-01
+
+### Added
+
+- Add GigaAM to **ASR Transcribe**, with Multilingual-v2 (21 languages) and v4 CTC (Russian and English). Thanks @ai-babai for the integration (#389).
+  - Auto uses PyTorch on CUDA and ONNX for text-only CPU runs. Word timestamps use PyTorch on either device. PyTorch also provides raw and formatted transcripts and detects speech in long recordings.
+  - Suite setup installs the GigaAM runtime. Model weights download on first use, the engine shows which weights are installed, and the ComfyUI terminal reports live progress and iteration rates.
+  - The GigaAM example workflow shows the transcript and timed subtitles through **Text to SRT Builder** and **SRT Advanced Options**.
+
+### Changed
+
+- Suite setup uses working system FFmpeg or installs a bundled fallback. GigaAM and SRT stretching share the fallback. SRT stretching can still use the phase vocoder if FFmpeg is unavailable.
+
+## [5.11.5] - 2026-11-29
+
+### Fixed
+
+- Model downloads show a consistent banner in the ComfyUI log with the model name, repository, and destination. Hugging Face CLI downloads also report when each file starts and finishes (#390).
+
+## [5.11.4] - 2026-11-27
+
+### Fixed
+
+- Dots TTS now starts with TorchAudio 2.11 and newer PyTorch versions. Rerun the Suite installer after updating to pick up the patched Dots runtime (#384).
+
+## [5.11.3] - 2026-11-26
+
+### Fixed
+
+- Adapter fallbacks now report the original import error when an engine adapter fails to load. Thanks @sarankumar1325 (#388).
+
+## [5.11.2] - 2026-11-26
+
+### Fixed
+
+- Fix a Qwen3-ASR Shared Runtime startup crash when OpenSeeFace has been loaded (#387).
+
+## [5.11.1] - 2026-11-24
+
+### Added
+
+- ZONOS3-Mini can emphasize selected words in TTS Text and TTS SRT. Choose **Emphasize Text** in the multiline TTS Tag Editor or type `{words:strength}`. The ComfyUI console shows the words and strength for each chunk.
+
+## [5.11.0] - 2026-11-19
+
+### Added
+
+- Add ZONOS3-Mini to TTS Text and TTS SRT with 44.1 kHz output, 44 languages, 30 built-in voices, and voice cloning from reference audio. Thanks @Ryu1845 for the integration (#386).
+  - Choose Fast CUDA-graph inference or the Reference backend. Fast uses Triton and requires launching ComfyUI with `--disable-cuda-malloc`. Auto uses Reference when Fast is unavailable.
+  - Shape voice characteristics, delivery, and emotion with sliders, a six-axis radar, and an effect timing graph. Apply steering to individual segments with absolute or signed emotion tags.
+
+### Changed
+
+- Organize the Multiline TTS Tag Editor into Character, Parameters, and Inline Tags tabs. Character includes language selection and presets. Parameters includes IndexTTS-2 and ZONOS3-Mini steering, and Inline Tags contains engine-specific speech cues.
+- Allow up to 20,000 characters per TTS Text chunk, with a default of 400.
+
+### Fixed
+
+- Keep explicit pauses at the requested duration when combining chunks. Split long sentences and oversized words at the configured chunk limit.
+- Resolve `uk` to Ukrainian. Use `en-gb` for British English in ZONOS3-Mini.
+
+## [5.10.9] - 2026-11-14
+
+### Fixed
+
+- Fix Shared Runtime installation failing with `No module named 'utils.runtimes'` on Windows Portable Python (#382).
+- Fix MOSS-TTS 1.7B generation failures with newer Transformers releases (#381).
+
+## [5.10.8] - 2026-11-05
+
+### Changed
+
+- Update IndexTTS streaming and low-VRAM tooltips
+
+### Fixed
+
+- Fix IndexTTS streaming generation failures
+- Fix IndexTTS crashes when stream_return is enabled
+
+### Removed
+
+- Remove the unused more_segment_before control while preserving saved workflows
+## [5.10.7] - 2026-10-31
+
+### Changed
+
+- Improve Silent Speech Analyzer phrase grouping across brief mouth closures
+- Update MediaPipe installation to preserve existing NumPy and OpenCV packages
+- Update viseme and word-prediction descriptions to clarify experimental limitations
+
+### Fixed
+
+- Fix Silent Speech Analyzer compatibility with current MediaPipe releases
+- Fix OpenSeeFace video previews and crashes when word prediction is enabled
+- Fix Silent Speech Analyzer cached timing and movement outputs when filter settings change
+## [5.10.6] - 2026-10-31
+
+### Fixed
+
+- Fix TTS Audio Suite installation unnecessarily downgrading compatible NumPy 2.3+ environments
+- Fix TTS Audio Suite audio dependency checks while retaining the NumPy major-version compatibility boundary
+- Fix Step Audio EditX and OpenSeeFace use of removed NumPy aliases
+- Fix VoiceFixer startup and model downloads when ComfyUI launches without activating its Python environment
+- Fix ChatterBox, F5-TTS, Higgs Audio 2, RVC and VibeVoice bundled imports and preserve ComfyUI utility modules
+## [5.10.5] - 2026-10-24
+
+### Fixed
+
+- Fix TTS Text narrator dropdown showing only none when another extension registers nonstandard model-folder metadata (#375)
+- Fix shared model-path validation failing during OmniVoice loading in affected installations while preserving file-access restrictions
+## [5.10.4] - 2026-10-17
+
+### Fixed
+
+- Fix IndexTTS-2 and IndexTTS-2.5 retaining GPU memory after unloading (PR #373, thanks @wandermyz)
+- Fix IndexTTS-2 low-VRAM mode loading all model components onto the GPU after a reload
+- Fix IndexTTS accelerated generation keeping extra GPU memory occupied after unloading
+## [5.10.3] - 2026-10-15
+
+### Added
+
+- Add MOSS-TTS live INT8 and 4-bit NF4 quantization to reduce GPU memory use with existing checkpoints
+- Add MOSS-TTS quantization options for speech, TTSD dialogue, Voice Designer, and Sound Effects v1
+
+### Changed
+
+- Improve MOSS-TTS quantized model unloading and reloading while preserving existing workflow settings
+## [5.10.2] - 2026-10-10
+
+### Added
+
+- Add Voice Capture playback, waveform preview, and start/end trimming controls
+
+### Changed
+
+- Improve Voice Capture so recording saves a clip without running the workflow
+- Update Voice Capture workflows to use the saved clip only when the user clicks Run; existing workflows need an initial recording
+
+### Fixed
+
+- Fix Voice Capture unused bottom space and allow resizing down to the preview controls
+## [5.10.1] - 2026-10-10
+
+### Fixed
+
+- Fix Voice Capture reusing an old recording when running an unchanged workflow
+- Fix Voice Capture requiring a setting change before recording again
 ## [5.10.0] - 2026-10-09
 
 ### Added

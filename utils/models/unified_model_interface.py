@@ -163,6 +163,11 @@ class UnifiedModelInterface:
                     from utils.models.comfyui_model_wrapper.cache_utils import invalidate_all_caches
                     invalidate_all_caches()
 
+        if config.engine_name == "gigaam_asr" and config.model_type == "asr":
+            for existing_key in list(tts_model_manager._model_cache):
+                if existing_key.startswith("gigaam_asr_asr_") and existing_key != cache_key:
+                    tts_model_manager.remove_model(existing_key)
+
         # Get existing model if cached
         wrapper = tts_model_manager.get_model(cache_key)
         if wrapper is not None:
@@ -1506,6 +1511,7 @@ def register_moss_tts_factory():
             dtype=dtype,
             attn_implementation=attn_implementation,
             lora_adapter=lora_adapter,
+            quantization=additional_params.get("quantization", "none"),
         )
         engine._ensure_model_loaded()
         print(f"✅ MOSS-TTS model '{model_name}' loaded successfully")
@@ -1806,6 +1812,33 @@ def register_omnivoice_factory():
     unified_model_interface.register_model_factory("omnivoice", "tts", omnivoice_factory)
 
 
+def register_zonos3_mini_factory():
+    """Register ZONOS3-Mini model factory."""
+
+    def zonos3_mini_factory(config: ModelLoadConfig):
+        """Factory for ZONOS3-Mini (official fast engine or reference implementation) with ComfyUI integration."""
+        model_name = config.model_name or "ZONOS3-Mini"
+        device = config.device or "auto"
+        additional_params = config.additional_params or {}
+        dtype = additional_params.get("dtype", "auto")
+        engine_mode = additional_params.get("engine", "auto")
+
+        from engines.zonos3_mini.zonos3_mini_engine import Zonos3MiniEngine
+
+        print(f"🔄 Loading ZONOS3-Mini model via unified interface: {model_name}")
+        engine = Zonos3MiniEngine(
+            model_name=model_name,
+            device=device,
+            dtype=dtype,
+            engine=engine_mode,
+        )
+        engine._ensure_model_loaded()
+        print(f"✅ ZONOS3-Mini model '{model_name}' ready")
+        return engine
+
+    unified_model_interface.register_model_factory("zonos3_mini", "tts", zonos3_mini_factory)
+
+
 def register_qwen3_asr_factory():
     """Register Qwen3-ASR model factory"""
     def qwen3_asr_factory(config: ModelLoadConfig):
@@ -1999,6 +2032,45 @@ def register_granite_asr_factory():
     unified_model_interface.register_model_factory("granite_asr", "asr", granite_asr_factory)
 
 
+def register_gigaam_asr_factory():
+    """Register the ONNX and PyTorch GigaAM runtimes."""
+
+    def gigaam_asr_factory(config: ModelLoadConfig):
+        backend = config.additional_params.get("backend", "onnx")
+        if backend == "pytorch":
+            from engines.gigaam_asr.torch_runtime import TorchGigaamModel
+
+            precision = config.additional_params["precision"]
+            variant = f"{config.model_name} (PyTorch, {precision}, {config.device})"
+            print(f"🔄 Loading GigaAM ASR: {variant}")
+            runtime = TorchGigaamModel(config.model_name, precision, config.device)
+            print(f"✅ GigaAM ASR ready: {variant}")
+            return runtime
+
+        if backend != "onnx":
+            raise ValueError("GigaAM backend must be onnx or pytorch.")
+        if config.device != "cpu":
+            raise ValueError("GigaAM ONNX requires device=cpu.")
+
+        from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
+
+        if config.model_name == MULTILINGUAL_MODEL_NAME:
+            from engines.gigaam_asr.runtime import GigaAMASRRuntime as runtime_class
+        elif config.model_name == V4_CTC_MODEL_NAME:
+            from engines.gigaam_asr.v4_ctc import GigaAMV4CTCRuntime as runtime_class
+        else:
+            raise ValueError(f"Unsupported GigaAM ASR model '{config.model_name}'.")
+
+        precision = config.additional_params.get("precision", DEFAULT_PRECISION)
+        variant = f"(precision={precision}) model={config.model_name}"
+        print(f"🔄 Loading GigaAM ASR on CPU {variant}")
+        runtime = runtime_class(precision=precision)
+        print(f"✅ GigaAM ASR loaded on CPU {variant}")
+        return runtime
+
+    unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)
+
+
 def initialize_all_factories():
     """Initialize all model factories"""
     register_chatterbox_factory()
@@ -2019,9 +2091,11 @@ def initialize_all_factories():
     register_dots_tts_factory()
     register_dramabox_factory()
     register_omnivoice_factory()
+    register_zonos3_mini_factory()
     register_qwen3_asr_factory()
     register_qwen3_aligner_factory()
     register_granite_asr_factory()
+    register_gigaam_asr_factory()
 
 
 # Auto-initialize on import

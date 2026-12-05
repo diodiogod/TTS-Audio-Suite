@@ -18,6 +18,7 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
 from utils.downloads.unified_downloader import unified_downloader
+from utils.hf_download_logging import print_model_download_banner
 from utils.models.extra_paths import get_preferred_download_path, find_model_in_paths
 from utils.models.step_audio_editx_checkpoints import (
     DEFAULT_MODEL_NAME, LEGACY_MODEL_NAME, MODEL_CHECKPOINTS, TOKENIZER_REVISION,
@@ -146,15 +147,12 @@ class StepAudioEditXDownloader:
         # Target directory
         model_dir = os.path.join(self.base_path, model_name)
 
-        print(f"\n{'='*60}")
-        print(f"📦 Step Audio EditX Model Download")
-        print(f"{'='*60}")
-        print(f"Model: {model_name}")
-        print(f"Description: {description}")
-        print(f"Repository: {repo_id}")
-        print(f"Target: {model_dir}")
-        print(f"Files: {len(files)} files")
-        print(f"{'='*60}\n")
+        print_model_download_banner(
+            model_name, repo_id, model_dir,
+            title="Step Audio EditX Model Download",
+            description=description,
+            details=(("Files", f"{len(files)} files"),),
+        )
 
         check_files = self.required_files(model_name)
         additional_downloads = model_info.get("additional_downloads", [])
@@ -193,6 +191,7 @@ class StepAudioEditXDownloader:
                     revision=model_info.get("revision"),
                     force_download=force,
                     target_dir=model_dir,
+                    show_banner=False,
                 )
 
                 # Download additional files from other repos if specified
@@ -210,6 +209,7 @@ class StepAudioEditXDownloader:
                         revision=additional.get("revision"),
                         force_download=force,
                         target_dir=model_dir,
+                        show_banner=False,
                     )
 
             if self._is_model_complete(model_dir, check_files):

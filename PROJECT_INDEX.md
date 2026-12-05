@@ -41,16 +41,18 @@
 | Qwen3-TTS | `qwen3_tts_adapter.py` | `nodes/qwen3_tts/qwen3_tts_processor.py` | same folder | `qwen3_tts_engine_node.py` |
 | MOSS-TTS | `moss_tts_adapter.py` | `nodes/moss_tts/moss_tts_processor.py` | `moss_tts_srt_processor.py` | `moss_tts_engine_node.py` |
 | Granite ASR | `asr_granite_adapter.py` | — | — | `granite_asr_engine_node.py` |
+| GigaAM ASR | `asr_gigaam_adapter.py` | — | — | `gigaam_asr_engine_node.py` |
 | Echo-TTS | `echo_tts_adapter.py` | `nodes/echo_tts/echo_tts_processor.py` | `echo_tts_srt_processor.py` | `echo_tts_engine_node.py` |
 | Fish Audio S2 Pro | `fish_audio_s2_adapter.py` | `nodes/fish_audio_s2/fish_audio_s2_processor.py` | `fish_audio_s2_srt_processor.py` | `fish_audio_s2_engine_node.py` |
 | Dots TTS | `dots_tts_adapter.py` | `nodes/dots_tts/dots_tts_processor.py` | `dots_tts_srt_processor.py` | `dots_tts_engine_node.py` |
 | DramaBox | `dramabox_adapter.py` | `nodes/dramabox/dramabox_processor.py` | `dramabox_srt_processor.py` | `dramabox_engine_node.py` |
 | OmniVoice | `omnivoice_adapter.py` | `nodes/omnivoice/omnivoice_processor.py` | `omnivoice_srt_processor.py` | `omnivoice_engine_node.py` |
+| ZONOS3-Mini | `zonos3_mini_adapter.py` | `nodes/zonos3_mini/zonos3_mini_processor.py` | `zonos3_mini_srt_processor.py` | `zonos3_mini_engine_node.py` (+ `zonos3_mini_steering_nodes.py`) |
 | MOSS-SoundEffect v2 | `moss_soundeffect_v2_adapter.py` | — | — | `moss_soundeffect_v2_engine_node.py` |
 | RVC | — | `engines/rvc/` | — | `rvc_engine_node.py` |
 
 **Engine implementations live in:**
-- `engines/chatterbox/`, `engines/chatterbox_official_23lang/`, `engines/f5tts/`, `engines/higgs_audio/`, `engines/higgs_audio_v3/`, `engines/vibevoice_engine/`, `engines/step_audio_editx/`, `engines/cosyvoice/`, `engines/qwen3_tts/`, `engines/qwen3_asr/`, `engines/moss_tts/`, `engines/moss_soundeffect_v2/`, `engines/granite_asr/`, `engines/echo_tts/`, `engines/fish_audio_s2/`, `engines/dots_tts/`, `engines/dramabox/`, `engines/omnivoice/`, `engines/rvc/`
+- `engines/chatterbox/`, `engines/chatterbox_official_23lang/`, `engines/f5tts/`, `engines/higgs_audio/`, `engines/higgs_audio_v3/`, `engines/vibevoice_engine/`, `engines/step_audio_editx/`, `engines/cosyvoice/`, `engines/qwen3_tts/`, `engines/qwen3_asr/`, `engines/moss_tts/`, `engines/moss_soundeffect_v2/`, `engines/granite_asr/`, `engines/echo_tts/`, `engines/fish_audio_s2/`, `engines/dots_tts/`, `engines/dramabox/`, `engines/omnivoice/`, `engines/zonos3_mini/` (vendored official `zonos3` reference package under `vendor/`), `engines/rvc/`
 
 ## Documentation Files
 
@@ -133,7 +135,7 @@
 ### Audio / Video Nodes
 - `nodes/audio/analyzer_node.py` - Audio Wave Analyzer
 - `nodes/audio/vocal_removal_node.py` - Vocal/instrumental separation
-- `nodes/audio/recorder_node.py` - Microphone recording
+- `nodes/audio/recorder_node.py` - Saved microphone clip output with independent recording, preview, and trimming controls
 - `nodes/audio/merge_audio_node.py` - Audio mixing
 - `nodes/video/mouth_movement_analyzer_node.py` - Silent speech timing extractor
 - `nodes/models/load_rvc_model_node.py` - RVC model loader
@@ -162,6 +164,8 @@
   - Higgs Audio 2
 
 ### Audio (`utils/audio/`)
+- `voice_capture.py`, `voice_capture_api.py` - Background microphone recording and standalone capture controls; saved clips in ComfyUI input/voice_capture/
+- `trim.py` - Shared audio-range selection for Character Voices and Voice Capture
 - `processing.py` - Tensor manipulation, normalization, format conversion
 - `cache.py` - Unified TTS caching system
 - `chunk_combiner.py` - Smart chunk combination (auto/concatenate/crossfade/silence_padding)

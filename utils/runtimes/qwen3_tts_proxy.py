@@ -34,6 +34,7 @@ class Qwen3TTSIsolatedProxy:
         self.dtype = self._resolve_dtype(config.additional_params.get("dtype", "auto"))
         self.attn_implementation = config.additional_params.get("attn_implementation", "auto")
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.currently_used = True

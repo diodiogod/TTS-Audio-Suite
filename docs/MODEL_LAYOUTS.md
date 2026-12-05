@@ -104,17 +104,11 @@ ComfyUI/models/voices/
 
 Requirements:
 
-- WAV, clean speech, 5-30s (24kHz recommended).
+- Clean speech, shorter than 12 seconds, with a little trailing silence.
 - Text must match spoken audio.
 - Naming: `name.wav` + `name.reference.txt` (preferred) or `name.txt`.
 
-Inference guidelines:
-
-1. Keep reference audio under ~12s with a little trailing silence.
-2. Use uppercase letter-by-letter only when desired.
-3. Use spaces/punctuation for explicit pauses.
-4. Keep a space after sentence-ending punctuation.
-5. For Chinese output, preprocess numbers if needed.
+See [F5-TTS Reference and Inference Guidelines](F5_TTS_REFERENCE_GUIDE.md) for sample rates, reference clipping, pacing, and text preparation.
 
 ## Higgs Audio 2
 
@@ -365,6 +359,57 @@ Notes:
 - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
 - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
 
+## GigaAM ASR
+
+### Multilingual-v2
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+├── config.json
+├── manifest.json
+├── multilingual_v2_rnnt_encoder.int8.onnx
+├── multilingual_v2_rnnt_advance.onnx
+├── multilingual_v2_rnnt_mel.npz
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+├── LICENSE
+├── LICENSE-APACHE-2.0
+└── NOTICE
+```
+
+INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+| Subdirectory | Encoder files from that package |
+| --- | --- |
+| `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+| `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+| `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
+### v4 CTC
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+├── preprocessor.onnx
+├── tokens.txt
+└── model.int8.onnx
+```
+
+Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
+
+### Official PyTorch checkpoints
+
+```text
+ComfyUI/models/TTS/gigaam_asr/pytorch/
+├── v4_ctc.ckpt
+├── multilingual_v2_rnnt.ckpt
+├── multilingual_v2_rnnt_raw_tokenizer.model
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+└── vad.ckpt
+```
+
+The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
+
 ## Echo-TTS
 
 ```text
@@ -470,3 +515,41 @@ Notes:
 - Native sample rate is 24kHz.
 - The main OmniVoice model stays in the main Transformers 5 environment.
 - Voice cloning requires reference audio plus explicit reference text in this suite.
+
+## ZONOS3-Mini
+
+```text
+ComfyUI/models/TTS/zonos3_mini/
+└── ZONOS3-Mini/
+```
+
+Model contents (the layout of the `Zyphra/ZONOS3-Mini` repository):
+
+```text
+ComfyUI/models/TTS/zonos3_mini/ZONOS3-Mini/
+├── lm/zonos3_mini/
+│   ├── model.pth                                   (1.77 GB)
+│   ├── params.json
+│   ├── tokenizer/superbpe8192.json
+│   └── text_rows/pause_tokens_s5000.pt
+├── autoencoder/
+│   ├── generator.pt                                (7.96 GB)
+│   ├── heads/keep2_plain/
+│   │   ├── config_full_unfreezeall_mr_drop30_4x10.json
+│   │   └── step_0050000.pt                         (0.52 GB)
+│   ├── heads/full_mr/                              (optional, decoder = full_mr)
+│   │   ├── config_full_unfreezeall_mr.json
+│   │   └── step_0050000.pt                         (4.01 GB)
+│   └── teacher/                                    (optional, voice_mode = reference)
+│       ├── config.json
+│       └── model.safetensors                       (0.77 GB)
+└── speaker_encoders/ownmect_s2/ckpt_0037.pth       (50 MB)
+```
+
+Notes:
+
+- Downloads into a dedicated `zonos3_mini/` folder; optional parts are fetched the first time they are selected.
+- Other complete model folders placed under `zonos3_mini/` appear in the engine node as `local:<folder>`.
+- Native sample rate is 44.1kHz.
+- Runs in the main environment with Zyphra's bundled inference code. Fast requires `cuda:0`, bfloat16, and Triton (`triton-windows` on Windows). Start ComfyUI with `--disable-cuda-malloc` for Fast. Auto falls back to Reference when Fast is unavailable. Reference runs on CPU or CUDA.
+- Voice cloning needs reference audio only; no reference transcript is used.

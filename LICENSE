@@ -40,12 +40,14 @@ The project code is MIT. Model weights carry their own licenses:
   CosyVoice3           Apache-2.0                                                Yes
   Qwen3-TTS            Apache-2.0                                                Yes
   Granite ASR          Apache-2.0                                                Yes
+  GigaAM ASR           MIT (Apache-2.0 components)                               Yes
   Step Audio EditX     Apache-2.0 (verify before commercial use)                 Conditional
   Echo-TTS             CC-BY-NC-SA-4.0                                           No
   Fish Audio S2 Pro    Fish Audio Research License                               No
   Dots TTS             Apache-2.0                                                Yes
   DramaBox             LTX-2 Community License                                   Conditional
   OmniVoice            Apache-2.0                                                Yes
+  ZONOS3-Mini          Apache-2.0 weights, MIT code                              Yes
   MOSS-TTS             Apache-2.0                                                Yes
   MOSS-SoundEffect v2  Apache-2.0                                                Yes
   RVC                  MIT (framework); community models vary                    Varies
