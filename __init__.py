@@ -356,6 +356,10 @@ def setup_api_routes():
 
         from utils.voice.alias_api import register_character_alias_routes
         register_character_alias_routes(PromptServer.instance.routes, web)
+        from utils.audio_cpp.capability_api import register_audio_cpp_capability_routes
+        register_audio_cpp_capability_routes(PromptServer.instance.routes, web)
+        from utils.audio_cpp.setup_api import register_audio_cpp_setup_routes
+        register_audio_cpp_setup_routes(PromptServer.instance.routes, web)
         from utils.runtimes.settings_api import register_runtime_settings_routes
         register_runtime_settings_routes(PromptServer.instance.routes, web)
         from utils.audio.voice_capture_api import register_voice_capture_routes

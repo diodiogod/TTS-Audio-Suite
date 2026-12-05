@@ -55,6 +55,30 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 <!-- ENGINE_COMPARISON_END -->
 
+## Audio.cpp in ComfyUI
+
+The optional **Audio.cpp Multi-TTS Engine** connects to the Suite's existing TTS Text, TTS SRT, ASR Transcribe, and Voice Changer nodes. The Suite's native engines remain available with no change to their setup or workflows.
+
+<!-- AUDIO_CPP_MODEL_TABLE_START -->
+
+> **Catalog snapshot: December 2, 2026 · Audio.cpp v0.9.7.** This is what we’ve documented from the Audio.cpp catalog and model research so far. Your installed runtime may offer newer models or more packages. Being listed does not mean a model or feature has been tested in ComfyUI.
+
+This snapshot includes **105 model families and 368 selectable packages**. Here are a few starting points:
+
+| Model / package | Task | Original release | Est. download | Languages | What it offers |
+| --- | --- | --- | --- | --- | --- |
+| [Kokoro 82M Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`kokoro_tts` | TTS / SRT | [2025-01-27](<https://huggingface.co/hexgrad/Kokoro-82M/blob/55bb9b01502af2e69d1961bc4c31d45e24ebf4b8/README.md>) (family) | 181 MiB | 9 listed (family) | Built-in voices (upstream); No reference audio. Not Suite-tested. |
+| [PocketTTS English Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`pocket_tts` | TTS / SRT | [2026-01-13](<https://kyutai.org/blog/2026-01-13-pocket-tts/>) (family) | 128 MiB | 7 listed (family) | Optional voice cloning. |
+| [Oruk Fourier 2B (English, local noncommercial use)](docs/AUDIO_CPP_MODELS.md#asr)<br>`qwen3_asr` | ASR | [2026-11-22](<https://huggingface.co/oruk/oruk-fourier-2b/commit/8c2a8871f130>) | 3.81 GiB | English | Word timestamps with optional aligner; Diarization unverified; CC BY-NC 4.0. |
+| [VibeVoice ASR Streaming 7B Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#asr)<br>`vibevoice_asr_streaming` | ASR | [2026-09-03](<https://github.com/microsoft/VibeVoice>) (family) | 9.18 GiB | 10 listed (family) | Timing unverified; Speaker turns (upstream). Not Suite-tested. |
+| [SeedVC-MLX Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#voice-conversion)<br>`seed_vc` | VC | [2024-04-16](<https://github.com/Plachtaa/seed-vc#changelogs>) (family) | 2.91 GiB | Language-agnostic | Converts source audio to match a target voice; target reference audio required. |
+
+[Browse the full Audio.cpp model tables →](docs/AUDIO_CPP_MODELS.md)
+
+<!-- AUDIO_CPP_MODEL_TABLE_END -->
+
+[Set up Audio.cpp](#optional-audiocpp-setup) · [Browse Audio.cpp's upstream model table](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/README.md#supported-models) · [Check model licenses](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/model_licenses.md)
+
 ## 🚀 Project Evolution Timeline
 
 ```
@@ -356,7 +380,7 @@ dataset formats, training workflow, adapter loading, and CPU-safe preflight.
 
 - **Voice Cloning from Reference Audio**: Upload any 30+ second audio file for voice replication
 - **Multi-Language Support**: English (tested), with potential support for Chinese, Korean, German, and Spanish (based on model training data)
-- **Character Switching**: Use `[CharacterName]` syntax for multi-speaker dialogues
+- **Character Switching**: Custom mode uses `[CharacterName]` tags and generates each voice separately. The Suite's native Higgs Audio 2 modes currently wire two voices (`[SPEAKER0]` and `[SPEAKER1]`); this is a Suite limitation, not a model speaker limit.
 - **Advanced Generation Control**: Fine-tune temperature, top-p, top-k, and token limits
 - **Smart Chunking**: Automatic handling of unlimited text length with seamless audio combination
 - **Intelligent Caching**: Instant regeneration of previously processed content
@@ -1247,6 +1271,27 @@ The UI and installer read the same file. With a custom ComfyUI user directory, u
 
 </details>
 
+### Optional audio.cpp setup
+
+The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup currently supports Windows.
+
+1. Click **Setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
+2. Choose **Automatic**, **NVIDIA GPU**, or **CPU**. Click **Install with ComfyUI Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
+3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
+4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
+
+The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action. Advanced users can also configure an existing executable or external server in the machine-local settings file shown by the dialog.
+
+The engine panel shows **On disk** next to the size when the selected package and its known dependencies are present in your configured model folders, even if the server is stopped. This checks the exact package selected by `package_id` (the recommended package when set to `auto`) without loading or downloading it.
+
+For local **VibeVoice**, choose **Native Multi-Speaker** in the Audio.cpp engine to generate a tagged `[Alice]` / `[Bob]` dialogue in one TTS Text request, or one request per compatible TTS SRT cue. Connect the first voice to **opt_narrator**, then the other voices to **Speaker 2–4**, or use saved character voices for the tags. SRT keeps speaker assignments consistent across cues and uses **Custom Character Switching** for cues with features such as pause tags or per-turn settings. Custom remains the default.
+
+The same mode is experimental for **Fish S2 Pro**, **Fish Drama 3**, and **MOSS-TTSD**. Both Fish families need audio and its matching transcript for each speaker. Fish S2 Pro exposes more inputs as you connect them: the Suite does not set a fixed speaker count, but the references and dialogue still have to fit the model's context. Fish Drama 3 has 16 speaker tags, and MOSS-TTSD supports five speakers. MOSS-TTSD can generate voices for speakers without a reference; any cloned voice needs both audio and its transcript.
+
+**Native bracket cues:** In Audio.cpp TTS Text or SRT, put a backslash before a model's bracket tag so the Suite doesn't treat it as a character or pause. For example, `[Alice] You got me. \[laughs]` selects Alice and sends `[laughs]` to the model. Use only cues supported by the selected model; the Suite does not translate them. Ordinary `[Character]` and `[pause:500ms]` tags still follow the Suite's rules.
+
+To skip preparation during future Manager updates and repairs, uncheck **Keep this runtime prepared**. Existing files are kept.
+
 ### Option 2: Manual Installation
 
 **Same intelligent installer, manual setup:**
@@ -1578,6 +1623,10 @@ Your support helps maintain and improve this project for the entire community!
 ## 📁 Example Workflows
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
+
+### ⚙️ Audio.cpp Integration
+
+**[Download the Audio.cpp example workflow](example_workflows/Audio.cpp%20Integration.json)** — try several Audio.cpp models through the Suite's unified nodes in one workflow: text-to-speech, SRT-to-speech, voice conversion, transcription, and timed subtitles. The examples use small model packages, and the workflow includes first-time setup instructions.
 
 ### 🆕 Unified Workflows (v4.5+)
 

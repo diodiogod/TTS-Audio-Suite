@@ -79,6 +79,11 @@ FL-MCP process-control permission is not required for this loop. An authorized c
 
 REST access does not imply browser/canvas access. Before starting the implementation session:
 
+When starting a customized validation server yourself, wait until that server owns
+its port before running the launcher with `-AttachOnly`. For an isolated user
+directory, also pass `-ExpectedUserDirectory <directory>`. This checks the live
+server arguments and refuses to start a second default server during startup.
+
 1. Open ComfyUI and obtain the persistent FL-MCP browser session ID from its panel or the backend session endpoint.
 2. Configure the MCP client process with:
 
@@ -126,6 +131,7 @@ Tool names can change between FL-MCP versions. Discover the connected server's a
 - Open or construct a minimal workflow.
 - Verify important widget values and connections with targeted node/workflow calls. Fetch full workflow JSON only when construction, migration, or debugging requires it.
 - Capture a canvas screenshot only when UI layout, dynamic widgets, or visual state is part of the change or useful failure evidence.
+- For filterable dialogs, measure the outer bounds in a browser with many, one, and zero matches. The dialog should only change size with the viewport; scroll its contents instead. For catalog filters, check both Require and Exclude against the same real catalog scope. Together they should cover every package, including siblings with different capabilities and packages with unknown metadata.
 
 ### 3. Run the smallest real generation
 
@@ -142,6 +148,7 @@ For every TTS engine:
 
 - Run TTS Text.
 - Run SRT with at least two subtitle entries.
+- When an engine exposes native dialogue and custom switching, run both modes and any advertised SRT fallback. Inspect the actual backend payload in adapter tests; routing-only mocks do not verify each mode's prompt and reference format.
 - Run one supported character, narrator, or reference-audio path as applicable.
 - Run pause tags.
 - Run one real engine-specific parameter switch when supported.

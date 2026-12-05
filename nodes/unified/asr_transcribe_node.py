@@ -68,7 +68,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
         return {
             "required": {
                 "engine": ("TTS_ENGINE", {
-                    "tooltip": "ASR-capable engine configuration (for example Qwen3-TTS Engine, Granite ASR Engine, or GigaAM ASR Engine). This node auto-routes to the correct ASR adapter based on the engine type."
+                    "tooltip": "Connect an ASR-capable engine: Qwen3-TTS, Granite ASR, GigaAM ASR, or an Audio.cpp family marked ASR. The node routes to the right adapter and preserves available timing and speaker data."
                 }),
                 "audio": (any_typ, {
                     "tooltip": "Audio to transcribe. Accepts AUDIO, Character Voices output, or VideoHelper audio."
@@ -127,7 +127,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "timestamps": (["none", "word"], {
                     "default": "none",
-                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGigaAM PyTorch provides native word timings. GigaAM ONNX requires none.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
+                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, except native speaker turns may still carry segment timing\n• word: Request word timings when supported for use with Text to SRT Builder\n\nGigaAM: PyTorch provides native word timings; ONNX requires none.\nGranite: plus provides native word timings with diarization off. Other timing paths use the Qwen forced aligner.\nAudio.cpp: preserves available native timings. Qwen3-ASR needs its optional forced aligner for word timings; without it the run continues with text only."
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
@@ -143,7 +143,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "diarization": ("BOOLEAN", {
                     "default": False,
-                    "tooltip": "Speaker Diarization (Speaker Attribution):\n• True: Attribute speech to speakers if supported (for example [Speaker 1] hello)\n• False: Plain transcription without speaker turns\n\nKeep diarization off when using GigaAM.\n\nGranite note: Native speaker attribution is supported on the 'plus' model variant. If combined with word-level timestamps, the system automatically uses the Qwen forced aligner to time-align the speakers' words."
+                    "tooltip": "Speaker attribution:\n• True: Preserve speaker turns when supported\n• False: Plain transcription without speaker turns\n\nKeep diarization off for GigaAM. Granite 4.1 plus provides native speaker turns and uses the Qwen forced aligner when word timings are also requested. Audio.cpp preserves speaker turns when the selected model returns them and warns otherwise."
                 }),
             }
         }
@@ -208,6 +208,13 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
             engine_cfg = engine.get("config", engine)
             cache_data = {
                 "engine_type": engine_type,
+                "family": engine_cfg.get("family"),
+                "package_id": engine_cfg.get("package_id"),
+                "model_id": engine_cfg.get("model_id"),
+                "model_path": engine_cfg.get("model_path"),
+                "connection_mode": engine_cfg.get("connection_mode"),
+                "server_url": engine_cfg.get("server_url"),
+                "advanced_options": str(engine_cfg.get("advanced_options", {})),
                 "model_name": engine_cfg.get("model_name"),
                 "model_size": engine_cfg.get("model_size"),
                 "device": engine_cfg.get("device"),
