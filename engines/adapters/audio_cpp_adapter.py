@@ -331,7 +331,9 @@ class AudioCppEngineAdapter:
 
         session = _get_session(self.config)
         family = getattr(session, "family", None) or self.config.get("family")
-        if session.owned:
+        # A manually overridden checkpoint or a remote server may not match
+        # the locally selected catalog package; let its runtime decide.
+        if session.owned and not self.config.get("model_path"):
             from utils.audio_cpp.capabilities import validate_voice_reference_support
 
             validate_voice_reference_support(

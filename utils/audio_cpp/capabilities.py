@@ -304,19 +304,43 @@ VOICE_REFERENCE_HELP = (
 def validate_voice_reference_support(
     family: str, package_id: str, voice_ref: Any, character: str,
 ) -> None:
-    """Reject references only when the selected family/package explicitly disallows them."""
+    """Use the loaded catalog to catch a reference sent to a preset-only model."""
     from .dialogue import reference_transcript
     from utils.voice.reference import effective_voice_audio
 
     if effective_voice_audio(voice_ref) is None and not reference_transcript(voice_ref):
         return
-    family_rule = (_load_overlay().get("families") or {}).get(family, {})
-    package_rule = (_load_research().get("package_metadata") or {}).get(package_id, {})
-    if package_rule.get("accepts_voice_reference", family_rule.get("accepts_voice_reference")) is not False:
+    catalog = load_catalog()
+    family_record = catalog.families.get(family)
+    if family_record is None:
         return
 
-    family_record = load_catalog().families.get(family)
-    name = family_record.display_name if family_record else family
+    # Existing research metadata describes dedicated variants even when their
+    # shared loader handles both preset voices and cloning.
+    package = catalog.packages.get(package_id or family_record.recommended_package_id)
+    voice_mode = None
+    if package and package.family == family:
+        metadata = (_load_research().get("package_metadata") or {}).get(package.id, {})
+        voice_mode = metadata.get("voice_mode")
+    if voice_mode == "clone":
+        return
+    if voice_mode not in {"built_in", "design"}:
+        declared = family_record.raw.get("capabilities") or {}
+        if "built_in_voices" not in declared.get("tts", ()):
+            return  # Absence of cloning metadata alone does not mean unsupported.
+        tasks = set(family_record.runtime_tasks) | set(family_record.raw.get("tasks") or ())
+        speech_tags = {
+            tag for task in ("tts", "clone", "clon", "design", "vdes") for tag in declared.get(task, ())
+        }
+        request_fields = {option.get("name") for option in family_record.options.get("request") or ()}
+        # Require a documented preset selector too. A partial spec that only
+        # lists built-in voices does not establish a reference-input contract.
+        if (not request_fields & {"voice_id", "voice_embedding_file"}
+                or tasks & {"clon", "clone"} or "speaker_reference" in speech_tags
+                or request_fields & {"voice_ref", "reference_text", "multi_reference_cond"}):
+            return
+
+    name = package.display_name if package and voice_mode else family_record.display_name
     raise ValueError(
         f"Audio.cpp {name} does not accept a reference recording or transcript for '{character}'. "
         + VOICE_REFERENCE_HELP

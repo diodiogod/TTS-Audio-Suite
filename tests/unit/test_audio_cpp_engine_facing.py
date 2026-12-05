@@ -55,9 +55,20 @@ class _FakeSession:
 
 
 def test_phonon_rejects_references_but_allows_plain_tts(monkeypatch, tmp_path):
+    from utils.audio_cpp import capabilities
+
     session = _FakeSession()
     session.family = "gradium_phonon"
     session.config["package_id"] = "gradium_phonon_31m_en_q8_0"
+    family_spec = SimpleNamespace(
+        display_name="Gradium Phonon",
+        runtime_tasks=("tts",),
+        raw={"tasks": ["tts"], "capabilities": {"tts": ["built_in_voices", "long_form"]}},
+        options={"request": [{"name": "voice_embedding_file"}]},
+    )
+    monkeypatch.setattr(capabilities, "load_catalog", lambda: SimpleNamespace(
+        families={session.family: family_spec}, packages={},
+    ))
     monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
     adapter = adapter_module.AudioCppEngineAdapter(
         {"family": session.family, "advanced_options": {"voice_embedding_file": "preset.safetensors"}}
@@ -73,12 +84,14 @@ def test_phonon_rejects_references_but_allows_plain_tts(monkeypatch, tmp_path):
     assert "reference_text" not in request and "voice_ref" not in request
 
 
-@pytest.mark.parametrize(("family", "owned"), [("new_family", True), ("gradium_phonon", False)])
-def test_audio_cpp_keeps_server_error_when_reference_support_is_unknown(monkeypatch, family, owned):
+@pytest.mark.parametrize(("family", "owned", "model_path"), [
+    ("new_family", True, ""), ("gradium_phonon", False, ""), ("gradium_phonon", True, "custom.gguf"),
+])
+def test_audio_cpp_keeps_server_error_when_reference_support_is_unknown(monkeypatch, family, owned, model_path):
     session = _FakeSession()
     session.family, session.owned = family, owned
     monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
-    adapter = adapter_module.AudioCppEngineAdapter({"family": family})
+    adapter = adapter_module.AudioCppEngineAdapter({"family": family, "model_path": model_path})
     original = adapter_module.AudioCppHTTPError(
         500, f"unknown {family} request option: reference_text. See the runtime docs.",
         path="/v1/tasks/run", error_type="server_error",

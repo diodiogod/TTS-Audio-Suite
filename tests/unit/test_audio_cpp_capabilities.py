@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -107,17 +108,40 @@ def test_optional_reference_family_accepts_default_voice():
 def test_explicit_package_reference_support_overrides_family_rule(monkeypatch):
     from utils.audio_cpp import capabilities
 
-    monkeypatch.setattr(capabilities, "_load_research", lambda: {
-        "package_metadata": {
-            "allows_clone": {"accepts_voice_reference": True},
-            "fixed_voice": {"accepts_voice_reference": False},
-        },
-    })
+    monkeypatch.setattr(capabilities, "load_catalog", _load_bundled_catalog)
     reference = {"audio_path": "reference.wav"}
-    capabilities.validate_voice_reference_support("gradium_phonon", "allows_clone", reference, "Alice")
-    capabilities.validate_voice_reference_support("unknown_family", "unknown_package", reference, "Alice")
-    with pytest.raises(ValueError, match="does not accept a reference"):
-        capabilities.validate_voice_reference_support("unknown_family", "fixed_voice", reference, "Alice")
+    capabilities.validate_voice_reference_support("qwen3_tts", "qwen3_tts_1_7b_base_q8_0", reference, "Alice")
+    with pytest.raises(ValueError, match="CustomVoice.*does not accept a reference"):
+        capabilities.validate_voice_reference_support("qwen3_tts", "qwen3_tts_1_7b_customvoice_q8_0", reference, "Alice")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("tags", "tasks", "options", "reject"), [
+    (["built_in_voices"], ["tts"], ["voice_id"], True),
+    (["built_in_voices"], ["tts"], [], False),
+    (["built_in_voices"], ["tts", "clon"], ["voice_id"], False),
+    (["built_in_voices"], ["tts"], ["voice_id", "reference_text"], False),
+    (["built_in_voices", "speaker_reference"], ["tts"], ["voice_id"], False),
+    ([], ["tts"], [], False),
+])
+def test_preset_voice_check_uses_catalog_without_suite_model_entries(monkeypatch, tags, tasks, options, reject):
+    from utils.audio_cpp import capabilities
+
+    family = SimpleNamespace(
+        display_name="New model",
+        runtime_tasks=tuple(tasks),
+        raw={"tasks": tasks, "capabilities": {"tts": tags}},
+        options={"request": [{"name": option} for option in options]},
+    )
+    monkeypatch.setattr(capabilities, "load_catalog", lambda: SimpleNamespace(
+        families={"new_family": family}, packages={},
+    ))
+    args = "new_family", "new_package", {"audio_path": "reference.wav"}, "Alice"
+    if reject:
+        with pytest.raises(ValueError, match="New model does not accept a reference"):
+            capabilities.validate_voice_reference_support(*args)
+    else:
+        capabilities.validate_voice_reference_support(*args)
 
 
 @pytest.mark.unit

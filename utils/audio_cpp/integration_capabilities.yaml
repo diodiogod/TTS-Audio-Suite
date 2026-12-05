@@ -214,11 +214,6 @@ families:
       source_type: official_release
       confidence: high
     summary: "Zero-shot cloning; reference audio and its transcript are required."
-  gradium_phonon:
-    suite_support: untested
-    # The released checkpoints accept prepared voices, not reference recordings.
-    # https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/models/gradium_phonon.md#voices
-    accepts_voice_reference: false
   higgs_audio_tts:
     reference_audio: optional
     reference_transcript: optional
