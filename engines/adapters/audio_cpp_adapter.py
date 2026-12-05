@@ -28,7 +28,7 @@ _CACHE_SAMPLE_RATES: Dict[str, int] = {}
 _CACHE_SAMPLE_RATES_LOCK = threading.Lock()
 _REJECTED_REFERENCE_FIELD = re.compile(
     r"\b(?:unknown|unsupported) (?:[\w.-]+ )?request (?:option|field)\s*:\s*"
-    r"""["'\x60]?(voice_ref|reference_text)\b""", re.IGNORECASE,
+    r"""["'\x60]?(?:[\w.-]+\.)?(voice_ref|reference_text)(?![\w-]|\.[\w-])""", re.IGNORECASE,
 )
 
 
@@ -331,15 +331,18 @@ class AudioCppEngineAdapter:
 
         session = _get_session(self.config)
         family = getattr(session, "family", None) or self.config.get("family")
+        label = character_name or "narrator"
+        transcript_policy = "unknown"
         # A manually overridden checkpoint or a remote server may not match
         # the locally selected catalog package; let its runtime decide.
         if session.owned and not self.config.get("model_path"):
-            from utils.audio_cpp.capabilities import validate_voice_reference_support
+            from utils.audio_cpp.capabilities import get_reference_transcript_policy, validate_voice_reference_support
 
             validate_voice_reference_support(
                 family, session.config.get("package_id") or self.config.get("package_id", ""),
-                voice_ref, character_name or "narrator",
+                voice_ref, label,
             )
+            transcript_policy = get_reference_transcript_policy(family)
         if family == "vibevoice":
             # A custom turn has exactly one reference, but the backend still
             # parses a dialogue script and requires a matching speaker label.
@@ -352,21 +355,40 @@ class AudioCppEngineAdapter:
         cleanup_path: Optional[str] = None
         try:
             voice_path, reference_text, audio_component, cleanup_path = self._materialize_reference(voice_ref)
-            cache_key = self._cache_key(
-                stripped,
-                audio_component,
-                reference_text,
-                seed,
-                task,
-                advanced,
-                character_name,
-                session,
-            ) if enable_audio_cache else None
+            explicit_transcripts = [value for key, value in advanced.items()
+                                    if str(key).rsplit(".", 1)[-1] == "reference_text"]
+            if explicit_transcripts or transcript_policy == "unsupported" or (
+                transcript_policy == "unknown" and getattr(session, "rejects_reference_text", False)
+            ):
+                # This is only the Suite-supplied field. Never strip Advanced JSON.
+                reference_text = ""
+            requires_transcript = (
+                (transcript_policy == "required" and (voice_path or task == "clon"))
+                or (transcript_policy == "required_with_audio" and voice_path)
+            )
+            if requires_transcript and not (reference_text or any(str(text or "").strip() for text in explicit_transcripts)):
+                raise ValueError(
+                    f"Audio.cpp {family} requires the transcript matching the reference recording for '{label}'. "
+                    "Connect a character voice with its transcript."
+                )
             if family == "moss_ttsd" and voice_path and reference_text:
                 advanced.setdefault("reference_text", format_dialogue(family, [(1, reference_text)]))
                 reference_text = ""
+
+            def cache_key_for(transcript):
+                return self._cache_key(
+                    stripped, audio_component, transcript, seed, task, advanced, character_name, session,
+                ) if enable_audio_cache else None
+
             request = self._build_request(stripped, voice_path, reference_text, seed, advanced, task)
-            return self._run_generation(session, request, cache_key, character_name or "narrator")
+            # A retry is safe only for the automatically attached transcript,
+            # with the same reference audio still present.
+            audio_only_cache_key = None
+            if transcript_policy == "unknown" and voice_path and reference_text:
+                audio_only_cache_key = lambda: cache_key_for("")
+            return self._run_generation(
+                session, request, cache_key_for(reference_text), label, audio_only_cache_key=audio_only_cache_key,
+            )
         finally:
             if cleanup_path:
                 try:
@@ -374,7 +396,7 @@ class AudioCppEngineAdapter:
                 except FileNotFoundError:
                     pass
 
-    def _run_generation(self, session, request, cache_key, label):
+    def _run_generation(self, session, request, cache_key, label, *, audio_only_cache_key=None):
         if cache_key is not None:
             cached = self.audio_cache.get_cached_audio(cache_key)
             with _CACHE_SAMPLE_RATES_LOCK:
@@ -389,12 +411,25 @@ class AudioCppEngineAdapter:
         except AudioCppHTTPError as exc:
             rejected = _REJECTED_REFERENCE_FIELD.search(str(exc))
             field = rejected[1].lower() if rejected else None
-            if field and (field in request or field in request.get("options", {})):
-                from utils.audio_cpp.capabilities import VOICE_REFERENCE_HELP
+            if field == "reference_text" and audio_only_cache_key is not None and exc.path == "/v1/tasks/run":
+                audio_only_request = dict(request)
+                audio_only_request.pop("reference_text")
+                session.rejects_reference_text = True
+                print(f"audio.cpp: {session.family} rejected the reference transcript; retrying with the same reference audio.")
+                return self._run_generation(session, audio_only_request, audio_only_cache_key(), label)
+            if field and (field in request or any(str(key).rsplit(".", 1)[-1] == field for key in request.get("options", {}))):
+                if field == "reference_text":
+                    help_text = (
+                        "The transcript was rejected, not the recording. Check the transcript setting for this model and task. "
+                        "For audio-only cloning, remove the transcript and keep the reference audio connected."
+                    )
+                else:
+                    from utils.audio_cpp.capabilities import VOICE_REFERENCE_HELP
 
+                    help_text = VOICE_REFERENCE_HELP
                 raise RuntimeError(
                     f"Audio.cpp rejected the voice-reference field '{field}' for '{label}'. "
-                    f"{VOICE_REFERENCE_HELP}\n\nOriginal server error: {exc}"
+                    f"{help_text}\n\nOriginal server error: {exc}"
                 ) from exc
             raise
         waveform, sample_rate = self._normalize_result(result)

@@ -496,6 +496,24 @@ original_releases:
 
 # Genuine package differences that aren't described by family-level metadata.
 package_metadata:
+  # The shared loader has two variants. The 2.5 pronunciation markup and
+  # additional languages are documented per variant, not for all IndexTTS2.
+  index_tts2_q8_0: &index_tts2_original
+    languages: [zh, en]
+  index_tts2_f16: *index_tts2_original
+  index_tts2_orig: *index_tts2_original
+  index_tts2_safetensors: *index_tts2_original
+  index_tts2_5_q8_0: &index_tts2_5
+    languages: [zh, en, ja, es, ar]
+    inline_controls: true
+    original_release:
+      date: "2026-07"
+      precision: month
+      source_url: "https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/models/index_tts2.md#indextts25"
+      source_type: official_repository
+      confidence: medium
+  index_tts2_5_f16: *index_tts2_5
+  index_tts2_5_orig: *index_tts2_5
   m5_tts_50m_voiceclone_f16: &m5_voiceclone
     voice_mode: clone
     original_release: {date: "2026-11-09", precision: day, source_type: hf_commit_proxy, confidence: medium, source_url: "https://huggingface.co/ASLP-lab/M5-TTS-50M-VoiceClone/commit/d9fb0eb50c757badb2b3202471ce5216758e9b74", notes: "First model.safetensors upload for this source checkpoint."}

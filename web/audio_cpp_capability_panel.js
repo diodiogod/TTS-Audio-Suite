@@ -2,6 +2,7 @@ import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { openAudioCppSetup } from "./audio_cpp_setup.js";
 import { createModelPanel, renderModelOverview } from "./audio_cpp_model_details.js";
+import { activeModelFilterCount, modelInlineControls, openAudioCppModelFilters } from "./audio_cpp_model_filters.js";
 
 const TARGET = "AudioCppEngineNode";
 const ENDPOINT = "/api/tts-audio-suite/audio-cpp-capabilities";
@@ -220,12 +221,9 @@ function renderStatus(node, panel, sessions, failed = false) {
     if (status?.pid) {
         const privateGb = status.private_bytes ? ` · ${(status.private_bytes / 1073741824).toFixed(1)} GB private` : "";
         memory.textContent = `PID ${status.pid}${privateGb}`;
-        memory.hidden = false;
-    } else {
-        memory.hidden = true;
     }
-    stop.hidden = !(status?.owned && ["server_ready", "model_ready"].includes(status.state));
-    panel.querySelector(".tts-acpp-runtime").hidden = memory.hidden && stop.hidden;
+    stop.hidden = !(status?.owned && ["server_ready", "model_ready"].includes(state));
+    panel.querySelector(".tts-acpp-runtime").hidden = !status?.pid;
 }
 
 function packageStatusQuery(node) {
@@ -388,6 +386,18 @@ function refreshJobFilterButtons(node, element) {
 function makeJobFilter(node, onChange) {
     node.__ttsAudioCppJobFilter = "all";
     node.__ttsAudioCppFamiliesByJob = {};
+    const filtersByJob = new Map();
+    const browse = document.createElement("button");
+    browse.type = "button";
+    browse.className = "tts-acpp-browse";
+    browse.title = "Find a package by name or capability without changing the current model.";
+    browse.setAttribute("aria-haspopup", "dialog");
+    const updateBrowseButton = () => {
+        const filters = filtersByJob.get(node.__ttsAudioCppJobFilter);
+        const count = filters ? activeModelFilterCount(filters) : 0;
+        browse.textContent = count ? `Filters · ${count}` : "Filters";
+        browse.classList.toggle("active", count > 0);
+    };
     const element = document.createElement("div");
     element.className = "tts-acpp-job-filter";
     element.innerHTML = `<style>
@@ -396,6 +406,8 @@ function makeJobFilter(node, onChange) {
       .tts-acpp-job-button{flex:1 1 0;min-width:0;height:24px;padding:0 8px;border:1px solid var(--border-color,#555);border-radius:999px;background:color-mix(in srgb,var(--comfy-menu-bg,#202020) 82%,#50657a 18%);color:var(--descrip-text,#bbb);cursor:pointer;font:600 11px/1 sans-serif}
       .tts-acpp-job-button:hover{border-color:#718ba4;color:var(--input-text,#eee)}
       .tts-acpp-job-button.active{border-color:#4d9bea;background:color-mix(in srgb,#28638b 72%,var(--comfy-menu-bg,#202020));color:#e3f3ff;box-shadow:0 0 0 1px color-mix(in srgb,#4d9bea 25%,transparent) inset}
+      .tts-acpp-browse{flex:none;height:24px;white-space:nowrap;padding:0 6px;border:1px solid var(--border-color,#555);border-radius:5px;background:var(--comfy-input-bg,#252525);color:var(--input-text,#ddd);font:600 11px/1 sans-serif;cursor:pointer}
+      .tts-acpp-browse:is(:hover,.active){border-color:#4d9bea;color:#c4e6ff}
     </style><span class="tts-acpp-job-label">Models</span>`;
     for (const definition of JOB_FILTERS) {
         const button = document.createElement("button");
@@ -413,12 +425,55 @@ function makeJobFilter(node, onChange) {
                 syncFamilyChoices(node, data, true);
                 node.__ttsAudioCppFamiliesByJob[definition.id] = String(familyWidget?.value || "");
                 refreshJobFilterButtons(node, element);
+                updateBrowseButton();
                 onChange();
             });
         });
         element.append(button);
     }
+    browse.onclick = async () => {
+        browse.disabled = true;
+        try {
+            const data = await manifest();
+            if (!element.isConnected) return;
+            const job = JOB_FILTERS.find(({ id }) => id === node.__ttsAudioCppJobFilter) || JOB_FILTERS[0];
+            if (!filtersByJob.has(job.id)) filtersByJob.set(job.id, { query: "", facets: {} });
+            const familyWidget = widget(node, "family");
+            const packageWidget = widget(node, "package_id");
+            const capability = data.families?.[familyWidget?.value];
+            const readOnlyReason = widget(node, "connection_mode")?.value === "external_server"
+                ? "Browse only: choose the active model on your external server."
+                : String(widget(node, "model_path")?.value || "").trim()
+                  ? "Browse only: clear model_path before choosing a catalog package."
+                  : "";
+            node.__ttsAudioCppCloseFilters = openAudioCppModelFilters({
+                data, job, filters: filtersByJob.get(job.id), readOnlyReason,
+                currentPackageId: !readOnlyReason && capability ? selectedPackageId(node, capability) : "",
+                onChange: updateBrowseButton,
+                onClose: () => {
+                    node.__ttsAudioCppCloseFilters = null;
+                    if (browse.isConnected) browse.focus();
+                },
+                onPick: (family, model) => {
+                    if (readOnlyReason || !familyWidget || !packageWidget) return false;
+                    node.graph?.beforeChange?.();
+                    familyWidget.value = family.id;
+                    syncPackageChoices(node, data, family);
+                    packageWidget.value = model.id;
+                    syncTaskChoices(node, family);
+                    node.graph?.afterChange?.();
+                    onChange();
+                },
+            });
+        } catch (error) {
+            app.extensionManager.toast.add({ severity: "error", summary: "Audio.cpp model filters", detail: error.message });
+        } finally {
+            browse.disabled = false;
+        }
+    };
+    element.append(browse);
     refreshJobFilterButtons(node, element);
+    updateBrowseButton();
 
     return element;
 }
@@ -427,9 +482,10 @@ function makePanel(node) {
     const host = document.createElement("div");
     const panel = createModelPanel();
     panel.querySelector(".tts-acpp-setup").addEventListener("click", openAudioCppSetup);
-    panel.querySelector(".tts-acpp-stop").addEventListener("click", async () => {
+    const stop = panel.querySelector(".tts-acpp-stop");
+    stop.addEventListener("click", async () => {
         const sessionId = node.__ttsAudioCppSessionId;
-        if (!sessionId) return;
+        if (stop.hidden || !sessionId) return;
         const response = await api.fetchApi("/api/tts-audio-suite/audio-cpp-stop", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -514,8 +570,9 @@ function render(node, panel, data, capability) {
     if (suiteTasks.has("voice_conversion")) pills.append(pill("VC", "good", "Voice conversion is wired to the Suite's Unified Voice Changer node."));
     const voiceMode = packageMetadata.voice_mode;
     const referenceRequired = ["required", "required_per_speaker"].includes(capability.reference_audio);
-    if (capability.reference_transcript === "required") {
-        pills.append(pill(referenceRequired ? "Ref + transcript" : "Transcript required", "warn", "Provide the transcript matching the reference audio."));
+    const transcriptPolicy = capability.reference_transcript_policy || capability.reference_transcript;
+    if ((!voiceMode || voiceMode === "clone") && ["required", "required_with_audio"].includes(transcriptPolicy)) {
+        pills.append(pill(referenceRequired ? "Ref + transcript" : "Transcript for cloning", "warn", "Provide the transcript matching the reference audio when cloning a voice."));
     } else if (referenceRequired) {
         pills.append(pill("Reference required", "warn", "Generation requires reference audio."));
     }
@@ -531,7 +588,7 @@ function render(node, panel, data, capability) {
     if (voiceMode === "design" || (!voiceMode && capability.voice_design)) {
         pills.append(pill("Voice design", "info", "Can synthesize from a written voice description."));
     }
-    if (capability.inline_controls) pills.append(pill("Inline controls", "info", "Use the model's native inline controls. The Suite does not translate them."));
+    if (modelInlineControls(capability, selectedPackage)) pills.append(pill("Inline controls", "info", "Use the model's native inline controls. The Suite does not translate them."));
     if (capability.native_multi_speaker?.supported) {
         const { max_speakers, suite_status, references } = capability.native_multi_speaker;
         const experimental = suite_status === "experimental";
@@ -624,6 +681,7 @@ app.registerExtension({
         };
         const removed = nodeType.prototype.onRemoved;
         nodeType.prototype.onRemoved = function() {
+            this.__ttsAudioCppCloseFilters?.();
             clearInterval(this.__ttsAudioCppStatusTimer);
             this.__ttsAudioCppStatusToken = null;
             this.__ttsAudioCppPanelObserver?.disconnect();

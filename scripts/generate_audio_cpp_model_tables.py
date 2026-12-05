@@ -132,14 +132,14 @@ def features(task, family, package):
             "required": "Reference audio required", "required_per_speaker": "Reference audio per speaker",
             "optional": "Optional voice cloning",
         }.get(ref_audio, "Voice cloning"))
-        transcript = family["reference_transcript"]
-        upstream_transcript = family["upstream_reference_transcript"]
-        if transcript in {"required", "optional"}:
-            bits.append(f"Reference transcript {transcript}")
-        elif upstream_transcript in {"required", "optional"}:
-            bits.append(f"Reference transcript {upstream_transcript} (upstream)")
-        elif suite_status(family) == "Wired":
-            bits.append("No reference transcript required")
+        transcript = family["reference_transcript_policy"]
+        if transcript != "unknown":
+            bits.append({
+                "required": "Reference transcript required for cloning",
+                "required_with_audio": "Transcript required with reference audio",
+                "optional": "Accepts a reference transcript",
+                "unsupported": "Audio-only reference (no transcript)",
+            }[transcript])
     elif bits and family["reference_audio"] == "none":
         bits.append("No reference audio")
     if family["native_multi_speaker"]["supported"]:
@@ -153,7 +153,7 @@ def features(task, family, package):
             bits.append("Native dialogue: audio + transcript for cloned speakers")
     elif "multi_speaker" in speech_tags:
         bits.append("Multi-speaker (upstream)")
-    if family["inline_controls"]:
+    if package["metadata"].get("inline_controls", family["inline_controls"]):
         bits.append("Inline controls")
     return "; ".join(bits) or "Speech synthesis"
 

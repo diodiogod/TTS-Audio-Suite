@@ -177,6 +177,10 @@ families:
     summary: "TTS and optional voice cloning."
   fish_audio:
     reference_audio: optional
+    # The request spec marks the field optional overall, but requires it with a WAV.
+    reference_transcript: required_with_audio
+    # The S2 Pro model card documents free-form cues inside the text.
+    inline_controls: true
     native_multi_speaker: {supported: true, max_speakers: null, suite_status: experimental, references: audio_and_transcript}
     original_release:
       date: "2026-03-09"
@@ -188,6 +192,8 @@ families:
   fish_drama3:
     suite_support: untested
     reference_audio: optional
+    # audio.cpp v0.9.7 docs/models/fish_drama3.md lists event tags such as [laughs].
+    inline_controls: true
     native_multi_speaker:
       supported: true
       max_speakers: 16
@@ -337,6 +343,8 @@ families:
     reference_audio: optional
     reference_transcript: optional
     voice_design: true
+    # audio.cpp v0.9.7 docs/models/omnivoice.md lists native nonverbal tags.
+    inline_controls: true
     original_release:
       date: "2026-04"
       precision: month
@@ -385,6 +393,12 @@ families:
       source_type: official_release
       confidence: high
     summary: "TTS with package-dependent cloning or voice design."
+  pocket_tts_small:
+    suite_support: untested
+    reference_audio: optional
+    # v0.9.7 docs/models/pocket_tts_small.md documents audio-only cloning;
+    # the runtime explicitly rejects reference_text.
+    reference_transcript: unsupported
   qwen3_asr:
     suite_tasks: [asr]
     asr_features: {timing: optional_forced_aligner}

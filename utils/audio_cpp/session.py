@@ -227,6 +227,7 @@ class AudioCppSession:
         self._lock = threading.RLock()
         self._closed = False
         self._model_ready_reported = False
+        self.rejects_reference_text = False
         self.ui_session_id = uuid.uuid4().hex
         self._proxy = AudioCppRuntimeProxy(self) if self.owned else None
 

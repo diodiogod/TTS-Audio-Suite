@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,6 +26,14 @@ adapter_module = _load_module("audio_cpp_adapter_test_module", "engines/adapters
 processor_module = _load_module("audio_cpp_processor_test_module", "nodes/audio_cpp/audio_cpp_processor.py")
 srt_module = _load_module("audio_cpp_srt_test_module", "nodes/audio_cpp/audio_cpp_srt_processor.py")
 node_module = _load_module("audio_cpp_engine_node_test_module", "nodes/engines/audio_cpp_engine_node.py")
+
+
+def _write_reference_recording(tmp_path):
+    path = tmp_path / "narrator.wav"
+    with wave.open(str(path), "wb") as recording:
+        recording.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        recording.writeframes(b"\x00\x00" * 160)
+    return path
 
 
 class _FakeSession:
@@ -102,12 +111,123 @@ def test_audio_cpp_keeps_server_error_when_reference_support_is_unknown(monkeypa
         raise original
 
     monkeypatch.setattr(session, "run", run)
-    with pytest.raises(RuntimeError, match=r"rejected the voice-reference field 'reference_text'.*opt_narrator") as exc:
+    with pytest.raises(RuntimeError, match=r"rejected the voice-reference field 'reference_text'.*keep the reference audio") as exc:
         adapter.generate_single("Test.", {"reference_text": "Transcript"}, enable_audio_cache=False)
     assert exc.value.__cause__ is original
     assert str(original) in str(exc.value)
     (request,) = session.requests
     assert request["reference_text"] == "Transcript"
+
+
+@pytest.mark.parametrize(("family", "option", "sends_transcript"), [
+    ("pocket_tts_small", None, False),
+    ("pocket_tts_small", {"name": "reference_text", "required": False}, True),
+    ("catalog_optional", {"name": "reference_text", "required": False}, True),
+    ("catalog_required", {"name": "reference_text", "required": True}, True),
+    ("fish_audio", {"name": "reference_text", "required": False}, True),
+])
+def test_audio_cpp_catalog_transcript_policy_keeps_reference_audio(monkeypatch, tmp_path, family, option, sends_transcript):
+    from utils.audio_cpp import capabilities
+
+    session = _FakeSession()
+    session.family = family
+    spec = SimpleNamespace(
+        runtime_tasks=("tts", "clon"), raw={}, options={"request": [option] if option else []},
+        recommended_package_id="test_package",
+    )
+    monkeypatch.setattr(capabilities, "load_catalog", lambda: SimpleNamespace(families={family: spec}, packages={}))
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    recording = _write_reference_recording(tmp_path)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": family})
+    adapter.generate_single("Read this.", {"audio_path": str(recording), "reference_text": "My clip"}, enable_audio_cache=False)
+    (request,) = session.requests
+    assert request["voice_ref"] == str(recording)
+    assert request.get("reference_text") == ("My clip" if sends_transcript else None)
+
+
+@pytest.mark.parametrize("family", ["catalog_required", "fish_audio"])
+def test_audio_cpp_checks_required_transcript_only_for_reference_generation(monkeypatch, tmp_path, family):
+    from utils.audio_cpp import capabilities
+
+    session = _FakeSession()
+    session.family = family
+    spec = SimpleNamespace(
+        runtime_tasks=("tts", "clon"), raw={}, recommended_package_id="test_package",
+        options={"request": [{"name": "reference_text", "required": family == "catalog_required"}]},
+    )
+    monkeypatch.setattr(capabilities, "load_catalog", lambda: SimpleNamespace(families={family: spec}, packages={}))
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    recording = _write_reference_recording(tmp_path)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": family})
+    with pytest.raises(ValueError, match="requires the transcript matching the reference recording"):
+        adapter.generate_single("Read this.", {"audio_path": str(recording)}, enable_audio_cache=False)
+    assert not session.requests
+    adapter.generate_single("Use a default voice.", enable_audio_cache=False)
+    assert "reference_text" not in session.requests[0]
+
+
+def test_audio_cpp_retries_unknown_transcript_once_and_caches_audio_only(monkeypatch, tmp_path):
+    adapter_module.get_audio_cache().clear_cache()
+    adapter_module._CACHE_SAMPLE_RATES.clear()
+    session = _FakeSession()
+    session.family = "undocumented_test_family"
+    original_run = session.run
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+
+    def reject_transcript(request):
+        if "reference_text" in request:
+            session.requests.append(dict(request))
+            raise adapter_module.AudioCppHTTPError(
+                500, "unknown undocumented_test_family request option: reference_text", path="/v1/tasks/run"
+            )
+        return original_run(request)
+
+    monkeypatch.setattr(session, "run", reject_transcript)
+    recording = _write_reference_recording(tmp_path)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": session.family})
+    voice = {"audio_path": str(recording), "reference_text": "My clip"}
+    output, _ = adapter.generate_single("Read this.", voice, seed=8)
+    replay, _ = adapter.generate_single("Read this.", {**voice, "reference_text": "Edited clip"}, seed=8)
+    assert torch.equal(output, replay)
+    assert len(session.requests) == 2  # Replaying under the audio-only key is a cache hit.
+    adapter.generate_single("Read the next chunk.", voice, seed=8)
+    assert [request.get("reference_text") for request in session.requests] == ["My clip", None, None]
+    assert all(request["voice_ref"] == str(recording) and request["seed"] == "8" for request in session.requests)
+
+
+@pytest.mark.parametrize("mode", ["declared_optional", "declared_required", "explicit", "unrelated_failure"])
+def test_audio_cpp_does_not_retry_documented_or_explicit_transcripts(monkeypatch, tmp_path, mode):
+    from utils.audio_cpp import capabilities
+
+    session = _FakeSession()
+    session.family = "test_family"
+    monkeypatch.setattr(adapter_module, "_get_session", lambda config: session)
+    spec = SimpleNamespace(runtime_tasks=("tts", "clon"), raw={}, recommended_package_id="test_package", options={"request": (
+        [{"name": "reference_text", "required": mode == "declared_required"}] if mode.startswith("declared_") else []
+    )})
+    monkeypatch.setattr(capabilities, "load_catalog", lambda: SimpleNamespace(families={session.family: spec}, packages={}))
+    field = "temperature" if mode == "unrelated_failure" else "reference_text"
+    original = adapter_module.AudioCppHTTPError(500, f"unknown test_family request option: {field}", path="/v1/tasks/run")
+
+    def fail(request):
+        session.requests.append(dict(request))
+        raise original
+
+    monkeypatch.setattr(session, "run", fail)
+    recording = _write_reference_recording(tmp_path)
+    adapter = adapter_module.AudioCppEngineAdapter({"family": session.family, "advanced_options": (
+        {"reference_text": "User override"} if mode == "explicit" else {}
+    )})
+    with pytest.raises(RuntimeError) as exc:
+        adapter.generate_single("Read this.", {"audio_path": str(recording), "reference_text": "My clip"}, enable_audio_cache=False)
+    (request,) = session.requests
+    assert str(original) in str(exc.value)
+    assert not getattr(session, "rejects_reference_text", False)
+    if mode == "explicit":
+        assert request["options"]["reference_text"] == "User override"
+        assert "reference_text" not in request
+    if mode == "unrelated_failure":
+        assert exc.value is original
 
 
 def test_audio_cpp_does_not_relabel_unrelated_or_unsent_option_errors(monkeypatch):
@@ -172,7 +292,10 @@ def test_custom_switching_sends_the_family_prompt_contract(monkeypatch, tmp_path
     reference.touch()
     adapter = adapter_module.AudioCppEngineAdapter({"family": family})
 
-    adapter.generate_single(text, {"audio_path": str(reference)}, enable_audio_cache=False, character_name="Bob")
+    voice = {"audio_path": str(reference)}
+    if family == "fish_audio":
+        voice["reference_text"] = "The words in the reference."
+    adapter.generate_single(text, voice, enable_audio_cache=False, character_name="Bob")
 
     assert session.requests[0]["text"] == expected
     assert session.requests[0]["voice_ref"] == str(reference)

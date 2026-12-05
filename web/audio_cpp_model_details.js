@@ -4,19 +4,25 @@ export function createModelPanel() {
     panel.innerHTML = `<style>
       .tts-acpp-panel{box-sizing:border-box;width:100%;display:grid;gap:6px;padding:9px 10px;border:1px solid var(--border-color,#454545);border-radius:7px;background:color-mix(in srgb,var(--comfy-menu-bg,#202020) 90%,#4d78a8 10%);color:var(--input-text,#ddd);font:12px/1.35 sans-serif}
       .tts-acpp-panel [hidden]{display:none!important}
-      .tts-acpp-head,.tts-acpp-header-actions,.tts-acpp-status{display:flex;align-items:center;gap:6px}
+      .tts-acpp-head,.tts-acpp-header-actions,.tts-acpp-status-display{display:flex;align-items:center;gap:6px}
       .tts-acpp-head{justify-content:space-between;min-width:0}
       .tts-acpp-title{min-width:0;font-weight:650;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .tts-acpp-header-actions,.tts-acpp-status{flex:none;font-size:11px;white-space:nowrap}.tts-acpp-status{color:var(--descrip-text,#aaa)}
+      .tts-acpp-header-actions,.tts-acpp-status{flex:none;font-size:11px;white-space:nowrap}
+      .tts-acpp-status{display:grid;align-items:center;color:var(--descrip-text,#aaa)}
+      .tts-acpp-status-display,.tts-acpp-stop{grid-area:1/1}
       .tts-acpp-setup,.tts-acpp-stop{border:1px solid var(--border-color,#555);border-radius:5px;background:var(--comfy-input-bg,#252525);color:var(--input-text,#ddd);font:inherit;padding:2px 6px;cursor:pointer}
       .tts-acpp-setup{display:inline-flex;align-items:center;gap:4px}.tts-acpp-setup:hover{border-color:#718ba4}
       .tts-acpp-setup svg{width:12px;height:12px;flex:none}
       .tts-acpp-light{width:8px;height:8px;border-radius:50%;background:#777;box-shadow:0 0 0 2px color-mix(in srgb,#777 25%,transparent)}.tts-acpp-light[data-state="configured"]{background:#929ca4}.tts-acpp-light[data-state="server_ready"]{background:#4d9bea}.tts-acpp-light[data-state="model_ready"]{background:#48bf78;box-shadow:0 0 5px #48bf78}.tts-acpp-light[data-state="error"]{background:#d85b5b}
-      .tts-acpp-runtime{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;color:var(--descrip-text,#aaa);font-size:11px}.tts-acpp-stop{margin-left:auto;border-color:#6d4b4b;background:#3d2929;color:#efc5c5}.tts-acpp-stop:hover{background:#543232}
+      .tts-acpp-stop{opacity:0;pointer-events:none;border-color:#a66363;background:#543232;color:#ffe0e0}
+      .tts-acpp-stop:focus-visible{opacity:1;pointer-events:auto;outline:2px solid #ef9c9c;outline-offset:1px}
+      @media (hover:hover){.tts-acpp-status:hover .tts-acpp-stop{opacity:1;pointer-events:auto}}
+      @media (hover:none){.tts-acpp-stop{opacity:1;pointer-events:auto}}
+      .tts-acpp-runtime{color:var(--descrip-text,#aaa);font-size:11px}
       .tts-acpp-content,.tts-acpp-model{display:grid;min-width:0;gap:4px}
       .tts-acpp-pills{display:flex;flex-wrap:wrap;gap:4px}
       .tts-acpp-pills:empty,.tts-acpp-facts:empty{display:none}
-      .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:999px;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
+      .tts-acpp-pill{padding:2px 7px;border:1px solid transparent;border-radius:5px;font-size:11px;line-height:1.35;white-space:nowrap}.tts-acpp-pill.warn{border-color:#806635;background:#5b4929;color:#ffe0a3}.tts-acpp-pill.good{border-color:#38684e;background:#294d3b;color:#bdebd2}.tts-acpp-pill.info{border-color:#365f7d;background:#29485f;color:#c8e7ff}.tts-acpp-pill.muted{border-color:#4d565f;background:#343b42;color:#b9c1c9}
       .tts-acpp-package{font-weight:600;color:color-mix(in srgb,var(--input-text,#ddd) 55%,var(--fg-color,#fff));overflow-wrap:anywhere}
       .tts-acpp-facts{display:flex;flex-wrap:wrap;gap:2px 6px;font-size:11px;color:var(--input-text,#ddd)}
       .tts-acpp-facts>span{white-space:nowrap}
@@ -36,7 +42,10 @@ export function createModelPanel() {
     <div class="tts-acpp-head">
       <strong class="tts-acpp-title">audio.cpp capabilities</strong>
       <div class="tts-acpp-header-actions">
-        <div class="tts-acpp-status"><span class="tts-acpp-light" data-state="unchecked" aria-hidden="true"></span><span class="tts-acpp-status-text">Not checked</span></div>
+        <div class="tts-acpp-status">
+          <span class="tts-acpp-status-display"><span class="tts-acpp-light" data-state="unchecked" aria-hidden="true"></span><span class="tts-acpp-status-text">Not checked</span></span>
+          <button class="tts-acpp-stop" type="button" title="Stop the audio.cpp server started by the Suite" hidden>Stop server</button>
+        </div>
         <button class="tts-acpp-setup" type="button" title="Install or repair the optional server through Manager." aria-label="Runtime setup">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
             <path d="M10 2h4l.6 3 1.8 1 2.9-1 2 3.5-2.2 2v3l2.2 2-2 3.5-2.9-1-1.8 1-.6 3h-4l-.6-3-1.8-1-2.9 1-2-3.5 2.2-2v-3l-2.2-2 2-3.5 2.9 1 1.8-1z"/>
@@ -46,7 +55,7 @@ export function createModelPanel() {
         </button>
       </div>
     </div>
-    <div class="tts-acpp-runtime" hidden><span class="tts-acpp-memory" hidden></span><button class="tts-acpp-stop" type="button" hidden>Stop owned server</button></div>
+    <div class="tts-acpp-runtime" hidden><span class="tts-acpp-memory"></span></div>
     <div class="tts-acpp-content">
       <div class="tts-acpp-pills"></div>
       <div class="tts-acpp-model">
@@ -65,14 +74,14 @@ export function createModelPanel() {
     return panel;
 }
 
-function formatBytes(bytes) {
+export function formatBytes(bytes) {
     const value = Number(bytes);
     if (!Number.isFinite(value) || value <= 0) return "unavailable";
     if (value >= 1073741824) return `${(value / 1073741824).toFixed(2)} GB`;
     return `${(value / 1048576).toFixed(1)} MB`;
 }
 
-function formatOriginalRelease(release, compact = false) {
+export function formatOriginalRelease(release, compact = false) {
     const raw = String(release?.date || "").trim();
     if (!raw) return "";
     const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(raw);
@@ -249,10 +258,12 @@ function renderInlineDetails(body, capability, selectedPackage, packageNotes) {
     if (suiteTasks.has("tts") && (!voiceMode || voiceMode === "clone")) {
         const audio = capability.reference_audio === "none" && capability.suite_support === "untested"
             ? "not declared" : (capability.reference_audio || "not declared").replaceAll("_", " ");
-        const transcript = capability.reference_transcript === "none" && capability.suite_support === "untested"
-            ? (capability.upstream_reference_transcript || "unknown") : capability.reference_transcript;
+        const transcript = capability.reference_transcript_policy || capability.upstream_reference_transcript || "unknown";
         addDetail("Reference audio", audio);
-        addDetail("Reference transcript", `${transcript || "not declared"}${capability.reference_transcript === "none" && ["optional", "required"].includes(transcript) ? " (upstream)" : ""}`);
+        addDetail("Reference transcript", {
+            required: "Required for cloning", required_with_audio: "Required with reference audio",
+            optional: "Accepted when available", unsupported: "Not accepted (audio only)", unknown: "Not declared",
+        }[transcript] || transcript);
     }
     if (suiteTasks.has("voice_conversion")) {
         addDetail("Inputs", "Source audio + target reference audio");

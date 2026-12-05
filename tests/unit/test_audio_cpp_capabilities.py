@@ -60,6 +60,14 @@ def test_capability_overlay_covers_the_pinned_catalog():
     }
     public = public_capabilities()
     assert set(public["packages"]) == set(load_catalog().packages)
+    assert all(public["families"][name]["inline_controls"] for name in ("fish_audio", "higgs_audio_tts", "omnivoice"))
+    assert not public["families"]["index_tts2"]["inline_controls"]
+    assert public["packages"]["index_tts2_q8_0"]["metadata"]["languages"] == ["zh", "en"]
+    assert "inline_controls" not in public["packages"]["index_tts2_q8_0"]["metadata"]
+    assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["voice_features"]["voice_cloning"] is True
+    assert public["packages"]["qwen3_tts_1_7b_customvoice_q8_0"]["voice_features"] == {
+        "built_in_voices": True, "voice_cloning": False, "voice_design": False,
+    }
     snapshot = _size_snapshot()
     if public["release"] == snapshot["release"]:
         for family, maximum in [("fish_audio", None), ("fish_drama3", 16), ("moss_ttsd", 5)]:
@@ -77,6 +85,9 @@ def test_capability_overlay_covers_the_pinned_catalog():
         assert public["packages"]["m5_tts_50m_customvoice_q8_0"]["metadata"]["original_release"]["date"] == "2026-11-10"
         assert public["packages"]["gradium_phonon_31m_en_q8_0"]["metadata"]["license"] == "Apache-2.0"
         assert public["packages"]["gradium_phonon_40m_fr_q8_0"]["metadata"]["license"] == "CC BY-NC 4.0"
+        assert public["families"]["fish_drama3"]["inline_controls"] is True
+        index_25 = public["packages"]["index_tts2_5_q8_0"]["metadata"]
+        assert index_25["inline_controls"] is True and "ja" in index_25["languages"]
     else:
         assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["estimated_download_bytes"] == 2695175104
     mio = public["packages"]["miotts_1_7b_q8_0"]
@@ -84,6 +95,19 @@ def test_capability_overlay_covers_the_pinned_catalog():
     aux = get_package_dependencies("miotts_1_7b_q8_0")[0]
     assert mio["estimated_download_bytes"] == mio["primary_download_bytes"] + aux["estimated_download_bytes"]
     assert aux["session_option"] == "miotts.codec_model_path"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("tags", "supports_inline"), [
+    (["inline_tags"], True),
+    (["emotion_control", "style_control"], False),
+    ([], False),
+])
+def test_catalog_distinguishes_inline_cues_from_request_controls(tags, supports_inline):
+    from utils.audio_cpp.capabilities import _public_family_capability
+
+    family = SimpleNamespace(raw={"capabilities": {"clone": tags}}, runtime_tasks=("clon",), options={}, status="supported")
+    assert _public_family_capability(family, {}, {})["inline_controls"] is supports_inline
 
 
 @pytest.mark.unit
@@ -116,15 +140,15 @@ def test_explicit_package_reference_support_overrides_family_rule(monkeypatch):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(("tags", "tasks", "options", "reject"), [
-    (["built_in_voices"], ["tts"], ["voice_id"], True),
-    (["built_in_voices"], ["tts"], [], False),
-    (["built_in_voices"], ["tts", "clon"], ["voice_id"], False),
-    (["built_in_voices"], ["tts"], ["voice_id", "reference_text"], False),
-    (["built_in_voices", "speaker_reference"], ["tts"], ["voice_id"], False),
-    ([], ["tts"], [], False),
+@pytest.mark.parametrize(("tags", "tasks", "options", "cloning"), [
+    (["built_in_voices"], ["tts"], ["voice_id"], False),
+    (["built_in_voices"], ["tts"], [], None),
+    (["built_in_voices"], ["tts", "clon"], ["voice_id"], True),
+    (["built_in_voices"], ["tts"], ["voice_id", "reference_text"], None),
+    (["built_in_voices", "speaker_reference"], ["tts"], ["voice_id"], True),
+    ([], ["tts"], [], None),
 ])
-def test_preset_voice_check_uses_catalog_without_suite_model_entries(monkeypatch, tags, tasks, options, reject):
+def test_preset_voice_check_uses_catalog_without_suite_model_entries(monkeypatch, tags, tasks, options, cloning):
     from utils.audio_cpp import capabilities
 
     family = SimpleNamespace(
@@ -137,7 +161,8 @@ def test_preset_voice_check_uses_catalog_without_suite_model_entries(monkeypatch
         families={"new_family": family}, packages={},
     ))
     args = "new_family", "new_package", {"audio_path": "reference.wav"}, "Alice"
-    if reject:
+    assert capabilities._package_voice_features(family, None)["voice_cloning"] is cloning
+    if cloning is False:
         with pytest.raises(ValueError, match="New model does not accept a reference"):
             capabilities.validate_voice_reference_support(*args)
     else:

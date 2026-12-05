@@ -183,6 +183,32 @@ def get_capability(family: str) -> Dict[str, Any]:
         raise CapabilityError(f"Unknown audio.cpp capability family: {family!r}") from exc
 
 
+def _transcript_request_option(family):
+    return next((option for option in family.options.get("request") or ()
+                 if option.get("name") == "reference_text"), None)
+
+
+def _reference_transcript_policy(option, override) -> str:
+    if override == "required" or (option is not None and option.get("required") is True):
+        return "required"
+    # A documented conditional requirement can be stricter than required:false.
+    if override == "required_with_audio":
+        return override
+    # Prefer a positive declaration if a newer runtime adds transcript support.
+    if option is not None or override == "optional":
+        return "optional"
+    return "unsupported" if override == "unsupported" else "unknown"
+
+
+def get_reference_transcript_policy(family_id: str) -> str:
+    """Classify the local catalog's cloning transcript contract, not its audio input."""
+    family = load_catalog().families.get(family_id)
+    if family is None:
+        return "unknown"
+    override = (_load_overlay().get("families") or {}).get(family_id, {})
+    return _reference_transcript_policy(_transcript_request_option(family), override.get("reference_transcript"))
+
+
 def _public_family_capability(family, item, override):
     # The release declares loader features. These are informational; they
     # don't turn on Suite-specific validation, switch inputs, or change routes.
@@ -192,18 +218,54 @@ def _public_family_capability(family, item, override):
         task = task_ids.get(name, name)
         if task in family.runtime_tasks and isinstance(tags, list):
             declared.setdefault(task, []).extend(tag for tag in tags if isinstance(tag, str))
-    requests = family.options.get("request") or []
-    transcript = next((option for option in requests if option.get("name") == "reference_text"), None)
+    transcript = _transcript_request_option(family)
     asr_features = {"diarization": "unknown", "timing": "unknown", **override.get("asr_features", {})}
+    speech_tags = set(declared.get("tts", ())) | set(declared.get("clon", ()))
     return {
         **item,
         "asr_features": asr_features,
+        "inline_controls": override.get("inline_controls", bool(speech_tags & {"inline_controls", "inline_tags"})),
         "upstream_capabilities": declared,
         "upstream_status": family.status,
+        "reference_transcript_policy": _reference_transcript_policy(transcript, override.get("reference_transcript")),
         "upstream_reference_transcript": (
             ("required" if transcript.get("required") else "optional") if transcript is not None
             else "unknown"
         ),
+    }
+
+
+def _package_voice_features(family, voice_mode: Any) -> Dict[str, bool | None]:
+    # Dedicated variants override the shared loader. Otherwise use the
+    # documented request contract; missing metadata is not a negative.
+    if voice_mode in ("clone", "built_in", "design"):
+        return {
+            "voice_cloning": voice_mode == "clone",
+            "built_in_voices": voice_mode == "built_in",
+            "voice_design": voice_mode == "design",
+        }
+    declared = family.raw.get("capabilities") or {}
+    tasks = set(family.runtime_tasks) | set(family.raw.get("tasks") or ())
+    speech_tags = {
+        tag for task in ("tts", "clone", "clon", "design", "vdes") for tag in declared.get(task, ())
+    }
+    request_fields = {option.get("name") for option in family.options.get("request") or ()}
+    built_in = "built_in_voices" in declared.get("tts", ())
+    cloning = None
+    if (
+        tasks & {"clon", "clone"}
+        or "speaker_reference" in speech_tags
+        or request_fields & {"voice_ref", "multi_reference_cond"}
+    ):
+        cloning = True
+    elif built_in and request_fields & {"voice_id", "voice_embedding_file"} and "reference_text" not in request_fields:
+        # A published preset selector plus a request schema with no reference
+        # input is stronger evidence than an omitted cloning tag alone.
+        cloning = False
+    return {
+        "voice_cloning": cloning,
+        "built_in_voices": True if built_in else None,
+        "voice_design": True if "vdes" in family.runtime_tasks else None,
     }
 
 
@@ -245,6 +307,9 @@ def public_capabilities() -> Dict[str, Any]:
             "primary_download_bytes": size,
             "dependencies": [item["package"].id for item in dependencies],
             "metadata": metadata,
+            "voice_features": _package_voice_features(
+                catalog.families[package.family], metadata.get("voice_mode"),
+            ),
         }
     families = load_capabilities()
     family_overrides = overlay.get("families") or {}
@@ -322,23 +387,8 @@ def validate_voice_reference_support(
     if package and package.family == family:
         metadata = (_load_research().get("package_metadata") or {}).get(package.id, {})
         voice_mode = metadata.get("voice_mode")
-    if voice_mode == "clone":
+    if _package_voice_features(family_record, voice_mode)["voice_cloning"] is not False:
         return
-    if voice_mode not in {"built_in", "design"}:
-        declared = family_record.raw.get("capabilities") or {}
-        if "built_in_voices" not in declared.get("tts", ()):
-            return  # Absence of cloning metadata alone does not mean unsupported.
-        tasks = set(family_record.runtime_tasks) | set(family_record.raw.get("tasks") or ())
-        speech_tags = {
-            tag for task in ("tts", "clone", "clon", "design", "vdes") for tag in declared.get(task, ())
-        }
-        request_fields = {option.get("name") for option in family_record.options.get("request") or ()}
-        # Require a documented preset selector too. A partial spec that only
-        # lists built-in voices does not establish a reference-input contract.
-        if (not request_fields & {"voice_id", "voice_embedding_file"}
-                or tasks & {"clon", "clone"} or "speaker_reference" in speech_tags
-                or request_fields & {"voice_ref", "reference_text", "multi_reference_cond"}):
-            return
 
     name = package.display_name if package and voice_mode else family_record.display_name
     raise ValueError(
