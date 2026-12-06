@@ -2594,8 +2594,16 @@ app.registerExtension({
                     originalOnNodeCreated.call(this);
                 }
 
-                // Remove the default widget from the widgets array so it doesn't render
-                this.widgets.shift();
+                // Use the node lifecycle API so Vue Nodes also unregisters the
+                // original widget from its widget store. Older frontends lack it.
+                const originalTextWidget = this.widgets?.find((widget) => widget.name === "text");
+                if (originalTextWidget) {
+                    if (typeof this.removeWidget === "function") {
+                        this.removeWidget(originalTextWidget);
+                    } else {
+                        this.widgets.splice(this.widgets.indexOf(originalTextWidget), 1);
+                    }
+                }
 
                 // Create our custom widget (becomes the FIRST widget now)
                 addStringMultilineTagEditorWidget(this, nodeData.input.required.text[1]);
