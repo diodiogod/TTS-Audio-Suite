@@ -3,6 +3,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../../web/string_multiline_tag_editor.js'), 'utf8');
+// Vue Nodes maps "customtext" to its native textarea, so the custom DOM
+// editor must keep a distinct widget type.
+assert.match(source, /addDOMWidget\("text",\s*"tts_tag_editor"/);
 const registration = source.slice(source.indexOf('// Register the widget'));
 assert.ok(registration.includes('app.registerExtension'));
 let extension;

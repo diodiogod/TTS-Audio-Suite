@@ -1472,8 +1472,9 @@ function addStringMultilineTagEditorWidget(node, schema) {
         updateHighlights();
     };
 
-    // Create the widget - this provides the "text" input for the node
-    const widget = node.addDOMWidget("text", "customtext", editorContainer, {
+    // Use a unique type: Vue Nodes treats "customtext" as a native textarea,
+    // which bypasses this DOM editor and displays its stale/default value.
+    const widget = node.addDOMWidget("text", "tts_tag_editor", editorContainer, {
         getValue() {
             return getPlainText();
         },
