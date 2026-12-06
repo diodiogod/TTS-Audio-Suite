@@ -51,6 +51,22 @@ def _normalize_higgs_native_tag_aliases(text: str) -> str:
     return re.sub(r"<(emotion|style|prosody|sfx):([^<>]+)>", _replace, text)
 
 
+def normalize_multiline_speaker_tags(text: str) -> str:
+    """Keep standalone speaker and delivery tags attached to the following line.
+
+    The shared character parser resets the speaker for every line. Only join
+    directly adjacent lines; blank lines and standalone pause cues remain intact.
+    """
+    text = re.sub(
+        r"(?im)^([ \t]*\[(?!pause:|wait:|stop:)[^\]\n]+\])[ \t]*\n(?=[ \t]*[^\s\[])\s*",
+        r"\1 ", text,
+    )
+    return re.sub(
+        r"(?m)((?:<\|(?:emotion|style|prosody|sfx):[^|\n]+\|>[ \t]*)+)[ \t]*\n(?=[ \t]*[^\s\[])\s*",
+        r"\1 ", text,
+    )
+
+
 def _delivery_state_from_prefix(prefix: str) -> dict[str, str]:
     state: dict[str, str] = {}
     for kind, value in re.findall(r"<\|(emotion|style|prosody):([^|]+)\|>", prefix):
@@ -206,6 +222,8 @@ def _smart_chunk_text(text: str, max_chars_per_chunk: int, enabled: bool) -> lis
 class HiggsAudioV3Processor:
     """Internal processor for Higgs Audio v3 generation."""
 
+    normalize_multiline_speaker_tags = staticmethod(normalize_multiline_speaker_tags)
+
     SAMPLE_RATE = 24000
 
     def __init__(self, node_instance, engine_config: Dict[str, Any]):
@@ -244,7 +262,7 @@ class HiggsAudioV3Processor:
         enable_chunking: bool = True,
         max_chars_per_chunk: int = 400,
     ) -> List[Dict]:
-        text = _normalize_higgs_native_tag_aliases(text)
+        text = normalize_multiline_speaker_tags(_normalize_higgs_native_tag_aliases(text))
         params = self.config.copy()
         params["seed"] = seed
 

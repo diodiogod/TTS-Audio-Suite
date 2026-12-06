@@ -1557,10 +1557,11 @@ function addStringMultilineTagEditorWidget(node, schema) {
                 // Preserve local text/history on same-workflow reloads.
                 Object.assign(state, savedState);
 
-                const savedWorkflowValue = savedState.lastWorkflowValue || "";
-                const workflowChanged = !!savedWorkflowValue && workflowValue !== savedWorkflowValue;
-
-                if (workflowChanged) {
+                // Recover unsaved edits only if they were based on this exact
+                // workflow value; older state without that marker may belong
+                // to a different workflow that reused the same node ID.
+                const savedWorkflowValue = savedState.lastWorkflowValue;
+                if (!savedWorkflowValue || savedWorkflowValue !== workflowValue) {
                     state.text = workflowValue;
                     state.history = [{ text: workflowValue, caretPos: 0 }];
                     state.historyIndex = 0;

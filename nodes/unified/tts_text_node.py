@@ -1806,6 +1806,7 @@ Back to the main narrator voice for the conclusion.""",
             elif engine_type == "higgs_audio_v3":
                 import re
                 from utils.audio.chunk_timing import ChunkTimingHelper
+                text = engine_instance.processor.normalize_multiline_speaker_tags(text)
 
                 character_tags = re.findall(r'\[([^\]]+)\]', text)
                 tagged_characters = []
