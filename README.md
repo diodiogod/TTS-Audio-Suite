@@ -7,7 +7,7 @@
 [![Dynamic TOML Badge][version-shield]][version-url]
 [![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/diogogo)
 
-# TTS Audio Suite v5.12.2
+# TTS Audio Suite v6.0.0
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/diogogo)
 
@@ -25,29 +25,29 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 ## Quick Engine Comparison — 21 Engines
 
-| Engine                  | Languages                         | Size                                      | Key Features                                                                                                               |
-| ----------------------- | --------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **F5-TTS**              | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇮🇹​🇯🇵 +4  | ~1.2GB each                               | Targeted Word/Speech Editing, Speed control                                                                                |
-| **ChatterBox**          | 🇺🇸​🇩🇪​🇫🇷​🇮🇹​🇯🇵​🇰🇷 +4  | ~4.3GB                                    | Expressiveness slider                                                                                                      |
-| **ChatterBox 23L**      | 🌐 24 languages                   | ~4.3GB                                    | V1, V2, and V3 official checkpoints                                                                                        |
-| **VibeVoice**           | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +21 | 5.4GB / 18GB                              | 90-min long-form, Native 4-speaker (Base models)                                                                           |
-| **Higgs Audio 2**       | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇰🇷          | ~9GB                                      | 3 multi-speaker, CUDA graphs (55+ tokens/sec)                                                                              |
-| **Higgs Audio v3**      | 🌐 100+ languages                 | ~8GB                                      | Native inline emotion/style/prosody/SFX tags                                                                               |
-| **IndexTTS 2 / 2.5**    | 🇺🇸​🇨🇳​🇪🇸​🇯🇵​🇸🇦          | ~4.7GB / ~5.49GB                          | Emotion Control: 8 vectors, Text as reference                                                                              |
-| **CosyVoice3**          | 🇺🇸​🇨🇳​🇯🇵​🇰🇷               | ~5.4GB                                    | Paralinguistic tags                                                                                                        |
-| **Qwen3-TTS**           | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4  | ~3-6GB                                    | Voice design, ASR (Automatic Speech Recognition)                                                                           |
-| **Granite ASR**         | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹     | ~4.6GB                                    | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant)           |
-| **GigaAM ASR**          | 🌐 21 languages                   | ~152MB–3.12GB                             | ONNX CPU or official PyTorch CPU/CUDA, Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch |
-| **Step Audio EditX**    | 🇺🇸​🇨🇳​🇯🇵​🇰🇷               | ~7GB                                      | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles                                                           |
-| **Echo-TTS**            | 🇺🇸                              | ~5.3GB + ~1.8GB                           | Diffusion-based (~30s best), Force Speaker KV (speaker drift control)                                                      |
-| **Fish Audio S2 Pro**   | 🌐 80+ languages                  | ~10.3GB / ~8.0GB                          | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references      |
-| **Dots TTS**            | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +13 | ~6GB                                      | Official auto language detect / language control, SOAR and MeanFlow distilled variants                                     |
-| **DramaBox**            | 🇺🇸                              | ~16.4GB                                   | Expressive scene prompting and stage directions, Native and SRT-aware duration targeting                                   |
-| **OmniVoice**           | 🌐 600+ languages                 | ~3.7GB                                    | Inline non-verbal tags and pronunciation overrides, Reference-free voice design                                            |
-| **ZONOS3-Mini**         | 🌐 44 languages                   | ~10.3GB (+4GB full_mr)                    | Fast CUDA-graph inference, six-axis emotion vectors, voice and delivery steering, 30 built-in voices                       |
-| **MOSS-TTS**            | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +18 | ~8.5GB tokenizer + ~6.1GB/17GB/18GB model | Reference-free voice design with MOSS-VoiceGenerator, Native 1-5 speaker TTSD dialogue                                     |
-| **MOSS-SoundEffect v2** | 🇺🇸​🇨🇳                         | ~11.2GB                                   | Durations up to 30 seconds, Native negative prompting, CFG, flow shift, and diffusion-step controls                        |
-| **RVC**                 | 🌐 Any                            | 100-300MB                                 | Real-time VC, Integrated training workflow                                                                                 |
+| Engine | Languages | Size | Key Features |
+|--------|-----------|------|--------------|
+| **F5-TTS** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇮🇹​🇯🇵 +4 | ~1.2GB each | Targeted Word/Speech Editing, Speed control |
+| **ChatterBox** | 🇺🇸​🇩🇪​🇫🇷​🇮🇹​🇯🇵​🇰🇷 +4 | ~4.3GB | Expressiveness slider |
+| **ChatterBox 23L** | 🌐 24 languages | ~4.3GB | V1, V2, and V3 official checkpoints |
+| **VibeVoice** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +21 | 5.4GB / 18GB | 90-min long-form, Native 4-speaker (Base models) |
+| **Higgs Audio 2** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇰🇷 | ~9GB | 3 multi-speaker, CUDA graphs (55+ tokens/sec) |
+| **Higgs Audio v3** | 🌐 100+ languages | ~8GB | Native inline emotion/style/prosody/SFX tags |
+| **IndexTTS 2 / 2.5** | 🇺🇸​🇨🇳​🇪🇸​🇯🇵​🇸🇦 | ~4.7GB / ~5.49GB | Emotion Control: 8 vectors, Text as reference |
+| **CosyVoice3** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~5.4GB | Paralinguistic tags |
+| **Qwen3-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4 | ~3-6GB | Voice design, ASR (Automatic Speech Recognition) |
+| **Granite ASR** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹 | ~4.6GB | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant) |
+| **GigaAM ASR** | 🌐 21 languages | ~152MB–3.12GB | ONNX CPU or official PyTorch CPU/CUDA, Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch |
+| **Step Audio EditX** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~7GB | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles |
+| **Echo-TTS** | 🇺🇸 | ~5.3GB + ~1.8GB | Diffusion-based (~30s best), Force Speaker KV (speaker drift control) |
+| **Fish Audio S2 Pro** | 🌐 80+ languages | ~10.3GB / ~8.0GB | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references |
+| **Dots TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +13 | ~6GB | Official auto language detect / language control, SOAR and MeanFlow distilled variants |
+| **DramaBox** | 🇺🇸 | ~16.4GB | Expressive scene prompting and stage directions, Native and SRT-aware duration targeting |
+| **OmniVoice** | 🌐 600+ languages | ~3.7GB | Inline non-verbal tags and pronunciation overrides, Reference-free voice design |
+| **ZONOS3-Mini** | 🌐 44 languages | ~10.3GB (+4GB full_mr) | Fast CUDA-graph inference, six-axis emotion vectors, voice and delivery steering, 30 built-in voices |
+| **MOSS-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +18 | ~8.5GB tokenizer + ~6.1GB/17GB/18GB model | Reference-free voice design with MOSS-VoiceGenerator, Native 1-5 speaker TTSD dialogue |
+| **MOSS-SoundEffect v2** | 🇺🇸​🇨🇳 | ~11.2GB | Durations up to 30 seconds, Native negative prompting, CFG, flow shift, and diffusion-step controls |
+| **RVC** | 🌐 Any | 100-300MB | Real-time VC, Integrated training workflow |
 
 📊 **[Full comparison tables →](docs/ENGINE_COMPARISON.md)** | **[Language matrix →](docs/LANGUAGE_SUPPORT.md)** | **[Feature matrix →](docs/FEATURE_COMPARISON.md)** | **[Model download sources →](docs/MODEL_DOWNLOAD_SOURCES.md)** | **[Model folder layouts →](docs/MODEL_LAYOUTS.md)**
 
@@ -1609,29 +1609,29 @@ For offline/manual setup:
 
 <!-- README_MODEL_DOWNLOAD_TABLE_START -->
 
-| Engine              | Primary model path                               | Auto-download | Notes                                                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ChatterBox          | `ComfyUI/models/TTS/chatterbox/`                 | ✅             | Legacy `ComfyUI/models/chatterbox/` still works                                                                                                                                                               |
-| ChatterBox 23-Lang  | `ComfyUI/models/TTS/chatterbox_official_23lang/` | ✅             | v1/v2/v3 coexist in same folder                                                                                                                                                                               |
-| F5-TTS              | `ComfyUI/models/TTS/F5-TTS/`                     | ✅             | Optional Vocos and voice refs                                                                                                                                                                                 |
-| Higgs Audio 2       | `ComfyUI/models/TTS/HiggsAudio/`                 | ✅             | Generation + tokenizer                                                                                                                                                                                        |
-| Higgs Audio v3      | `ComfyUI/models/TTS/higgs_audio_v3/`             | ✅             | Official 4B multilingual TTS model                                                                                                                                                                            |
-| VibeVoice           | `ComfyUI/models/TTS/VibeVoice/`                  | ✅             | 1.5B and 7B variants                                                                                                                                                                                          |
-| RVC                 | `ComfyUI/models/TTS/RVC/`                        | ✅*            | Base models auto; character `.pth` can be user-provided                                                                                                                                                       |
-| IndexTTS-2          | `ComfyUI/models/TTS/IndexTTS/`                   | ✅             | Emotion components included                                                                                                                                                                                   |
-| Step Audio EditX    | `ComfyUI/models/TTS/step_audio_editx/`           | ✅             | Lazy dated checkpoints + tokenizer stack; unversioned installs retained                                                                                                                                       |
-| CosyVoice3          | `ComfyUI/models/TTS/CosyVoice/`                  | ✅             | Variant-specific lazy downloads                                                                                                                                                                               |
-| Qwen3-TTS / ASR     | `ComfyUI/models/TTS/qwen3_tts/`                  | ✅             | Per-variant download + shared tokenizer                                                                                                                                                                       |
-| MOSS-TTS            | `ComfyUI/models/TTS/moss_tts/`                   | ✅             | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec                                                                                                                  |
-| MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/`        | ✅             | Official v2 diffusion pipeline; configured ComfyUI environment                                                                                                                                                |
-| Granite ASR         | `ComfyUI/models/TTS/granite_asr/`                | ✅             | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback                                                                           |
-| GigaAM ASR          | `ComfyUI/models/TTS/gigaam_asr/`                 | ✅             | Downloads the selected ONNX or PyTorch weights on first use.                                                                                                                                                  |
-| Echo-TTS            | `ComfyUI/models/TTS/echo-tts-base/`              | ✅             | ~7.1GB total (base + dac); CC-BY-NC-SA                                                                                                                                                                        |
-| Dots TTS            | `ComfyUI/models/TTS/dots_tts/`                   | ✅             | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder                                                                                                                                |
-| DramaBox            | `ComfyUI/models/TTS/dramabox/DramaBox/`          | ✅             | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License                   |
-| Fish Audio S2 Pro   | `ComfyUI/models/TTS/fish_audio_s2_pro/`          | ✅             | Official BF16 or optional community FP8 checkpoint; the official checkpoint can be quantized on load with BNB INT8/NF4; main T5 environment with process teardown for Clear VRAM; Fish Audio Research License |
-| OmniVoice           | `ComfyUI/models/TTS/omnivoice/`                  | ✅             | Official OmniVoice model. Voice cloning in this suite requires explicit reference text.                                                                                                                       |
-| ZONOS3-Mini         | `ComfyUI/models/TTS/zonos3_mini/`                | ✅             | Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed.                                           |
+| Engine | Primary model path | Auto-download | Notes |
+|---|---|---|---|
+| ChatterBox | `ComfyUI/models/TTS/chatterbox/` | ✅ | Legacy `ComfyUI/models/chatterbox/` still works |
+| ChatterBox 23-Lang | `ComfyUI/models/TTS/chatterbox_official_23lang/` | ✅ | v1/v2/v3 coexist in same folder |
+| F5-TTS | `ComfyUI/models/TTS/F5-TTS/` | ✅ | Optional Vocos and voice refs |
+| Higgs Audio 2 | `ComfyUI/models/TTS/HiggsAudio/` | ✅ | Generation + tokenizer |
+| Higgs Audio v3 | `ComfyUI/models/TTS/higgs_audio_v3/` | ✅ | Official 4B multilingual TTS model |
+| VibeVoice | `ComfyUI/models/TTS/VibeVoice/` | ✅ | 1.5B and 7B variants |
+| RVC | `ComfyUI/models/TTS/RVC/` | ✅* | Base models auto; character `.pth` can be user-provided |
+| IndexTTS-2 | `ComfyUI/models/TTS/IndexTTS/` | ✅ | Emotion components included |
+| Step Audio EditX | `ComfyUI/models/TTS/step_audio_editx/` | ✅ | Lazy dated checkpoints + tokenizer stack; unversioned installs retained |
+| CosyVoice3 | `ComfyUI/models/TTS/CosyVoice/` | ✅ | Variant-specific lazy downloads |
+| Qwen3-TTS / ASR | `ComfyUI/models/TTS/qwen3_tts/` | ✅ | Per-variant download + shared tokenizer |
+| MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
+| MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
+| Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
+| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX or PyTorch weights on first use. |
+| Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
+| Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
+| DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |
+| Fish Audio S2 Pro | `ComfyUI/models/TTS/fish_audio_s2_pro/` | ✅ | Official BF16 or optional community FP8 checkpoint; the official checkpoint can be quantized on load with BNB INT8/NF4; main T5 environment with process teardown for Clear VRAM; Fish Audio Research License |
+| OmniVoice | `ComfyUI/models/TTS/omnivoice/` | ✅ | Official OmniVoice model. Voice cloning in this suite requires explicit reference text. |
+| ZONOS3-Mini | `ComfyUI/models/TTS/zonos3_mini/` | ✅ | Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed. |
 
 *Generated from [tts_audio_suite_engines.yaml](docs/Dev%20reports/tts_audio_suite_engines.yaml).*
 
