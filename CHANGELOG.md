@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-12-07
+
+### Added
+
+- Added the optional **Audio.cpp Multi-TTS Engine**. Use Audio.cpp models with the existing **TTS Text**, **TTS SRT**, **ASR Transcribe**, and **Voice Changer** nodes. Native Suite engines and their existing workflows do not require Audio.cpp or any migration.
+- Browse the installed runtime's catalog with task and capability filters, model details, estimated downloads, and an **On disk** indicator. The documented snapshot covers 105 model families and 368 selectable packages, not all of which have been tested in the Suite. Compatible weights already in configured model folders are reused.
+- On Windows, use **Setup** on the Audio.cpp engine to opt in through ComfyUI Manager, then restart ComfyUI. Advanced users can configure an existing executable or external server. Runtime setup is separate from model downloads.
+- Use native multi-speaker dialogue in TTS Text and compatible SRT cues on supported models. A backslash before a model-native bracket cue passes it through without interpreting it as a Suite character or pause tag.
+- Added an **Audio.cpp Integration** example workflow with small packages for TTS, SRT-to-speech, voice conversion, transcription, and timed subtitles. The workflow notes a known timestamp caveat for some ASR models on the managed Audio.cpp v0.9.7.
+
 ## [5.12.2] - 2026-12-04
 
 ### Fixed

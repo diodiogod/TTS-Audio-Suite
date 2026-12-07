@@ -2019,6 +2019,10 @@ def main():
         # Recheck external tools and the shared profile even on the fast path.
         installer.install_ffmpeg()
         installer.prepare_shared_runtime()
+        # Native executable preparation belongs to Manager's installation hook,
+        # independently of the main dependency fast path; it is opt-in.
+        from utils.audio_cpp.setup import prepare_runtime
+        prepare_runtime()
 
         # Validation and summary
         installer.check_version_conflicts()

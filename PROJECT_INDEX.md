@@ -100,6 +100,13 @@
 
 ## Core Files
 
+### audio.cpp setup
+- `utils/audio_cpp/setup.py` - optional install.py hook, setup status, and resolution of prepared runtimes
+- `utils/audio_cpp/setup_api.py` - same-origin installation preferences and read-only setup status; no installer endpoint
+- `utils/audio_cpp/configuration.py` - machine-only process configuration and contained model paths
+- `utils/audio_cpp/runtime_integrity.py` - inventory and integrity checks for pinned installed executable files
+- `web/audio_cpp_setup.js` / `web/audio_cpp_manager.js` - explicit user setup/repair and restart requests through Manager
+
 **`__init__.py`** - ComfyUI entry point
 **`nodes.py`** - Central node discovery and registration
 **`install.py`** - Dependency installer with smart skip guards

@@ -1,11 +1,15 @@
 param(
     [switch]$RestartComfyUI,
     [switch]$NoBrowser,
+    [switch]$AttachOnly,
+    [string]$ExpectedUserDirectory = "",
+    [string]$ExtraModelPathsConfig = "",
     [switch]$DisableCudaMalloc,
     [int]$TimeoutSeconds = 90
 )
 
 $ErrorActionPreference = "Stop"
+if ($AttachOnly -and $RestartComfyUI) { throw "AttachOnly cannot restart ComfyUI." }
 . (Join-Path $PSScriptRoot "fl_mcp_validation_helpers.ps1")
 
 $envFile = Join-Path $PSScriptRoot ".env.local"
@@ -36,6 +40,7 @@ if ($RestartComfyUI -and $listener) {
 }
 
 if (-not $listener) {
+    if ($AttachOnly) { throw "No ComfyUI listener is ready on port 8188. AttachOnly refuses to launch a competing server." }
     $root = Quote-PowerShell $comfyRoot
     $python = Quote-PowerShell $comfyPython
     # Keep ComfyUI's console UTF-8 without forcing UTF-8 locale semantics on
@@ -43,11 +48,21 @@ if (-not $listener) {
     # page, which makes Python's strict UTF-8 reader thread crash.
     $allocatorArg = if ($DisableCudaMalloc) { " '--disable-cuda-malloc'" } else { "" }
     $command = "`$env:PYTHONIOENCODING='utf-8'; Remove-Item Env:PYTHONUTF8 -ErrorAction SilentlyContinue; Set-Location -LiteralPath $root; & $python 'main.py' '--listen' '127.0.0.1'$allocatorArg"
+    if ($ExpectedUserDirectory) { $command += " '--user-directory' $(Quote-PowerShell $ExpectedUserDirectory)" }
+    if ($ExtraModelPathsConfig) { $command += " '--extra-model-paths-config' $(Quote-PowerShell $ExtraModelPathsConfig)" }
     Start-VisibleTerminal "ComfyUI :8188" $comfyRoot $command
 }
 
 $comfyHealth = Wait-JsonEndpoint "http://127.0.0.1:8188/system_stats" $TimeoutSeconds
 if (-not $comfyHealth) { throw "ComfyUI did not become ready on port 8188 within $TimeoutSeconds seconds." }
+if ($ExpectedUserDirectory) {
+    $arguments = @($comfyHealth.system.argv)
+    $index = [Array]::IndexOf($arguments, '--user-directory')
+    if ($index -lt 0 -or $index + 1 -ge $arguments.Count -or
+        [IO.Path]::GetFullPath($arguments[$index + 1]) -ne [IO.Path]::GetFullPath($ExpectedUserDirectory)) {
+        throw "The responding ComfyUI server does not use the expected validation user directory."
+    }
+}
 
 $backendHealth = Wait-JsonEndpoint "http://127.0.0.1:8000/health" 2
 if (-not $backendHealth) {
