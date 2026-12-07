@@ -157,7 +157,7 @@ Fish Audio S2 Pro     MOSS-TTS v1.5         DramaBox + LoRA    │
                       Sound Eff.+Voice Des.                    │
                       Char. Alias Manager                      │
                                                                │
-     ⚙️ Audio.cpp Backend Era                                   |           |
+    ⚙️ Audio.cpp Backend Era                                   |
                |                                               ▼
 v6.0 ◄─────────────── v5.12 ◄────────────── v5.11 ◄────────────┘
 Dec 26                Dec 26                Nov 26
