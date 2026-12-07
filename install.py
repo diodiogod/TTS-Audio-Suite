@@ -1331,7 +1331,12 @@ class TTSAudioInstaller:
 
     def install_ffmpeg(self):
         """Provide a shared FFmpeg binary when the environment has no working one."""
-        from utils.ffmpeg_utils import FFmpegUtils
+        # Portable Python can omit this directory or resolve a different "utils" package.
+        helper_path = Path(os.path.abspath(__file__)).parent / "utils" / "ffmpeg_utils.py"
+        spec = importlib.util.spec_from_file_location("_tts_audio_suite_installer_ffmpeg", helper_path)
+        helpers = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helpers)
+        FFmpegUtils = helpers.FFmpegUtils
 
         if FFmpegUtils.get_path(refresh=True) is not None:
             return
