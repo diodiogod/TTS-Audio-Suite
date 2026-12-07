@@ -25,29 +25,29 @@ Subtitle workflows are still a core focus: the suite can transcribe to SRT, rebu
 
 ## Quick Engine Comparison — 21 Engines
 
-| Engine | Languages | Size | Key Features |
-|--------|-----------|------|--------------|
-| **F5-TTS** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇮🇹​🇯🇵 +4 | ~1.2GB each | Targeted Word/Speech Editing, Speed control |
-| **ChatterBox** | 🇺🇸​🇩🇪​🇫🇷​🇮🇹​🇯🇵​🇰🇷 +4 | ~4.3GB | Expressiveness slider |
-| **ChatterBox 23L** | 🌐 24 languages | ~4.3GB | V1, V2, and V3 official checkpoints |
-| **VibeVoice** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +21 | 5.4GB / 18GB | 90-min long-form, Native 4-speaker (Base models) |
-| **Higgs Audio 2** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇰🇷 | ~9GB | 3 multi-speaker, CUDA graphs (55+ tokens/sec) |
-| **Higgs Audio v3** | 🌐 100+ languages | ~8GB | Native inline emotion/style/prosody/SFX tags |
-| **IndexTTS 2 / 2.5** | 🇺🇸​🇨🇳​🇪🇸​🇯🇵​🇸🇦 | ~4.7GB / ~5.49GB | Emotion Control: 8 vectors, Text as reference |
-| **CosyVoice3** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~5.4GB | Paralinguistic tags |
-| **Qwen3-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4 | ~3-6GB | Voice design, ASR (Automatic Speech Recognition) |
-| **Granite ASR** | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹 | ~4.6GB | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant) |
-| **GigaAM ASR** | 🌐 21 languages | ~152MB–3.12GB | ONNX CPU or official PyTorch CPU/CUDA, Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch |
-| **Step Audio EditX** | 🇺🇸​🇨🇳​🇯🇵​🇰🇷 | ~7GB | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles |
-| **Echo-TTS** | 🇺🇸 | ~5.3GB + ~1.8GB | Diffusion-based (~30s best), Force Speaker KV (speaker drift control) |
-| **Fish Audio S2 Pro** | 🌐 80+ languages | ~10.3GB / ~8.0GB | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references |
-| **Dots TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +13 | ~6GB | Official auto language detect / language control, SOAR and MeanFlow distilled variants |
-| **DramaBox** | 🇺🇸 | ~16.4GB | Expressive scene prompting and stage directions, Native and SRT-aware duration targeting |
-| **OmniVoice** | 🌐 600+ languages | ~3.7GB | Inline non-verbal tags and pronunciation overrides, Reference-free voice design |
-| **ZONOS3-Mini** | 🌐 44 languages | ~10.3GB (+4GB full_mr) | Fast CUDA-graph inference, six-axis emotion vectors, voice and delivery steering, 30 built-in voices |
-| **MOSS-TTS** | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +18 | ~8.5GB tokenizer + ~6.1GB/17GB/18GB model | Reference-free voice design with MOSS-VoiceGenerator, Native 1-5 speaker TTSD dialogue |
-| **MOSS-SoundEffect v2** | 🇺🇸​🇨🇳 | ~11.2GB | Durations up to 30 seconds, Native negative prompting, CFG, flow shift, and diffusion-step controls |
-| **RVC** | 🌐 Any | 100-300MB | Real-time VC, Integrated training workflow |
+| Engine                  | Languages                         | Size                                      | Key Features                                                                                                               |
+| ----------------------- | --------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **F5-TTS**              | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇮🇹​🇯🇵 +4  | ~1.2GB each                               | Targeted Word/Speech Editing, Speed control                                                                                |
+| **ChatterBox**          | 🇺🇸​🇩🇪​🇫🇷​🇮🇹​🇯🇵​🇰🇷 +4  | ~4.3GB                                    | Expressiveness slider                                                                                                      |
+| **ChatterBox 23L**      | 🌐 24 languages                   | ~4.3GB                                    | V1, V2, and V3 official checkpoints                                                                                        |
+| **VibeVoice**           | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +21 | 5.4GB / 18GB                              | 90-min long-form, Native 4-speaker (Base models)                                                                           |
+| **Higgs Audio 2**       | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇰🇷          | ~9GB                                      | 3 multi-speaker, CUDA graphs (55+ tokens/sec)                                                                              |
+| **Higgs Audio v3**      | 🌐 100+ languages                 | ~8GB                                      | Native inline emotion/style/prosody/SFX tags                                                                               |
+| **IndexTTS 2 / 2.5**    | 🇺🇸​🇨🇳​🇪🇸​🇯🇵​🇸🇦          | ~4.7GB / ~5.49GB                          | Emotion Control: 8 vectors, Text as reference                                                                              |
+| **CosyVoice3**          | 🇺🇸​🇨🇳​🇯🇵​🇰🇷               | ~5.4GB                                    | Paralinguistic tags                                                                                                        |
+| **Qwen3-TTS**           | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +4  | ~3-6GB                                    | Voice design, ASR (Automatic Speech Recognition)                                                                           |
+| **Granite ASR**         | 🇺🇸​🇩🇪​🇪🇸​🇫🇷​🇯🇵​🇵🇹     | ~4.6GB                                    | Native speaker attribution / diarization (plus model variant), Native word-level timestamps (plus model variant)           |
+| **GigaAM ASR**          | 🌐 21 languages                   | ~152MB–3.12GB                             | ONNX CPU or official PyTorch CPU/CUDA, Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch |
+| **Step Audio EditX**    | 🇺🇸​🇨🇳​🇯🇵​🇰🇷               | ~7GB                                      | Second Pass Speech Editing Node: 14 emotions, 32 speaking styles                                                           |
+| **Echo-TTS**            | 🇺🇸                              | ~5.3GB + ~1.8GB                           | Diffusion-based (~30s best), Force Speaker KV (speaker drift control)                                                      |
+| **Fish Audio S2 Pro**   | 🌐 80+ languages                  | ~10.3GB / ~8.0GB                          | Free-form sub-word emotion/prosody tags, Native multi-speaker and multi-turn dialogue with dynamic speaker references      |
+| **Dots TTS**            | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +13 | ~6GB                                      | Official auto language detect / language control, SOAR and MeanFlow distilled variants                                     |
+| **DramaBox**            | 🇺🇸                              | ~16.4GB                                   | Expressive scene prompting and stage directions, Native and SRT-aware duration targeting                                   |
+| **OmniVoice**           | 🌐 600+ languages                 | ~3.7GB                                    | Inline non-verbal tags and pronunciation overrides, Reference-free voice design                                            |
+| **ZONOS3-Mini**         | 🌐 44 languages                   | ~10.3GB (+4GB full_mr)                    | Fast CUDA-graph inference, six-axis emotion vectors, voice and delivery steering, 30 built-in voices                       |
+| **MOSS-TTS**            | 🇺🇸​🇨🇳​🇩🇪​🇪🇸​🇫🇷​🇮🇹 +18 | ~8.5GB tokenizer + ~6.1GB/17GB/18GB model | Reference-free voice design with MOSS-VoiceGenerator, Native 1-5 speaker TTSD dialogue                                     |
+| **MOSS-SoundEffect v2** | 🇺🇸​🇨🇳                         | ~11.2GB                                   | Durations up to 30 seconds, Native negative prompting, CFG, flow shift, and diffusion-step controls                        |
+| **RVC**                 | 🌐 Any                            | 100-300MB                                 | Real-time VC, Integrated training workflow                                                                                 |
 
 📊 **[Full comparison tables →](docs/ENGINE_COMPARISON.md)** | **[Language matrix →](docs/LANGUAGE_SUPPORT.md)** | **[Feature matrix →](docs/FEATURE_COMPARISON.md)** | **[Model download sources →](docs/MODEL_DOWNLOAD_SOURCES.md)** | **[Model folder layouts →](docs/MODEL_LAYOUTS.md)**
 
@@ -65,13 +65,13 @@ The optional **Audio.cpp Multi-TTS Engine** connects to the Suite's existing TTS
 
 This snapshot includes **105 model families and 368 selectable packages**. Here are a few starting points:
 
-| Model / package | Task | Original release | Est. download | Languages | What it offers |
-| --- | --- | --- | --- | --- | --- |
-| [Kokoro 82M Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`kokoro_tts` | TTS / SRT | [2025-01-27](<https://huggingface.co/hexgrad/Kokoro-82M/blob/55bb9b01502af2e69d1961bc4c31d45e24ebf4b8/README.md>) (family) | 181 MiB | 9 listed (family) | Built-in voices (upstream); No reference audio. Not Suite-tested. |
-| [PocketTTS English Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`pocket_tts` | TTS / SRT | [2026-01-13](<https://kyutai.org/blog/2026-01-13-pocket-tts/>) (family) | 128 MiB | 7 listed (family) | Optional voice cloning. |
-| [Oruk Fourier 2B (English, local noncommercial use)](docs/AUDIO_CPP_MODELS.md#asr)<br>`qwen3_asr` | ASR | [2026-11-22](<https://huggingface.co/oruk/oruk-fourier-2b/commit/8c2a8871f130>) | 3.81 GiB | English | Word timestamps with optional aligner; Diarization unverified; CC BY-NC 4.0. |
-| [VibeVoice ASR Streaming 7B Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#asr)<br>`vibevoice_asr_streaming` | ASR | [2026-09-03](<https://github.com/microsoft/VibeVoice>) (family) | 9.18 GiB | 10 listed (family) | Timing unverified; Speaker turns (upstream). Not Suite-tested. |
-| [SeedVC-MLX Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#voice-conversion)<br>`seed_vc` | VC | [2024-04-16](<https://github.com/Plachtaa/seed-vc#changelogs>) (family) | 2.91 GiB | Language-agnostic | Converts source audio to match a target voice; target reference audio required. |
+| Model / package                                                                                   | Task      | Original release                                                                                                           | Est. download | Languages          | What it offers                                                                  |
+| ------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------ | ------------------------------------------------------------------------------- |
+| [Kokoro 82M Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`kokoro_tts`                              | TTS / SRT | [2025-01-27](<https://huggingface.co/hexgrad/Kokoro-82M/blob/55bb9b01502af2e69d1961bc4c31d45e24ebf4b8/README.md>) (family) | 181 MiB       | 9 listed (family)  | Built-in voices (upstream); No reference audio. Not Suite-tested.               |
+| [PocketTTS English Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#tts)<br>`pocket_tts`                       | TTS / SRT | [2026-01-13](<https://kyutai.org/blog/2026-01-13-pocket-tts/>) (family)                                                    | 128 MiB       | 7 listed (family)  | Optional voice cloning.                                                         |
+| [Oruk Fourier 2B (English, local noncommercial use)](docs/AUDIO_CPP_MODELS.md#asr)<br>`qwen3_asr` | ASR       | [2026-11-22](<https://huggingface.co/oruk/oruk-fourier-2b/commit/8c2a8871f130>)                                            | 3.81 GiB      | English            | Word timestamps with optional aligner; Diarization unverified; CC BY-NC 4.0.    |
+| [VibeVoice ASR Streaming 7B Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#asr)<br>`vibevoice_asr_streaming` | ASR       | [2026-09-03](<https://github.com/microsoft/VibeVoice>) (family)                                                            | 9.18 GiB      | 10 listed (family) | Timing unverified; Speaker turns (upstream). Not Suite-tested.                  |
+| [SeedVC-MLX Q8_0 GGUF](docs/AUDIO_CPP_MODELS.md#voice-conversion)<br>`seed_vc`                    | VC        | [2024-04-16](<https://github.com/Plachtaa/seed-vc#changelogs>) (family)                                                    | 2.91 GiB      | Language-agnostic  | Converts source audio to match a target voice; target reference audio required. |
 
 [Browse the full Audio.cpp model tables →](docs/AUDIO_CPP_MODELS.md)
 
@@ -80,6 +80,9 @@ This snapshot includes **105 model families and 368 selectable packages**. Here 
 [Set up Audio.cpp](#optional-audiocpp-setup) · [Browse Audio.cpp's upstream model table](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/README.md#supported-models) · [Check model licenses](https://github.com/0xShug0/audio.cpp/blob/v0.9.7/docs/model_licenses.md)
 
 ## 🚀 Project Evolution Timeline
+
+<details>
+<summary>Show milestones from ChatterBox Voice to Audio.cpp</summary>
 
 ```
 🎭 ChatterBox Voice Era                     🌟 Multi-Engine Era
@@ -147,15 +150,25 @@ Granite ASR
 Visual Tag Builder
 │
 ▼
-v5.4 ───────────────────────────────► v5.5
-Jul 26                                  Jul 26
-│                                       │
-Fish Audio S2 Pro                       MOSS-TTS v1.5
-IndexTTS-2 Emotion Blending              Sound Effects
-Faster Tag Editor                       Voice Designer
-                                        Character Alias Manager
-
+v5.4 ───────────────► v5.5 ───────────────► v5.7 ──────────────┐
+Jul 26                Jul 26                Aug 26             │
+│                     │                     │                  │
+Fish Audio S2 Pro     MOSS-TTS v1.5         DramaBox + LoRA    │
+                      Sound Eff.+Voice Des.                    │
+                      Char. Alias Manager                      │
+                                                               │
+     ⚙️ Audio.cpp Backend Era                                   |           |
+               |                                               ▼
+v6.0 ◄─────────────── v5.12 ◄────────────── v5.11 ◄────────────┘
+Dec 26                Dec 26                Nov 26
+│                     │                     │
+Audio.cpp Backend     GigaAM ASR            ZONOS3-Mini
++100 model families
 ```
+
+[See the full changelog](CHANGELOG.md) for release-by-release details.
+
+</details>
 
 ## 🧩 Adding New Engines
 
@@ -230,6 +243,7 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## Features
 
 - 🎤 **Multi-Engine TTS**
+- ⚙️ **[Audio.cpp integration](#audiocpp-in-comfyui)** → Use local models for TTS, SRT-to-speech, transcription, and voice conversion in the Suite's unified nodes.
 - 🎨 **Voice Designer** → Create reusable voices with compatible Qwen3-TTS, MOSS, and OmniVoice engines
 - 🌩️ **Sound Effects** → **[📖 Sound Effects Guide](docs/SOUND_EFFECTS_GUIDE.md)**
 - 🔄 **Voice Conversion**
@@ -247,6 +261,17 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 <div align="right"><a href="#-table-of-contents">Back to top</a></div>
 
 <summary><h2>What's New in this Project? (click to expand)</h2></summary>
+
+<details>
+<summary><h3>Audio.cpp: More Local Models in the Same Unified Nodes</h3></summary>
+
+The optional **Audio.cpp Multi-TTS Engine** opens up a catalog of local models for speech generation, SRT-to-speech, transcription, and voice conversion. Pick a model on the engine node and connect it to the same Suite nodes you already use. Features such as voice cloning and word timestamps depend on the selected model.
+
+The Audio.cpp runtime is a separate, opt-in setup. Existing Suite engines and workflows keep working as before.
+
+[Set up Audio.cpp](#optional-audiocpp-setup) · [Browse the models](#audiocpp-in-comfyui) · [Try the example workflow](example_workflows/Audio.cpp%20Integration.json)
+
+</details>
 
 <details>
 <summary><h3>SRT Timing and TTS Node</h3></summary>
@@ -940,16 +965,19 @@ Instruct: 用兴奋的语气说话。
 **Model Types:**
 
 * **🎭 CustomVoice Model** (0.6B / 1.7B): 9 preset multilingual speakers (Vivian, Serena, Uncle_Fu, Dylan, Eric, Ryan, Aiden, Ono_Anna, Sohee)
+  
   - ✅ Supports style instructions ("Speak cheerfully", "Sound professional")
   - Character switching auto-maps to different preset speakers
 
 * **✍️ VoiceDesign Model** (1.7B only): Dedicated Qwen voice creation from text descriptions
+  
   - Input: "A cheerful young woman with a bright, energetic tone"
   - Output: Instant voice generation matching the description
   - ✅ Supports style instructions alongside the voice description
   - Smart disk caching for reuse across sessions
 
 * **🎤 Base Model** (0.6B / 1.7B): Zero-shot voice cloning from 3-30s reference audio
+  
   - **ICL mode** (default, best quality): requires reference audio **+ reference transcript** — use the 🎭 Character Voices node which always includes both
   - **X-Vector mode**: uses only the audio to extract a speaker embedding, no transcript needed — faster but lower quality
   - ⚠️ **Does NOT support style instructions** — instruction field is ignored in this mode
@@ -967,6 +995,7 @@ Instruct: 用兴奋的语气说话。
 * **⚡ torch.compile Optimizations**: Optional 1.7x speedup (PyTorch 2.10+ required) → [📖 Setup Guide](docs/qwen3_tts_optimizations.md)
 
 **Unified Features Support:**
+
 - Works with all project features: character switching, language switching, pause tags, SRT timing, Step Audio EditX post-processing
 - **ASR Transcription**: ✏️ ASR Transcribe supports Qwen3-ASR, Granite ASR, and GigaAM ASR.
 
@@ -1124,6 +1153,7 @@ Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20�
 * **🪪 License** — Echo-TTS weights are non-commercial (CC-BY-NC-SA)
 
 **Usage:**
+
 1. Add `⚙️ Echo-TTS Engine` node
 2. Connect to `🎤 TTS Text` or `📺 TTS SRT`
 3. First run auto-downloads the model (~7.1GB total) into `ComfyUI/models/TTS/echo-tts-base/`
@@ -1167,6 +1197,7 @@ Use [Unified ✏️ ASR Transcribe + SRT Builder](example_workflows/Unified%20�
 **NEW in v4.12.0**: Fine-grained per-segment control over TTS generation parameters across all engines with an interactive tag editor!
 
 Use **Character** to choose the voice and language for a segment or load a preset. Use **Parameters** to adjust that segment's settings. The **🏷️ Multiline TTS Tag Editor** includes:
+
 - **Rich Text Editor**: Multiline editor with resizable font sizes (2-120px), multiple font families, and customizable UI scaling
 - **Visual Tag Management**: Character/language/parameter dropdowns for quick selection, inline tag validation with syntax checking
 - **Engine-Aware Inline Tags**: dedicated editor modes for Step Audio EditX, Higgs Audio v3, CosyVoice3, and OmniVoice
@@ -1578,29 +1609,29 @@ For offline/manual setup:
 
 <!-- README_MODEL_DOWNLOAD_TABLE_START -->
 
-| Engine | Primary model path | Auto-download | Notes |
-|---|---|---|---|
-| ChatterBox | `ComfyUI/models/TTS/chatterbox/` | ✅ | Legacy `ComfyUI/models/chatterbox/` still works |
-| ChatterBox 23-Lang | `ComfyUI/models/TTS/chatterbox_official_23lang/` | ✅ | v1/v2/v3 coexist in same folder |
-| F5-TTS | `ComfyUI/models/TTS/F5-TTS/` | ✅ | Optional Vocos and voice refs |
-| Higgs Audio 2 | `ComfyUI/models/TTS/HiggsAudio/` | ✅ | Generation + tokenizer |
-| Higgs Audio v3 | `ComfyUI/models/TTS/higgs_audio_v3/` | ✅ | Official 4B multilingual TTS model |
-| VibeVoice | `ComfyUI/models/TTS/VibeVoice/` | ✅ | 1.5B and 7B variants |
-| RVC | `ComfyUI/models/TTS/RVC/` | ✅* | Base models auto; character `.pth` can be user-provided |
-| IndexTTS-2 | `ComfyUI/models/TTS/IndexTTS/` | ✅ | Emotion components included |
-| Step Audio EditX | `ComfyUI/models/TTS/step_audio_editx/` | ✅ | Lazy dated checkpoints + tokenizer stack; unversioned installs retained |
-| CosyVoice3 | `ComfyUI/models/TTS/CosyVoice/` | ✅ | Variant-specific lazy downloads |
-| Qwen3-TTS / ASR | `ComfyUI/models/TTS/qwen3_tts/` | ✅ | Per-variant download + shared tokenizer |
-| MOSS-TTS | `ComfyUI/models/TTS/moss_tts/` | ✅ | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec |
-| MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/` | ✅ | Official v2 diffusion pipeline; configured ComfyUI environment |
-| Granite ASR | `ComfyUI/models/TTS/granite_asr/` | ✅ | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback |
-| GigaAM ASR | `ComfyUI/models/TTS/gigaam_asr/` | ✅ | Downloads the selected ONNX or PyTorch weights on first use. |
-| Echo-TTS | `ComfyUI/models/TTS/echo-tts-base/` | ✅ | ~7.1GB total (base + dac); CC-BY-NC-SA |
-| Dots TTS | `ComfyUI/models/TTS/dots_tts/` | ✅ | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder |
-| DramaBox | `ComfyUI/models/TTS/dramabox/DramaBox/` | ✅ | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License |
-| Fish Audio S2 Pro | `ComfyUI/models/TTS/fish_audio_s2_pro/` | ✅ | Official BF16 or optional community FP8 checkpoint; the official checkpoint can be quantized on load with BNB INT8/NF4; main T5 environment with process teardown for Clear VRAM; Fish Audio Research License |
-| OmniVoice | `ComfyUI/models/TTS/omnivoice/` | ✅ | Official OmniVoice model. Voice cloning in this suite requires explicit reference text. |
-| ZONOS3-Mini | `ComfyUI/models/TTS/zonos3_mini/` | ✅ | Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed. |
+| Engine              | Primary model path                               | Auto-download | Notes                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ChatterBox          | `ComfyUI/models/TTS/chatterbox/`                 | ✅             | Legacy `ComfyUI/models/chatterbox/` still works                                                                                                                                                               |
+| ChatterBox 23-Lang  | `ComfyUI/models/TTS/chatterbox_official_23lang/` | ✅             | v1/v2/v3 coexist in same folder                                                                                                                                                                               |
+| F5-TTS              | `ComfyUI/models/TTS/F5-TTS/`                     | ✅             | Optional Vocos and voice refs                                                                                                                                                                                 |
+| Higgs Audio 2       | `ComfyUI/models/TTS/HiggsAudio/`                 | ✅             | Generation + tokenizer                                                                                                                                                                                        |
+| Higgs Audio v3      | `ComfyUI/models/TTS/higgs_audio_v3/`             | ✅             | Official 4B multilingual TTS model                                                                                                                                                                            |
+| VibeVoice           | `ComfyUI/models/TTS/VibeVoice/`                  | ✅             | 1.5B and 7B variants                                                                                                                                                                                          |
+| RVC                 | `ComfyUI/models/TTS/RVC/`                        | ✅*            | Base models auto; character `.pth` can be user-provided                                                                                                                                                       |
+| IndexTTS-2          | `ComfyUI/models/TTS/IndexTTS/`                   | ✅             | Emotion components included                                                                                                                                                                                   |
+| Step Audio EditX    | `ComfyUI/models/TTS/step_audio_editx/`           | ✅             | Lazy dated checkpoints + tokenizer stack; unversioned installs retained                                                                                                                                       |
+| CosyVoice3          | `ComfyUI/models/TTS/CosyVoice/`                  | ✅             | Variant-specific lazy downloads                                                                                                                                                                               |
+| Qwen3-TTS / ASR     | `ComfyUI/models/TTS/qwen3_tts/`                  | ✅             | Per-variant download + shared tokenizer                                                                                                                                                                       |
+| MOSS-TTS            | `ComfyUI/models/TTS/moss_tts/`                   | ✅             | Local/Delay/VoiceGenerator/SoundEffect v1/TTSD models plus shared MOSS-Audio-Tokenizer codec                                                                                                                  |
+| MOSS-SoundEffect v2 | `ComfyUI/models/TTS/moss_soundeffect_v2/`        | ✅             | Official v2 diffusion pipeline; configured ComfyUI environment                                                                                                                                                |
+| Granite ASR         | `ComfyUI/models/TTS/granite_asr/`                | ✅             | Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback                                                                           |
+| GigaAM ASR          | `ComfyUI/models/TTS/gigaam_asr/`                 | ✅             | Downloads the selected ONNX or PyTorch weights on first use.                                                                                                                                                  |
+| Echo-TTS            | `ComfyUI/models/TTS/echo-tts-base/`              | ✅             | ~7.1GB total (base + dac); CC-BY-NC-SA                                                                                                                                                                        |
+| Dots TTS            | `ComfyUI/models/TTS/dots_tts/`                   | ✅             | Official base / soar / mf checkpoints with tokenizer, vocoder, speaker encoder                                                                                                                                |
+| DramaBox            | `ComfyUI/models/TTS/dramabox/DramaBox/`          | ✅             | ~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License                   |
+| Fish Audio S2 Pro   | `ComfyUI/models/TTS/fish_audio_s2_pro/`          | ✅             | Official BF16 or optional community FP8 checkpoint; the official checkpoint can be quantized on load with BNB INT8/NF4; main T5 environment with process teardown for Clear VRAM; Fish Audio Research License |
+| OmniVoice           | `ComfyUI/models/TTS/omnivoice/`                  | ✅             | Official OmniVoice model. Voice cloning in this suite requires explicit reference text.                                                                                                                       |
+| ZONOS3-Mini         | `ComfyUI/models/TTS/zonos3_mini/`                | ✅             | Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed.                                           |
 
 *Generated from [tts_audio_suite_engines.yaml](docs/Dev%20reports/tts_audio_suite_engines.yaml).*
 
@@ -1630,35 +1661,35 @@ Your support helps maintain and improve this project for the entire community!
 
 ### 🆕 Unified Workflows (v4.5+)
 
-| Workflow                     | Description                                   | Features                                                                                                             | Status                 | Files                                                                                       |
-| ---------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| **Unified 📺 TTS SRT**       | Universal SRT processing with all TTS engines | • ChatterBox/F5-TTS/Higgs Audio 2<br>• Multiple timing modes<br>• Multi-character switching<br>• Overlap SRT support | ✅ **New in v4.5**      | [📁 JSON](example_workflows/Unified%20📺%20TTS%20SRT.json)                                  |
-| **Unified 🔄 Voice Changer** | Modern voice conversion with multiple engines | • RVC + ChatterBox VC<br>• Iterative refinement<br>• Real-time conversion                                            | ✅ **Updated for v4.3** | [📁 JSON](example_workflows/Unified%20🔄%20Voice%20Changer%20-%20RVC%20X%20ChatterBox.json) |
-| **Unified ✏️ ASR Transcribe + SRT Builder** | Modular ASR + subtitle workflow | • Granite ASR + Qwen3 ASR examples<br>• Separate transcription and SRT building<br>• Works with the new Text to SRT Builder flow | ✅ **New in v4.23** | [📁 JSON](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json) |
-| **Unified 🌩️ Sound Effects** | Text-to-sound generation with compatible engines | • MOSS-SoundEffect v1 and v2<br>• Per-segment parameters and pauses<br>• Long-duration chunking and audio cache | ✅ **New** | [📁 JSON](example_workflows/Unified%20🌩️%20Sound%20Effects.json) |
-| **Unified 🎨 Voice Designer** | Reference-free character voice creation | • Qwen3-TTS, MOSS-TTS, and OmniVoice<br>• Free-form descriptions or Visual Tag Builder<br>• Preview and save reusable character voices | ✅ **New** | [📁 JSON](example_workflows/Unified%20🎨%20Voice%20Designer.json) · [🖼️ Cover](example_workflows/Unified%20🎨%20Voice%20Designer.jpg) |
+| Workflow                                    | Description                                      | Features                                                                                                                               | Status                 | Files                                                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Unified 📺 TTS SRT**                      | Universal SRT processing with all TTS engines    | • ChatterBox/F5-TTS/Higgs Audio 2<br>• Multiple timing modes<br>• Multi-character switching<br>• Overlap SRT support                   | ✅ **New in v4.5**      | [📁 JSON](example_workflows/Unified%20📺%20TTS%20SRT.json)                                                                             |
+| **Unified 🔄 Voice Changer**                | Modern voice conversion with multiple engines    | • RVC + ChatterBox VC<br>• Iterative refinement<br>• Real-time conversion                                                              | ✅ **Updated for v4.3** | [📁 JSON](example_workflows/Unified%20🔄%20Voice%20Changer%20-%20RVC%20X%20ChatterBox.json)                                            |
+| **Unified ✏️ ASR Transcribe + SRT Builder** | Modular ASR + subtitle workflow                  | • Granite ASR + Qwen3 ASR examples<br>• Separate transcription and SRT building<br>• Works with the new Text to SRT Builder flow       | ✅ **New in v4.23**     | [📁 JSON](example_workflows/Unified%20✏️%20ASR%20Transcribe%20+%20SRT%20Builder.json)                                                  |
+| **Unified 🌩️ Sound Effects**               | Text-to-sound generation with compatible engines | • MOSS-SoundEffect v1 and v2<br>• Per-segment parameters and pauses<br>• Long-duration chunking and audio cache                        | ✅ **New**              | [📁 JSON](example_workflows/Unified%20🌩️%20Sound%20Effects.json)                                                                      |
+| **Unified 🎨 Voice Designer**               | Reference-free character voice creation          | • Qwen3-TTS, MOSS-TTS, and OmniVoice<br>• Free-form descriptions or Visual Tag Builder<br>• Preview and save reusable character voices | ✅ **New**              | [📁 JSON](example_workflows/Unified%20🎨%20Voice%20Designer.json) · [🖼️ Cover](example_workflows/Unified%20🎨%20Voice%20Designer.jpg) |
 
 ### Specific Workflows
 
-| Workflow                                       | Description                                                | Status               | Files                                                                                                               |
-| ---------------------------------------------- | ---------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **🤐 Voice Cleaning**                          | Audio restoration & cleanup with dual tool pipeline        | ✅ **New in v4.13**   | [📁 JSON](example_workflows/Voice%20Cleaning%20-%20🤐%20Noise%20or%20Vocal%20Removal%20+%20🤐%20Voice%20Fixer.json) |
-| **DramaBox LoRA 🎓 Model Training**           | DramaBox IC-LoRA training workflow from staged speech clips | ✅ **New**           | [📁 JSON](example_workflows/DramaBox%20LoRA%20🎓%20Model%20Training.json)                                          |
-| **MOSS LoRA 🎓 Model Training**               | Initial MOSS LoRA training workflow from clipped speech dataset | ✅ **New in v4.27** | [📁 JSON](example_workflows/MOSS%20LoRA%20🎓%20Model%20Training.json)                                               |
-| **RVC 🎓 Model Training**                     | RVC voice model training workflow                          | ✅ **New in v4.25**   | [📁 JSON](example_workflows/RVC%20🎓%20Model%20Training.json)                                                       |
-| **🎨 Step Audio EditX - Audio Editor**         | Step Audio EditX audio editing with inline edit tags       | ✅ **New in v4.14**   | [📁 JSON](example_workflows/🎨%20Step%20Audio%20EditX%20-%20Audio%20Editor%20+%20Inline%20Edit%20Tags.json)        |
-| **⚙️ Step Audio EditX Integration**            | Step Audio EditX TTS engine with zero-shot voice cloning   | ✅ **New in v4.14**   | [📁 JSON](example_workflows/Step%20Audio%20EditX%20Integration.json)                                                |
-| **⚙️ Higgs Audio v3 Integration**              | Higgs Audio v3 TTS with zero-shot voice cloning and native inline tags | ✅ **New in v4.27** | [📁 JSON](example_workflows/Higgs%20Audio%20v3%20Integration.json)                                                  |
-| **⚙️ OmniVoice Engine Integration**            | OmniVoice multilingual TTS with cloning, voice design, and native duration control | ✅ **New in v4.28** | [📁 JSON](example_workflows/OmniVoice%20Engine%20Integration.json)                                                  |
-| **⚙️ Fish Audio S2 Pro Integration**           | Fish S2 Pro multilingual cloning with native multi-speaker dialogue, inline control, and long-form generation | ✅ **New in v5.3** | [📁 JSON](example_workflows/Fish%20Audio%20S2%20integration.json)                                                  |
-| **⚙️ DramaBox Integration**                     | DramaBox expressive scene prompting with native SRT duration targeting | ✅ **New in v5.6** | [📁 JSON](example_workflows/DramaBox%20integration.json) |
-| **🌈 IndexTTS-2 Integration**                  | IndexTTS-2 engine with advanced emotion control            | ✅ **New in v4.9**    | [📁 JSON](example_workflows/🌈%20IndexTTS-2%20integration.json)                                                     |
-| **📝 F5 TTS + Text Normalizer**                | F5-TTS with multilingual text processing and phonemization | ✅ **New in v4.10.0** | [📁 JSON](example_workflows/F5%20TTS%20integration%20+%20📝%20Phoneme%20Text%20Normalizer.json)                     |
-| **Qwen3 integration + ASR**                    | Qwen3-TTS voice generation with ASR transcription          | ✅ **New in v4.21**   | [📁 JSON](example_workflows/Qwen3%20integration%20+%20ASR.json)                                                     |
-| **⚙️ GigaAM ASR Integration** | Local transcription and timed subtitles with Text to SRT Builder | ✅ **New in v5.12.0** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json) |
-| **VibeVoice Integration**                      | VibeVoice long-form TTS with multi-speaker support         | ✅ **Compatible**     | [📁 JSON](example_workflows/VibeVoice%20integration.json)                                                           |
-| **ChatterBox Integration**                     | General ChatterBox TTS and Voice Conversion                | ✅ **Compatible**     | [📁 JSON](example_workflows/Chatterbox%20integration.json)                                                          |
-| **F5-TTS Speech Editor**                       | Interactive waveform analysis for F5-TTS editing           | ✅ **Updated for v4** | [📁 JSON](example_workflows/👄%20F5-TTS%20Speech%20Editor%20Workflow.json)                                          |
+| Workflow                               | Description                                                                                                   | Status               | Files                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **🤐 Voice Cleaning**                  | Audio restoration & cleanup with dual tool pipeline                                                           | ✅ **New in v4.13**   | [📁 JSON](example_workflows/Voice%20Cleaning%20-%20🤐%20Noise%20or%20Vocal%20Removal%20+%20🤐%20Voice%20Fixer.json) |
+| **DramaBox LoRA 🎓 Model Training**    | DramaBox IC-LoRA training workflow from staged speech clips                                                   | ✅ **New**            | [📁 JSON](example_workflows/DramaBox%20LoRA%20🎓%20Model%20Training.json)                                           |
+| **MOSS LoRA 🎓 Model Training**        | Initial MOSS LoRA training workflow from clipped speech dataset                                               | ✅ **New in v4.27**   | [📁 JSON](example_workflows/MOSS%20LoRA%20🎓%20Model%20Training.json)                                               |
+| **RVC 🎓 Model Training**              | RVC voice model training workflow                                                                             | ✅ **New in v4.25**   | [📁 JSON](example_workflows/RVC%20🎓%20Model%20Training.json)                                                       |
+| **🎨 Step Audio EditX - Audio Editor** | Step Audio EditX audio editing with inline edit tags                                                          | ✅ **New in v4.14**   | [📁 JSON](example_workflows/🎨%20Step%20Audio%20EditX%20-%20Audio%20Editor%20+%20Inline%20Edit%20Tags.json)         |
+| **⚙️ Step Audio EditX Integration**    | Step Audio EditX TTS engine with zero-shot voice cloning                                                      | ✅ **New in v4.14**   | [📁 JSON](example_workflows/Step%20Audio%20EditX%20Integration.json)                                                |
+| **⚙️ Higgs Audio v3 Integration**      | Higgs Audio v3 TTS with zero-shot voice cloning and native inline tags                                        | ✅ **New in v4.27**   | [📁 JSON](example_workflows/Higgs%20Audio%20v3%20Integration.json)                                                  |
+| **⚙️ OmniVoice Engine Integration**    | OmniVoice multilingual TTS with cloning, voice design, and native duration control                            | ✅ **New in v4.28**   | [📁 JSON](example_workflows/OmniVoice%20Engine%20Integration.json)                                                  |
+| **⚙️ Fish Audio S2 Pro Integration**   | Fish S2 Pro multilingual cloning with native multi-speaker dialogue, inline control, and long-form generation | ✅ **New in v5.3**    | [📁 JSON](example_workflows/Fish%20Audio%20S2%20integration.json)                                                   |
+| **⚙️ DramaBox Integration**            | DramaBox expressive scene prompting with native SRT duration targeting                                        | ✅ **New in v5.6**    | [📁 JSON](example_workflows/DramaBox%20integration.json)                                                            |
+| **🌈 IndexTTS-2 Integration**          | IndexTTS-2 engine with advanced emotion control                                                               | ✅ **New in v4.9**    | [📁 JSON](example_workflows/🌈%20IndexTTS-2%20integration.json)                                                     |
+| **📝 F5 TTS + Text Normalizer**        | F5-TTS with multilingual text processing and phonemization                                                    | ✅ **New in v4.10.0** | [📁 JSON](example_workflows/F5%20TTS%20integration%20+%20📝%20Phoneme%20Text%20Normalizer.json)                     |
+| **Qwen3 integration + ASR**            | Qwen3-TTS voice generation with ASR transcription                                                             | ✅ **New in v4.21**   | [📁 JSON](example_workflows/Qwen3%20integration%20+%20ASR.json)                                                     |
+| **⚙️ GigaAM ASR Integration**          | Local transcription and timed subtitles with Text to SRT Builder                                              | ✅ **New in v5.12.0** | [📁 JSON](example_workflows/GigaAM%20ASR%20Transcribe.json)                                                         |
+| **VibeVoice Integration**              | VibeVoice long-form TTS with multi-speaker support                                                            | ✅ **Compatible**     | [📁 JSON](example_workflows/VibeVoice%20integration.json)                                                           |
+| **ChatterBox Integration**             | General ChatterBox TTS and Voice Conversion                                                                   | ✅ **Compatible**     | [📁 JSON](example_workflows/Chatterbox%20integration.json)                                                          |
+| **F5-TTS Speech Editor**               | Interactive waveform analysis for F5-TTS editing                                                              | ✅ **Updated for v4** | [📁 JSON](example_workflows/👄%20F5-TTS%20Speech%20Editor%20Workflow.json)                                          |
 
 > **💡 Recommended:** Use the new **Unified 📺 TTS SRT** workflow which showcases the unified TTS flow in one comprehensive workflow. It demonstrates SRT processing, timing modes, multi-character switching, and modern engine integration across the suite.
 > 
