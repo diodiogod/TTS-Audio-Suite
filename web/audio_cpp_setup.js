@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { AUDIO_CPP_REPAIR_ID, checkManagerRepair, queueManagerRepair, restartThroughManager } from "./audio_cpp_manager.js";
+import { checkManagerRepair, detectManagerSetup, queueManagerRepair, restartThroughManager } from "./audio_cpp_manager.js";
 
 const ENDPOINT = "/tts-audio-suite/audio-cpp-setup";
 let openDialog;
@@ -22,6 +22,27 @@ function element(tag, text) {
 
 function notify(message) {
     app.extensionManager.toast.add({ severity: "error", summary: "Audio.cpp setup", detail: message, life: 15000 });
+}
+
+function manualSetupInstructions() {
+    const details = element("details");
+    details.style.marginTop = "12px";
+    const steps = element("ol");
+    const command = element("li", "In your TTS Audio Suite folder, run ");
+    command.append(element("code", "python install.py"), " using the same Python environment as ComfyUI. ");
+    const guide = element("a", "Installer commands for other setups ↗");
+    guide.href = "https://github.com/diodiogod/TTS-Audio-Suite#option-2-manual-installation";
+    guide.target = "_blank";
+    guide.rel = "noopener noreferrer";
+    command.append(guide);
+    steps.append(
+        element("li", "Choose a backend above, then check “Keep Audio.cpp ready.” This saves your choice; you don’t need to create a config file."),
+        element("li", "Stop ComfyUI completely."),
+        command,
+        element("li", "Start ComfyUI again and leave the engine’s connection mode on auto."),
+    );
+    details.append(element("summary", "Install without Manager"), steps);
+    return details;
 }
 
 function confirmInDialog(dialog, message) {
@@ -73,10 +94,16 @@ export async function openAudioCppSetup() {
         preferenceLabel.append(preference, document.createTextNode(" Keep Audio.cpp ready when TTS Audio Suite is updated or repaired"));
         preferenceLabel.hidden = !status.supported;
         const install = element("button");
+        install.disabled = true;
         const restart = element("button", "Restart ComfyUI"); restart.hidden = true;
         const close = element("button", "Close");
         const actions = element("div"); actions.style.cssText = "display:flex;gap:12px;margin-top:20px";
         actions.append(install, restart, close);
+        const managerNote = element("p");
+        managerNote.setAttribute("role", "status");
+        managerNote.hidden = true;
+        const manual = manualSetupInstructions();
+        manual.hidden = !status.supported;
         const details = element("details");
         details.append(element("summary", "Advanced options"));
         const paths = element("pre"); paths.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere";
@@ -90,7 +117,7 @@ export async function openAudioCppSetup() {
             if (!status.supported) {
                 summary.hidden = true;
                 install.hidden = true;
-                message.textContent = "Manager setup is available on Windows and experimental Linux x86-64 (CPU only). See Advanced options to connect an existing Audio.cpp installation or server.";
+                message.textContent = "The Suite can prepare Audio.cpp on Windows and experimental Linux x86-64 (CPU only). See Advanced options to connect an existing Audio.cpp installation or server.";
                 return;
             }
             const ready = status.profiles[selected].ready;
@@ -102,9 +129,8 @@ export async function openAudioCppSetup() {
                     ? "Audio.cpp is ready. You can close this window and run your workflow."
                     : `Audio.cpp for ${backendName(selected)} is ready. Your saved setting hasn’t changed.`;
             } else {
-                message.textContent = "Click Install with ComfyUI Manager to get started. When prompted, restart ComfyUI and refresh this tab.";
+                message.textContent = "Choose an installation method below. Restart ComfyUI after installation.";
             }
-            install.disabled = false;
         };
         backend.onchange = refreshSummary;
         preference.onchange = async () => {
@@ -112,14 +138,19 @@ export async function openAudioCppSetup() {
             try {
                 status = await setupRequest({ install_runtime: preference.checked, runtime_backend: backend.value });
                 message.textContent = preference.checked
-                    ? "Manager will prepare Audio.cpp during future Suite installs, updates, and repairs."
-                    : "Manager won’t prepare Audio.cpp during future Suite updates or repairs. Your existing files are kept.";
+                    ? "Preference saved. Audio.cpp will be prepared the next time the Suite installer runs."
+                    : "Preference saved. The Suite installer will skip Audio.cpp. Your existing files are kept.";
             } catch (error) { preference.checked = status.install_runtime; message.textContent = error.message; }
             finally { preference.disabled = false; }
         };
-        const queueListener = ({ detail }) => {
-            const result = detail.nodepack_result?.[AUDIO_CPP_REPAIR_ID];
+        let managerMode, repairId;
+        const queueListener = ({ type, detail }) => {
+            if (!repairId || !detail) return;
+            const result = type === "cm-task-completed"
+                ? (detail.ui_id === repairId ? detail.status?.status_str || detail.result : null)
+                : detail.nodepack_result?.[repairId];
             if (!result) return;
+            repairId = null;
             dialog.dataset.repairFinished = "true";
             install.disabled = !status.supported;
             if (result === "success") {
@@ -127,13 +158,15 @@ export async function openAudioCppSetup() {
                 restart.hidden = false;
             } else {
                 message.textContent = `Manager couldn’t finish Audio.cpp setup (${String(result)}). Check the Manager log for details. Restarting won’t retry the setup.`;
+                manual.open = true;
             }
         };
         api.addEventListener("cm-queue-status", queueListener);
+        api.addEventListener("cm-task-completed", queueListener);
         install.onclick = async () => {
             install.disabled = true; backend.disabled = true; preference.disabled = true;
             try {
-                const installed = await checkManagerRepair(api, status.installation_directory);
+                const installed = await checkManagerRepair(api, managerMode, status.installation_directory);
                 const selected = selectedBackend();
                 const purpose = status.profiles[selected].ready ? "check and repair" : "set up";
                 const confirmed = await confirmInDialog(dialog,
@@ -141,11 +174,18 @@ export async function openAudioCppSetup() {
                 if (!confirmed) { install.disabled = !status.supported; return; }
                 status = await setupRequest({ install_runtime: true, runtime_backend: backend.value });
                 preference.checked = true;
+                restart.hidden = true;
                 delete dialog.dataset.repairFinished;
+                repairId = installed.ui_id;
                 message.textContent = "Asking Manager to set up Audio.cpp…";
-                await queueManagerRepair(api, installed);
+                await queueManagerRepair(api, managerMode, installed);
                 if (!dialog.dataset.repairFinished) message.textContent = "Manager has started setup. You can follow its progress in the Manager log.";
-            } catch (error) { message.textContent = error.message; install.disabled = !status.supported; }
+            } catch (error) {
+                repairId = null;
+                message.textContent = error.message;
+                manual.open = true;
+                install.disabled = !status.supported;
+            }
             finally { backend.disabled = false; preference.disabled = false; }
         };
         restart.onclick = async () => {
@@ -153,7 +193,7 @@ export async function openAudioCppSetup() {
             if (!confirmed) return;
             restart.disabled = true;
             message.textContent = "Restart requested. Wait for ComfyUI to finish installation, then refresh this page.";
-            try { await restartThroughManager(api); }
+            try { await restartThroughManager(api, managerMode); }
             catch (error) {
                 message.textContent = [403, 404, 405].includes(error.status) ? error.message
                     : "Connection interrupted during the restart request. Wait for ComfyUI to return, then refresh. If it does not restart, restart it normally.";
@@ -161,10 +201,24 @@ export async function openAudioCppSetup() {
         };
         close.onclick = () => dialog.close();
         dialog.addEventListener("close", () => {
-            api.removeEventListener("cm-queue-status", queueListener); dialog.remove(); openDialog = null;
+            api.removeEventListener("cm-queue-status", queueListener);
+            api.removeEventListener("cm-task-completed", queueListener);
+            dialog.remove(); openDialog = null;
         }, { once: true });
-        dialog.append(heading, description, backendLabel, summary, message, preferenceLabel, actions, details);
+        dialog.append(heading, description, backendLabel, summary, message, preferenceLabel, actions, managerNote, manual, details);
         document.body.append(dialog); refreshSummary(); dialog.showModal();
+        if (status.supported) {
+            managerMode = await detectManagerSetup(api);
+            if (openDialog !== dialog) return;
+            if (managerMode !== "unavailable") {
+                install.disabled = false;
+            } else {
+                install.hidden = true;
+                managerNote.textContent = "A compatible ComfyUI Manager wasn’t detected. You can install Audio.cpp manually below.";
+                managerNote.hidden = false;
+                if (!status.profiles[selectedBackend()].ready) manual.open = true;
+            }
+        }
     } catch (error) { openDialog = null; notify(error.message); }
 }
 
