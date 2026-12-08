@@ -132,7 +132,13 @@ class AudioCppEngineNode:
                     ["auto", "external_server", "existing_binary", "managed"],
                     {
                         "default": "auto",
-                        "tooltip": "Auto prefers a supplied server or binary, then the suite-managed runtime.",
+                        "tooltip": (
+                            "How ComfyUI connects to Audio.cpp:\n"
+                            "• auto: Follow this computer's Audio.cpp settings (recommended).\n"
+                            "• managed: Run a local server using the runtime prepared through Setup.\n"
+                            "• existing_binary: Run your installed Audio.cpp and reuse model folders you configure.\n"
+                            "• external_server: Connect to a server you run. No Suite downloads or On disk checks."
+                        ),
                     },
                 ),
                 "family": (

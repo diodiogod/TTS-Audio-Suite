@@ -1311,9 +1311,19 @@ The engine node is included with the Suite. The optional server runtime is insta
 3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
 4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
 
-The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action. Advanced users can also configure an existing executable or external server in the machine-local settings file shown by the dialog.
+The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action.
 
-The engine panel shows **On disk** next to the size when the selected package and its known dependencies are present in your configured model folders, even if the server is stopped. This checks the exact package selected by `package_id` (the recommended package when set to `auto`) without loading or downloading it.
+The engine panel shows **On disk** in local modes when the selected package and its known dependencies are present in your configured model folders, even if the server is stopped. This checks the exact package selected by `package_id` (the recommended package when set to `auto`) without loading or downloading it.
+
+<details>
+<summary>Already have Audio.cpp? Reuse your program, models, or running server</summary>
+
+Open **Setup → Advanced options** to find the machine-local settings file. If it doesn't exist, create a JSON file at that path. Add the relevant keys there, not in the node's legacy path or URL fields. You don't have to click **Install with ComfyUI Manager**.
+
+- **`existing_binary` — let the Suite run the program you already installed.** Set `executable_path` to your `audiocpp_server` (or `audiocpp_server.exe`) and add your existing model library to `model_roots`, for example `"model_roots": ["D:/Audio.cpp/models"]`. Choose `existing_binary` on the node. The Suite checks those folders before `ComfyUI/models/TTS` and uses matching packages in place. **On disk** and downloads for missing models still work; new downloads go into the Suite's model folder by default.
+- **`external_server` — connect to a server you start yourself.** Set `external_server_url` (for example `"http://127.0.0.1:8000"`) and choose `external_server` on the node. Leave `model_id` blank if the server exposes one model, or enter the ID if it exposes more than one. The server handles its model files; the Suite doesn't download them or show **On disk** in this mode.
+
+</details>
 
 For local **VibeVoice**, choose **Native Multi-Speaker** in the Audio.cpp engine to generate a tagged `[Alice]` / `[Bob]` dialogue in one TTS Text request, or one request per compatible TTS SRT cue. Connect the first voice to **opt_narrator**, then the other voices to **Speaker 2–4**, or use saved character voices for the tags. SRT keeps speaker assignments consistent across cues and uses **Custom Character Switching** for cues with features such as pause tags or per-turn settings. Custom remains the default.
 
