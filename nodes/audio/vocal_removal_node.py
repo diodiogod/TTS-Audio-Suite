@@ -12,10 +12,10 @@ if not hasattr(np, 'float'):
     np.float = float
     np.int = int
     np.complex = complex
+# NumPy 2 provides its own bool scalar type, which SciPy relies on.
+if 'bool' not in vars(np):
     np.bool = bool
     
-import audio_separator.separator as uvr
-
 # Add engine path for imports
 import sys
 current_dir = os.path.dirname(__file__)
@@ -549,13 +549,14 @@ Selects the audio format for separated stems:
                     
                 else: # try python-audio-separator implementation
                     print(f"🔧 Using Audio-Separator engine")
+                    from audio_separator.separator import Separator as AudioSeparator
                     from utils.security.audio_separator_loading import restrict_audio_separator_loaders
                     restrict_audio_separator_loaders()
                     model_dir = os.path.dirname(model_path)
                     model_name = os.path.basename(model_path)
                     vr_params={"batch_size": 4, "window_size": 512, "aggression": aggressiveness, "enable_tta": False, "enable_post_process": False, "post_process_threshold": 0.2, "high_end_process": "mirroring"}
                     mdx_params={"hop_length": 1024, "segment_size": 256, "overlap": 0.25, "batch_size": 4}
-                    model = uvr.Separator(model_file_dir=os.path.join(BASE_MODELS_DIR,model_dir),output_dir=temp_path,output_format=format,vr_params=vr_params,mdx_params=mdx_params)
+                    model = AudioSeparator(model_file_dir=os.path.join(BASE_MODELS_DIR,model_dir),output_dir=temp_path,output_format=format,vr_params=vr_params,mdx_params=mdx_params)
                     model.load_model(model_name)
                     output_files = model.separate(audio_path)
                     primary = load_input_audio(os.path.join(temp_path,output_files[0]))

@@ -116,6 +116,60 @@ def test_nested_module_check_does_not_import_parent(tmp_path, monkeypatch):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("requirement", "installed", "expected"),
+    [
+        ("huggingface-hub<3.0,>=2.4.0", "1.33.0", ["huggingface-hub<3.0,>=2.4.0"]),
+        ("huggingface-hub<3.0,>=2.4.0", "2.6.0", []),
+        ("huggingface-hub<2.0,>=1.5.0", "1.18.0", []),
+    ],
+)
+def test_transformers_hub_repair_uses_installed_transformers_metadata(monkeypatch, requirement, installed, expected):
+    installer = INSTALL_MODULE.TTSAudioInstaller()
+    monkeypatch.setattr(INSTALL_MODULE.metadata, "requires", lambda name: [requirement, "tokenizers"])
+    monkeypatch.setattr(INSTALL_MODULE.metadata, "version", lambda name: {"huggingface-hub": installed}[name])
+    installs = []
+    monkeypatch.setattr(installer, "run_pip_command", lambda args, description: installs.append(args[1]))
+
+    installer.ensure_transformers_hub_compatible()
+
+    assert installs == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("stable_onnx", [True, False])
+def test_optional_separator_preserves_shared_packages(monkeypatch, stable_onnx):
+    installer = INSTALL_MODULE.TTSAudioInstaller()
+    installed_versions = {"numpy": "2.5.4", "torch": "2.11.0+cu128", "rotary-embedding-torch": "0.9.2"}
+    if stable_onnx:
+        installed_versions["onnx"] = "1.18.0"
+
+    def installed_version(name):
+        if name not in installed_versions:
+            raise INSTALL_MODULE.metadata.PackageNotFoundError(name)
+        return installed_versions[name]
+
+    pip_constraints = []
+
+    def install(args, description, ignore_errors=False):
+        assert args[:3] == ["install", "audio-separator>=0.35.2", "-c"]
+        assert ignore_errors
+        pip_constraints.extend(Path(args[3]).read_text(encoding="utf-8").splitlines())
+        return False
+
+    monkeypatch.setattr(INSTALL_MODULE.metadata, "version", installed_version)
+    monkeypatch.setattr(installer, "run_pip_command", install)
+
+    installer.install_audio_separator_if_compatible()
+
+    if stable_onnx:
+        assert not pip_constraints
+        assert "onnx-weekly" in installer.install_warnings[0][1]
+    else:
+        assert pip_constraints == ["numpy==2.5.4", "torch==2.11.0+cu128", "rotary-embedding-torch==0.9.2"]
+
+
+@pytest.mark.unit
 def test_fish_source_restore_accepts_namespace_package(tmp_path, monkeypatch):
     source_root = tmp_path / "source"
     source_package = source_root / "fish_speech"

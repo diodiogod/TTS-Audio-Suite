@@ -115,32 +115,35 @@ class TextNormalizer:
         return has_pinyin
 
     def load(self):
-        # print(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-        # sys.path.append(model_dir)
         import platform
         if self.zh_normalizer is not None and self.en_normalizer is not None:
             return
-        try:
-            if platform.system() != "Linux":  # Mac and Windows
-                from wetext import Normalizer
-                self.zh_normalizer = Normalizer(remove_erhua=False, lang="zh", operator="tn")
-                self.en_normalizer = Normalizer(lang="en", operator="tn")
-            else:
+        # TTS Audio Suite patch: use the installed wetext fallback on Linux if
+        # WeTextProcessing or its native Pynini dependency cannot initialize.
+        if platform.system() == "Linux":
+            try:
                 from tn.chinese.normalizer import Normalizer as NormalizerZh
                 from tn.english.normalizer import Normalizer as NormalizerEn
                 cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tagger_cache")
                 if not os.path.exists(cache_dir):
-                    os.makedirs(cache_dir)
+                    os.makedirs(cache_dir, exist_ok=True)
                     with open(os.path.join(cache_dir, ".gitignore"), "w") as f:
                         f.write("*\n")
                 self.zh_normalizer = NormalizerZh(
                     cache_dir=cache_dir, remove_interjections=False, remove_erhua=False, overwrite_cache=False
                 )
                 self.en_normalizer = NormalizerEn(overwrite_cache=False)
-        except ImportError as exc:
-            # TTS Audio Suite patch: Text normalization is optional in ComfyUI;
-            # retain basic punctuation cleanup instead of making TTS unavailable.
-            print(f"⚠️ IndexTTS text normalizer unavailable ({exc}); using basic normalization")
+                return
+            except Exception as exc:
+                print(f"IndexTTS WeTextProcessing unavailable ({exc}). Trying wetext.")
+
+        try:
+            from wetext import Normalizer
+            self.zh_normalizer = Normalizer(remove_erhua=False, lang="zh", operator="tn")
+            self.en_normalizer = Normalizer(lang="en", operator="tn")
+        except Exception as exc:
+            # TTS Audio Suite patch: keep synthesis available with punctuation cleanup.
+            print(f"IndexTTS text normalizer unavailable ({exc}). Using basic normalization.")
             self.zh_normalizer = False
             self.en_normalizer = False
 

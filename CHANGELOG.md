@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.2] - 2026-12-08
+
+### Fixed
+
+- Prevent ComfyUI startup failures caused by Gradio downgrading Hugging Face Hub. The Suite installer skips Gradio and repairs Hub when its version conflicts with Transformers.
+- Remove the false missing-package warning for bundled F5-TTS.
+- Verify Chinese and English text normalization for IndexTTS and use wetext on Linux when WeTextProcessing cannot initialize.
+- Protect stable ONNX and installed NumPy, PyTorch, and rotary embedding versions during optional audio-separator setup. Bundled Vocal Removal provides a fallback, including fixes for the KaraFan import and NumPy boolean compatibility.
+
+### Changed
+
+- Report missing librosa as an expected step on fresh installs and clarify that system eSpeak enables IPA mode in the Phoneme Text Normalizer node.
+
 ## [6.0.1] - 2026-12-08
 
 ### Added

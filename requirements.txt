@@ -96,14 +96,13 @@ torchfcpe>=0.0.4         # Fast Context-based Pitch Estimation for RVC (fcpe met
 
 # --- PROBLEMATIC PACKAGES ---
 # These are installed by install.py with special handling (NOT here in requirements.txt):
-# - librosa (--no-deps): Forces numpy downgrade
+# - librosa: Resolved together with NumPy, Numba, and SciPy
 # - descript-audio-codec (--no-deps): Conflicts with protobuf
 # - cached-path (--no-deps): Forces package downgrades
 # - omnivoice (--no-deps): We install official OmniVoice separately to avoid letting pip reshape shared deps
 # - torchcrepe (--no-deps): Conflicts via librosa dependency
 # - onnxruntime (--no-deps): Forces numpy 2.3.x, needed for OpenSeeFace
 # - opencv-python (--no-deps): Forces numpy downgrade via numpy<2.3.0 constraint
-# - gradio (--no-deps): Forces pydantic, pillow, pydantic-core downgrades
 # - echo-tts (--no-deps): External engine package with fallback to its GitHub source
 # - faiss-cpu (--no-deps): Installed only after removing conflicting or broken FAISS packages
 # - funasr: Not installed; Step Audio EditX uses the bundled funasr_detach implementation
