@@ -8,6 +8,7 @@ A PR is not ready just because it generates audio.
 
 The PR author or LLM should provide:
 
+- To help reviewers decide what to verify, disclose each AI tool or coding agent used for the implementation, its exact model name and version, and its reasoning effort setting in the PR description. State when a detail is unavailable or when no AI was used.
 - Official model capability report.
 - Existing ComfyUI reference notes, if any.
 - Selected engine scope.
