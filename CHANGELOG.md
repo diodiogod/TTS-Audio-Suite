@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.1] - 2026-12-08
+
+### Added
+
+- Add experimental Audio.cpp setup for Linux x86-64 through ComfyUI Manager. It is opt-in and installs the CPU Portable build only. End-to-end setup in ComfyUI on Linux is not yet verified; for Linux GPU use, configure an existing Audio.cpp executable or server.
+
+### Changed
+
+- Clarify the Audio.cpp connection-mode tooltip and setup guide, including how to reuse model folders and when the Suite can download models or show the **On disk** badge.
+
 ## [6.0.0] - 2026-12-07
 
 ### Added

@@ -153,7 +153,7 @@ async def test_setup_http_only_saves_preferences_and_rejects_foreign_origin(monk
     monkeypatch.setattr(setup, "setup_status", lambda: {"runtime_ready": False})
     saved = []
     monkeypatch.setattr(setup, "save_install_preference", lambda value: saved.append(value))
-    monkeypatch.setattr(runtime_installer, "install_windows_runtime", lambda *args, **kwargs: pytest.fail("HTTP invoked installer"))
+    monkeypatch.setattr(runtime_installer, "install_managed_runtime", lambda *args, **kwargs: pytest.fail("HTTP invoked installer"))
     setup_api.register_audio_cpp_setup_routes(Routes(), web)
     async def body():
         return {"install_runtime": True, "runtime_backend": "cpu"}

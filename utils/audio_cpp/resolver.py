@@ -12,6 +12,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 from .settings import AudioCppSettings, load_settings
 from .configuration import workflow_configuration, permitted_model_path
 from .setup import prepared_binary
+from .runtime_installer import get_runtime_manifests
 
 
 class AudioCppResolutionError(RuntimeError):
@@ -255,6 +256,8 @@ def _resolve_backend(config: Mapping[str, Any], settings: AudioCppSettings, *, o
     requested = str(_first_value(config, "backend", default="auto") or "auto").strip().lower()
     if owned and requested == "auto" and settings.runtime_backend in {"cpu", "cuda"}:
         requested = settings.runtime_backend
+    if owned and requested == "auto" and not settings.executable_path and get_runtime_manifests().keys() == {"cpu"}:
+        return "cpu"
     if requested == "auto":
         return "cuda" if owned and _cuda_available() else ("cpu" if owned else "auto")
     supported = {"cuda", "cpu", "vulkan", "metal", "hip"} if owned else {

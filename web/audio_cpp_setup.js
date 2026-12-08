@@ -53,12 +53,17 @@ export async function openAudioCppSetup() {
         const heading = element("h2", "Set up Audio.cpp");
         dialog.setAttribute("aria-label", heading.textContent);
         const description = element("p", "Audio.cpp models need a separate program to run. This is a one-time setup, and your other TTS Audio Suite engines don’t need it.");
+        if (status.experimental) {
+            description.textContent += " Linux x86-64 setup is experimental and installs the CPU Portable build.";
+        }
         const backendLabel = element("label", "Run Audio.cpp on: ");
         const backend = element("select");
         for (const [value, label] of [["auto", "Automatic (recommended)"], ["cuda", "NVIDIA GPU"], ["cpu", "CPU"]]) {
+            if (value !== "auto" && !status.profiles[value]) continue;
             const option = element("option", label); option.value = value; backend.append(option);
         }
-        backend.value = status.runtime_backend;
+        backend.value = status.profiles[status.runtime_backend] ? status.runtime_backend : "auto";
+        backendLabel.hidden = !status.supported;
         backendLabel.append(backend);
         const summary = element("p");
         const message = element("p");
@@ -66,6 +71,7 @@ export async function openAudioCppSetup() {
         const preferenceLabel = element("label");
         const preference = element("input"); preference.type = "checkbox"; preference.checked = status.install_runtime;
         preferenceLabel.append(preference, document.createTextNode(" Keep Audio.cpp ready when TTS Audio Suite is updated or repaired"));
+        preferenceLabel.hidden = !status.supported;
         const install = element("button");
         const restart = element("button", "Restart ComfyUI"); restart.hidden = true;
         const close = element("button", "Close");
@@ -81,6 +87,12 @@ export async function openAudioCppSetup() {
         const downloadSize = (value) => (status.profiles[value].download_bytes / 1e6).toFixed(0);
         const refreshSummary = () => {
             const selected = selectedBackend();
+            if (!status.supported) {
+                summary.hidden = true;
+                install.hidden = true;
+                message.textContent = "Manager setup is available on Windows and experimental Linux x86-64 (CPU only). See Advanced options to connect an existing Audio.cpp installation or server.";
+                return;
+            }
             const ready = status.profiles[selected].ready;
             install.textContent = ready ? "Repair with Manager" : "Install with ComfyUI Manager";
             install.title = ready ? "Check the program files and restore anything missing or damaged." : "";
@@ -92,8 +104,7 @@ export async function openAudioCppSetup() {
             } else {
                 message.textContent = "Click Install with ComfyUI Manager to get started. When prompted, restart ComfyUI and refresh this tab.";
             }
-            if (!status.supported) message.textContent = "Installing through Manager is currently available on Windows only. See Advanced options to connect an existing Audio.cpp installation or server.";
-            install.disabled = !status.supported;
+            install.disabled = false;
         };
         backend.onchange = refreshSummary;
         preference.onchange = async () => {

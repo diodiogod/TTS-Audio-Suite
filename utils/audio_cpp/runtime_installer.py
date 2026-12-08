@@ -1,13 +1,15 @@
-"""Verified, side-by-side Windows audio.cpp runtime installer."""
+"""Verified, side-by-side audio.cpp runtime installer."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import platform
 import shutil
 import stat
 import sys
+import tarfile
 import tempfile
 import uuid
 import zipfile
@@ -42,6 +44,9 @@ class RuntimeManifest:
     release_commit: str = ""
     profile: str = "default"
     platform: str = "windows"
+
+    def binary_name(self, stem: str) -> str:
+        return f"{stem}.exe" if self.platform == "windows" else stem
 
 _STABLE_RELEASE = get_release()
 _RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_STABLE_RELEASE.tag}"
@@ -94,6 +99,28 @@ WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
 }
 
 
+LINUX_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
+    "cpu": RuntimeManifest(
+        backend="cpu",
+        assets=(
+            RuntimeAsset(
+                filename=f"audio-{_STABLE_RELEASE.tag}-bin-ubuntu-x64-cpu-portable.tar.gz",
+                url=f"{_RELEASE_URL}/audio-{_STABLE_RELEASE.tag}-bin-ubuntu-x64-cpu-portable.tar.gz",
+                size=73_750_946,
+                sha256="32b0e038296de3ebc4aff83d8b24d8cea4f620c9a7420cfacf1914895d7027f5",
+            ),
+        ),
+        required_files=("audiocpp_server", "audiocpp_cli", "libggml.so.0", "libggml-base.so.0"),
+        release_tag=_STABLE_RELEASE.tag,
+        release_commit=_STABLE_RELEASE.commit,
+        profile="portable",
+        platform="linux",
+    ),
+}
+
+UNSUPPORTED_PLATFORM = "Audio.cpp setup through Manager supports Windows and experimental Linux x86-64 (CPU only)."
+
+
 @dataclass(frozen=True)
 class RuntimeInstallResult:
     manifest: RuntimeManifest
@@ -102,12 +129,31 @@ class RuntimeInstallResult:
     already_present: bool = False
 
 
-def get_runtime_manifest(backend: str) -> RuntimeManifest:
+def get_runtime_manifests(
+    *, platform_name: Optional[str] = None, machine_name: Optional[str] = None
+) -> Mapping[str, RuntimeManifest]:
+    system = (platform_name or sys.platform).lower()
+    if system in {"win32", "windows"}:
+        return WINDOWS_RUNTIME_MANIFESTS
+    if system.startswith("linux") and (machine_name or platform.machine()).lower() in {"x86_64", "amd64"}:
+        return LINUX_RUNTIME_MANIFESTS
+    return {}
+
+
+def get_runtime_manifest(
+    backend: str, *, platform_name: Optional[str] = None, machine_name: Optional[str] = None
+) -> RuntimeManifest:
     normalized = str(backend).strip().lower()
+    manifests = get_runtime_manifests(platform_name=platform_name, machine_name=machine_name)
+    if not manifests:
+        raise RuntimeInstallError(UNSUPPORTED_PLATFORM)
     try:
-        return WINDOWS_RUNTIME_MANIFESTS[normalized]
+        return manifests[normalized]
     except KeyError as exc:
-        raise RuntimeInstallError("audio.cpp runtime backend must be 'cpu' or 'cuda'") from exc
+        raise RuntimeInstallError(
+            f"No managed Audio.cpp runtime for backend '{normalized}' on this platform. "
+            f"Choose {' or '.join(manifests)}, or configure an existing executable or server."
+        ) from exc
 
 
 def runtime_install_path(
@@ -117,7 +163,7 @@ def runtime_install_path(
     return (
         Path(runtime_root).expanduser()
         / f"release-{manifest.release_version}"
-        / f"windows-{manifest.backend}-{manifest.profile}"
+        / f"{manifest.platform}-{manifest.backend}-{manifest.profile}"
     )
 
 
@@ -132,6 +178,7 @@ def runtime_is_complete(path: Union[str, Path], manifest: RuntimeManifest) -> bo
 def active_runtime_path(runtime_root: Union[str, Path], backend: str) -> Path:
     """Resolve a valid explicitly selected runtime, falling back to stable."""
     root = Path(runtime_root).expanduser()
+    manifest = get_runtime_manifest(backend)
     marker = root / "active.json"
     if marker.is_file():
         try:
@@ -142,15 +189,16 @@ def active_runtime_path(runtime_root: Union[str, Path], backend: str) -> Path:
             explicitly_pinned = value.get("pinned") is True
             if (
                 selected_backend == backend
+                and value.get("platform", "windows") == manifest.platform
                 and version in set(SUPPORTED_RELEASES)
                 and (version == STABLE_RELEASE_VERSION or explicitly_pinned)
             ):
-                candidate = root / f"release-{version}" / f"windows-{backend}-{profile}"
+                candidate = root / f"release-{version}" / f"{manifest.platform}-{backend}-{profile}"
                 if candidate.is_dir():
                     return candidate
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
-    return runtime_install_path(root, backend)
+    return runtime_install_path(root, backend, manifest)
 
 
 def select_installed_runtime(
@@ -160,20 +208,21 @@ def select_installed_runtime(
     profile: str = "default",
     *,
     pinned: bool = True,
+    manifest: Optional[RuntimeManifest] = None,
 ) -> Path:
     """Atomically select an already installed runtime, enabling rollback."""
     get_release(version)
     root = Path(runtime_root).expanduser()
-    candidate = root / f"release-{version}" / f"windows-{backend}-{profile}"
-    required = get_runtime_manifest(backend).required_files
-    if not candidate.is_dir() or any(not (candidate / item).is_file() for item in required):
+    manifest = manifest or get_runtime_manifest(backend)
+    candidate = root / f"release-{version}" / f"{manifest.platform}-{backend}-{profile}"
+    if not runtime_is_complete(candidate, manifest):
         raise RuntimeInstallError(f"Cannot select incomplete audio.cpp runtime: {candidate}")
     root.mkdir(parents=True, exist_ok=True)
     marker = root / "active.json"
     temporary = root / ".active.json.tmp"
     temporary.write_text(
         json.dumps(
-            {"version": version, "backend": backend, "profile": profile, "pinned": pinned},
+            {"version": version, "backend": backend, "profile": profile, "platform": manifest.platform, "pinned": pinned},
             indent=2,
         ),
         encoding="utf-8",
@@ -197,7 +246,7 @@ def _safe_member_path(member_name: str) -> Path:
         not normalized
         or path.is_absolute()
         or ".." in path.parts
-        or (path.parts and ":" in path.parts[0])
+        or any(":" in part for part in path.parts)
     ):
         raise RuntimeInstallError(f"Unsafe path in runtime archive: {member_name!r}")
     return Path(*path.parts)
@@ -219,6 +268,25 @@ def _extract_zip(archive: Path, destination: Path) -> None:
                 with bundle.open(info, "r") as source, target.open("wb") as output:
                     shutil.copyfileobj(source, output, length=1024 * 1024)
     except (OSError, zipfile.BadZipFile) as exc:
+        raise RuntimeInstallError(f"Cannot extract runtime archive {archive.name}: {exc}") from exc
+
+
+def _extract_tar_gz(archive: Path, destination: Path) -> None:
+    try:
+        with tarfile.open(archive, "r:gz") as bundle:
+            for member in bundle:
+                target = destination / _safe_member_path(member.name)
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                if member.type not in {tarfile.REGTYPE, tarfile.AREGTYPE}:
+                    raise RuntimeInstallError(f"Runtime archive member is not a regular file: {member.name!r}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with bundle.extractfile(member) as source, target.open("xb") as output:
+                    shutil.copyfileobj(source, output, length=1024 * 1024)
+                # Keep executability without applying archive owners or privileged mode bits.
+                target.chmod(0o755 if member.mode & 0o111 else 0o644)
+    except (OSError, tarfile.TarError) as exc:
         raise RuntimeInstallError(f"Cannot extract runtime archive {archive.name}: {exc}") from exc
 
 
@@ -246,26 +314,26 @@ def _publish_directory(staging: Path, target: Path, overwrite: bool) -> None:
     _remove_path(backup)
 
 
-def install_windows_runtime(
+def install_managed_runtime(
     runtime_root: Union[str, Path],
     backend: str,
     *,
     overwrite: bool = False,
     manifest: Optional[RuntimeManifest] = None,
     platform_name: Optional[str] = None,
+    machine_name: Optional[str] = None,
     timeout: int = 600,
     opener=None,
     progress: Optional[ProgressCallback] = None,
 ) -> RuntimeInstallResult:
     """Download, hash, extract, validate, and atomically publish a runtime."""
 
-    platform_value = (platform_name or sys.platform).lower()
-    if platform_value not in {"win32", "windows"}:
-        raise RuntimeInstallError("Managed audio.cpp release binaries are currently Windows-only")
-    selected = manifest or get_runtime_manifest(backend)
-    if selected.backend != str(backend).strip().lower():
-        raise RuntimeInstallError("Runtime manifest backend does not match the requested backend")
+    available = get_runtime_manifest(backend, platform_name=platform_name, machine_name=machine_name)
+    selected = manifest or available
+    if (selected.platform, selected.backend) != (available.platform, available.backend):
+        raise RuntimeInstallError("Runtime manifest does not match the requested platform or backend")
     target = runtime_install_path(runtime_root, selected.backend, selected)
+    executable = target / selected.binary_name("audiocpp_server")
     if runtime_is_complete(target, selected) and verify_integrity(target, selected) and not overwrite:
         select_installed_runtime(
             runtime_root,
@@ -273,10 +341,9 @@ def install_windows_runtime(
             selected.backend,
             selected.profile,
             pinned=False,
+            manifest=selected,
         )
-        return RuntimeInstallResult(
-            selected, target, target / "audiocpp_server.exe", already_present=True
-        )
+        return RuntimeInstallResult(selected, target, executable, already_present=True)
     if (target.exists() or target.is_symlink()) and not overwrite:
         raise RuntimeInstallError(f"Runtime target exists but is incomplete: {target}")
 
@@ -309,7 +376,10 @@ def install_windows_runtime(
                 raise RuntimeInstallError(
                     f"SHA256 mismatch for {asset.filename}: expected {asset.sha256}, got {actual_hash}"
                 )
-            _extract_zip(archive, payload)
+            if selected.platform == "linux":
+                _extract_tar_gz(archive, payload)
+            else:
+                _extract_zip(archive, payload)
 
         if not runtime_is_complete(payload, selected):
             missing = [
@@ -320,22 +390,9 @@ def install_windows_runtime(
             raise RuntimeInstallError(f"Runtime staging validation failed; missing: {missing}")
         write_integrity(payload, selected)
         _publish_directory(payload, target, overwrite=overwrite)
-        result = RuntimeInstallResult(selected, target, target / "audiocpp_server.exe")
-        marker = Path(runtime_root).expanduser() / "active.json"
-        marker_tmp = marker.with_suffix(".tmp")
-        marker_tmp.write_text(
-            json.dumps(
-                {
-                    "version": selected.release_version,
-                    "backend": selected.backend,
-                    "profile": selected.profile,
-                    "pinned": False,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
+        select_installed_runtime(
+            runtime_root, selected.release_version, selected.backend, selected.profile, pinned=False, manifest=selected
         )
-        os.replace(marker_tmp, marker)
-        return result
+        return RuntimeInstallResult(selected, target, executable)
     finally:
         _remove_path(work)

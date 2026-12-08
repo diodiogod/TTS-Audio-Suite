@@ -182,12 +182,14 @@ def test_owned_reuses_external_model_root_and_configured_runtime_root(monkeypatc
     installed_model = package_install_path(package, external_models)
     installed_model.mkdir(parents=True)
     (installed_model / package.local_files[0]).write_bytes(b"gguf")
-    installed_binary = runtime_install_path(configured_runtime, "cpu") / "audiocpp_server.exe"
-    installed_binary.parent.mkdir(parents=True)
-    installed_binary.write_bytes(b"exe")
     manifest = get_runtime_manifest("cpu")
+    installed_binary = runtime_install_path(configured_runtime, "cpu") / manifest.binary_name("audiocpp_server")
+    installed_binary.parent.mkdir(parents=True)
     for name in manifest.required_files:
-        (installed_binary.parent / name).write_bytes(b"exe")
+        path = installed_binary.parent / name
+        path.write_bytes(b"exe")
+        if manifest.platform == "linux" and name in {"audiocpp_server", "audiocpp_cli"}:
+            path.chmod(0o755)
     write_integrity(installed_binary.parent, manifest)
     monkeypatch.setattr(resolver, "load_settings", lambda: settings)
 
@@ -352,13 +354,16 @@ def test_owned_existing_binary_allows_explicit_hip_backend(monkeypatch, tmp_path
 def test_cpu_backend_reuses_installed_cuda_profile_before_downloading_duplicate(
     monkeypatch, tmp_path
 ):
+    from utils.audio_cpp import setup
+    from utils.audio_cpp.runtime_installer import WINDOWS_RUNTIME_MANIFESTS
+
+    monkeypatch.setattr(setup, "get_runtime_manifests", lambda: WINDOWS_RUNTIME_MANIFESTS)
     model = tmp_path / "model"
     model.mkdir()
     runtime_root = tmp_path / "runtime"
-    cuda_binary = runtime_install_path(runtime_root, "cuda") / "audiocpp_server.exe"
+    manifest = WINDOWS_RUNTIME_MANIFESTS["cuda"]
+    cuda_binary = runtime_install_path(runtime_root, "cuda", manifest) / "audiocpp_server.exe"
     cuda_binary.parent.mkdir(parents=True)
-    cuda_binary.write_bytes(b"cuda-exe")
-    manifest = get_runtime_manifest("cuda")
     for name in manifest.required_files:
         (cuda_binary.parent / name).write_bytes(b"runtime-file")
     write_integrity(cuda_binary.parent, manifest)

@@ -7,7 +7,7 @@
 [![Dynamic TOML Badge][version-shield]][version-url]
 [![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/diogogo)
 
-# TTS Audio Suite v6.0.0
+# TTS Audio Suite v6.0.1
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/diogogo)
 
@@ -1304,14 +1304,16 @@ The UI and installer read the same file. With a custom ComfyUI user directory, u
 
 ### Optional audio.cpp setup
 
-The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup currently supports Windows.
+The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup supports Windows (CPU and NVIDIA GPU) and **experimental Linux x86-64 (CPU Portable only)**.
 
 1. Click **Setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
-2. Choose **Automatic**, **NVIDIA GPU**, or **CPU**. Click **Install with ComfyUI Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
+2. Choose **Automatic** or **CPU**, or **NVIDIA GPU** on Windows. Click **Install with ComfyUI Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
 3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
 4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
 
 The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action.
+
+**Linux setup is experimental and hasn't been tested on Linux yet.** If you run into an error, [open an issue](https://github.com/diodiogod/TTS-Audio-Suite/issues). For Linux GPU use, connect your own Audio.cpp binary or server using the options below.
 
 The engine panel shows **On disk** in local modes when the selected package and its known dependencies are present in your configured model folders, even if the server is stopped. This checks the exact package selected by `package_id` (the recommended package when set to `auto`) without loading or downloading it.
 

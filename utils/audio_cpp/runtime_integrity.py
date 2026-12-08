@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -48,6 +49,11 @@ def verify_integrity(root, manifest, *, hashes=True):
             return False
         files = metadata["files"]
         if not isinstance(files, dict) or not set(manifest.required_files).issubset(files):
+            return False
+        if manifest.platform == "linux" and os.name != "nt" and not all(
+            os.access(root / manifest.binary_name(stem), os.X_OK)
+            for stem in ("audiocpp_cli", "audiocpp_server")
+        ):
             return False
         actual = {path.relative_to(root).as_posix() for path in root.rglob("*")
                   if path.is_file() and path.name != INTEGRITY_FILENAME}

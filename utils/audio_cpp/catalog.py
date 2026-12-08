@@ -378,7 +378,7 @@ def _load_bundled_catalog() -> AudioCppCatalog:
 def _load_managed_catalog() -> Optional[AudioCppCatalog]:
     # Only probe a Suite-managed, verified installation. Workflow fields and
     # externally configured executables do not participate in this discovery.
-    from .runtime_installer import get_runtime_manifest, runtime_install_path, runtime_is_complete
+    from .runtime_installer import get_runtime_manifests, runtime_install_path, runtime_is_complete
     from .runtime_integrity import verify_integrity
     from .setup import managed_runtime_root
 
@@ -387,17 +387,16 @@ def _load_managed_catalog() -> Optional[AudioCppCatalog]:
     except (OSError, ValueError) as exc:
         _LOG.warning("Could not locate the managed audio.cpp catalog: %s", exc)
         return None
-    for backend in ("cpu", "cuda"):
+    for backend, manifest in get_runtime_manifests().items():
         try:
-            manifest = get_runtime_manifest(backend)
-            directory = runtime_install_path(root, backend)
+            directory = runtime_install_path(root, backend, manifest)
             specs = directory / "model_specs"
             if not specs.is_dir() or not runtime_is_complete(directory, manifest):
                 continue
             if not verify_integrity(directory, manifest):
                 continue
             output = subprocess.check_output(
-                [str(directory / "audiocpp_cli.exe"), "--list-loaders", "--json"],
+                [str(directory / manifest.binary_name("audiocpp_cli")), "--list-loaders", "--json"],
                 cwd=directory, timeout=10, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
