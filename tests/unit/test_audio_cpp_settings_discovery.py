@@ -139,6 +139,47 @@ def test_installer_uses_remembered_comfyui_user_settings(monkeypatch, tmp_path):
 
 
 @pytest.mark.unit
+def test_linux_manual_install_command_keeps_venv_and_custom_user_directory(monkeypatch):
+    import shlex
+    from pathlib import PurePosixPath
+    from utils.audio_cpp import setup
+
+    interpreter = "/opt/ComfyUI env/venv/bin/python"
+    user_dir = "/home/o'neil/comfy user"
+    root = PurePosixPath("/opt/ComfyUI/custom_nodes/TTS Suite")
+    settings_file = PurePosixPath(user_dir) / "__tts_audio_suite/audio_cpp/settings.json"
+    monkeypatch.setattr(sys, "executable", interpreter)
+    monkeypatch.setattr(setup, "PROJECT_ROOT", root)
+
+    instructions = setup._manual_install_command("linux", settings_file)
+
+    assert instructions["shell"] == "Linux terminal"
+    assert shlex.split(instructions["command"]) == [
+        "env", f"TTS_AUDIO_SUITE_USER_DIRECTORY={user_dir}", interpreter, str(root / "install.py"),
+    ]
+
+
+@pytest.mark.unit
+def test_windows_manual_install_command_quotes_literal_paths(monkeypatch):
+    from pathlib import PureWindowsPath
+    from utils.audio_cpp import setup
+
+    interpreter = r"C:\Comfy's Portable\python_embeded\python.exe"
+    root = PureWindowsPath(r"D:\Comfy$ Test\O’Neil\Suite")
+    settings_file = PureWindowsPath(r"D:\Comfy's User\__tts_audio_suite\audio_cpp\settings.json")
+    monkeypatch.setattr(sys, "executable", interpreter)
+    monkeypatch.setattr(setup, "PROJECT_ROOT", root)
+
+    assert setup._manual_install_command("windows", settings_file) == {
+        "shell": "PowerShell",
+        "command": (
+            r"$env:TTS_AUDIO_SUITE_USER_DIRECTORY = 'D:\Comfy''s User'; "
+            r"& 'C:\Comfy''s Portable\python_embeded\python.exe' 'D:\Comfy$ Test\O’’Neil\Suite\install.py'"
+        ),
+    }
+
+
+@pytest.mark.unit
 @pytest.mark.asyncio
 async def test_setup_http_only_saves_preferences_and_rejects_foreign_origin(monkeypatch):
     from types import SimpleNamespace

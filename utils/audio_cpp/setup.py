@@ -1,5 +1,7 @@
 """Optional installation hook and read-only resolution of prepared audio.cpp runtimes."""
 
+import shlex
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,6 +13,32 @@ from .runtime_integrity import verify_integrity
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SETUP_REQUIRED = "AUDIO_CPP_SETUP_REQUIRED"
+
+
+def _powershell_quote(value):
+    # PowerShell treats smart single quotes as delimiters too.
+    return "'" + value.replace("'", "''").replace("‘", "‘‘").replace("’", "’’") + "'"
+
+
+def _manual_install_command(platform, settings_file):
+    """Return terminal instructions only; a setup request never runs a command."""
+    if not sys.executable or platform not in {"windows", "linux"}:
+        return None
+    executable = sys.executable
+    # Do not resolve the interpreter: a venv's Python is often a symlink.
+    if platform == "windows" and Path(executable).name.lower() == "pythonw.exe":
+        console_python = Path(executable).with_name("python.exe")
+        if console_python.is_file():
+            executable = str(console_python)
+    installer = str(PROJECT_ROOT / "install.py")
+    system_user_dir = settings_file.parent.parent
+    user_dir = str(system_user_dir.parent) if system_user_dir.name == "__tts_audio_suite" else None
+    if platform == "windows":
+        windows_prefix = f"$env:TTS_AUDIO_SUITE_USER_DIRECTORY = {_powershell_quote(user_dir)}; " if user_dir else ""
+        command = f"{windows_prefix}& {_powershell_quote(executable)} {_powershell_quote(installer)}"
+        return {"shell": "PowerShell", "command": command}
+    linux_prefix = f"env TTS_AUDIO_SUITE_USER_DIRECTORY={shlex.quote(user_dir)} " if user_dir else ""
+    return {"shell": "Linux terminal", "command": f"{linux_prefix}{shlex.join([executable, installer])}"}
 
 
 def managed_runtime_root(settings=None):
@@ -69,6 +97,7 @@ def setup_status():
     if manifests and backend not in manifests:
         backend = recommended_backend
     manifest = manifests.get(backend)
+    settings_file = get_settings_path()
     try:
         binary = prepared_binary(settings, backend, hashes=False)
         ready, error = True, ""
@@ -95,8 +124,9 @@ def setup_status():
         "experimental": bool(manifest and manifest.platform == "linux"),
         "runtime_ready": ready,
         "runtime_folder": str(managed_runtime_root(settings)),
-        "settings_file": str(get_settings_path()),
+        "settings_file": str(settings_file),
         "installation_directory": PROJECT_ROOT.name,
+        "manual_install": _manual_install_command(manifest.platform, settings_file) if manifest else None,
         "binary_path": str(binary) if binary else "",
         "error": error,
     }

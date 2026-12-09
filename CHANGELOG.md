@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.4] - 2026-12-08
+
+### Changed
+
+- Audio.cpp Setup shows color-coded status messages and puts **Install without Manager** next to the Manager option. Manual setup now gives users a copyable Windows PowerShell or Linux command that uses ComfyUI’s Python environment without needing to activate it.
+
+### Fixed
+
+- Audio.cpp Setup distinguishes confirmed Manager security refusals from other failures, links to the official security settings guide, and opens the manual steps when Manager can’t complete setup. No security settings need to change for manual setup.
+
 ## [6.0.3] - 2026-12-08
 
 ### Fixed
