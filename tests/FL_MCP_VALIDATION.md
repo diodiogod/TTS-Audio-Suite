@@ -131,6 +131,7 @@ Tool names can change between FL-MCP versions. Discover the connected server's a
 - Open or construct a minimal workflow.
 - Verify important widget values and connections with targeted node/workflow calls. Fetch full workflow JSON only when construction, migration, or debugging requires it.
 - Capture a canvas screenshot only when UI layout, dynamic widgets, or visual state is part of the change or useful failure evidence.
+- When editing someone’s example workflow, preserve existing node coordinates and sizes unless a layout change is requested. If you do change the layout, check it after ComfyUI opens the workflow: DOM widgets can expand past the sizes in the saved JSON.
 - For filterable dialogs, measure the outer bounds in a browser with many, one, and zero matches. The dialog should only change size with the viewport; scroll its contents instead. For catalog filters, check both Require and Exclude against the same real catalog scope. Together they should cover every package, including siblings with different capabilities and packages with unknown metadata.
 
 ### 3. Run the smallest real generation
