@@ -7,7 +7,7 @@
 [![Dynamic TOML Badge][version-shield]][version-url]
 [![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/diogogo)
 
-# TTS Audio Suite v6.0.4
+# TTS Audio Suite v6.0.5
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/diogogo)
 
@@ -1307,11 +1307,15 @@ The UI and installer read the same file. With a custom ComfyUI user directory, u
 The engine node is included with the Suite. The optional server runtime is installed only after you opt in. Managed setup supports Windows (CPU and NVIDIA GPU) and **experimental Linux x86-64 (CPU Portable only)**.
 
 1. Click **Setup** on the Audio.cpp engine node, or open **TTS Audio Suite > Audio.cpp setup** in ComfyUI.
-2. Choose **Automatic** or **CPU**, or **NVIDIA GPU** on Windows. Click **Install with ComfyUI Manager** and confirm the download size. Manager repairs the installed Suite version and prepares the server.
+2. Choose **Automatic** or **CPU**, or **NVIDIA GPU** on Windows. Click **Install with ComfyUI Manager** and confirm, or follow **Install without Manager**. Both use the latest official stable release with verified files for the selected build.
 3. When prompted, restart **ComfyUI** and refresh your browser. The picker then reads the installed runtime's catalog.
 4. Choose a family and package and run the workflow. Existing weights in the Suite's model folders or configured Audio.cpp model roots are reused. A supported package's missing weights download separately if **auto-download model** is enabled.
 
-The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install the executable. If Manager is unavailable or refuses the repair, resolve the restriction in Manager and use its repair action.
+The Suite starts and stops its own prepared server as needed. Queuing a workflow can open the setup dialog if the server is missing, but cannot install or update the executable.
+
+To update independently of the Suite version, click **Check for updates** in Setup. If Manager allows repair, use **Update with Manager**; otherwise choose **Update without Manager**, opt in, copy the command, stop ComfyUI, and run it. The command runs `install.py --audio-cpp-only` with ComfyUI's own Python and does not reinstall Suite dependencies. Restart ComfyUI and refresh the browser to load the new catalog. There is no need to relax Manager security settings.
+
+Updates verify the official archive hashes before replacing the managed program. They keep no spare program copy, never replace an external executable, and do not download or move models. Allow space for the temporary archives plus one unpacked runtime. If unpacking fails after the old program was removed, retry to reuse the verified archives.
 
 **Linux setup is experimental and hasn't been tested on Linux yet.** If you run into an error, [open an issue](https://github.com/diodiogod/TTS-Audio-Suite/issues). For Linux GPU use, connect your own Audio.cpp binary or server using the options below.
 

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.5] - 2026-12-08
+
+### Added
+
+- Audio.cpp Setup can check official stable releases for the selected build and update the runtime independently of Suite releases. Use **Update with Manager** when permitted, or copy the `install.py --audio-cpp-only` command to update just Audio.cpp without reinstalling Suite dependencies.
+
+### Changed
+
+- The updater verifies the official archives before replacing the managed program, keeps no spare runtime, and leaves model files and separately installed executables untouched. If unpacking fails, a retry can reuse the verified archives.
+- After a ComfyUI restart, the Audio.cpp picker reads the installed runtime’s catalog. New model packages for tasks the Suite already supports can appear without a Suite update or new documentation.
+
 ## [6.0.4] - 2026-12-08
 
 ### Changed

@@ -1922,11 +1922,24 @@ class TTSAudioInstaller:
 
         print()
 
+def _prepare_audio_cpp(*, update=False):
+    # Embedded Python may omit this script's directory from sys.path.
+    suite_root = str(Path(__file__).resolve().parent)
+    if suite_root not in sys.path:
+        sys.path.insert(0, suite_root)
+    from utils.audio_cpp.setup import prepare_runtime
+
+    return prepare_runtime(update=update)
+
+
 def main():
     """Main installation entry point"""
     installer = TTSAudioInstaller()
     
     try:
+        if "--audio-cpp-only" in sys.argv[1:]:
+            _prepare_audio_cpp(update=True)
+            return
         installer.log("Starting TTS Audio Suite installation", "INFO")
         installer.log(f"Python {installer.python_version.major}.{installer.python_version.minor}.{installer.python_version.micro} detected", "INFO")
         
@@ -1975,8 +1988,7 @@ def main():
         installer.prepare_shared_runtime()
         # Native executable preparation belongs to Manager's installation hook,
         # independently of the main dependency fast path; it is opt-in.
-        from utils.audio_cpp.setup import prepare_runtime
-        prepare_runtime()
+        _prepare_audio_cpp()
 
         # Validation and summary
         installer.check_version_conflicts()

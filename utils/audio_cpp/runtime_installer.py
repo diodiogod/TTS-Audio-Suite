@@ -51,6 +51,8 @@ class RuntimeManifest:
 _STABLE_RELEASE = get_release()
 _RELEASE_URL = f"https://github.com/0xShug0/audio.cpp/releases/download/{_STABLE_RELEASE.tag}"
 
+# The shipped hashes recognize already-installed v0.9.7 runtimes. New installs
+# derive version and hashes from official release metadata, not these archives.
 WINDOWS_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
     "cpu": RuntimeManifest(
         backend="cpu",
@@ -118,7 +120,7 @@ LINUX_RUNTIME_MANIFESTS: Mapping[str, RuntimeManifest] = {
     ),
 }
 
-UNSUPPORTED_PLATFORM = "Audio.cpp setup through Manager supports Windows and experimental Linux x86-64 (CPU only)."
+UNSUPPORTED_PLATFORM = "Managed Audio.cpp setup supports Windows and experimental Linux x86-64 (CPU only)."
 
 
 @dataclass(frozen=True)
@@ -239,6 +241,25 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_runtime_archive(path: Path, asset: RuntimeAsset) -> None:
+    size = path.stat().st_size
+    if size != asset.size:
+        raise RuntimeInstallError(f"Runtime asset {asset.filename} has size {size}; expected {asset.size}")
+    if _sha256(path).lower() != asset.sha256.lower():
+        raise RuntimeInstallError(f"SHA256 mismatch for {asset.filename}")
+
+
+def download_runtime_archive(path: Path, asset: RuntimeAsset, *, timeout=600, opener=None, progress=None) -> None:
+    try:
+        download_url_to_path(
+            asset.url, path, timeout=timeout, opener=opener, progress=progress,
+            progress_label=asset.filename, expected_size=asset.size,
+        )
+    except AudioCppDownloadError as exc:
+        raise RuntimeInstallError(str(exc)) from exc
+    verify_runtime_archive(path, asset)
+
+
 def _safe_member_path(member_name: str) -> Path:
     normalized = member_name.replace("\\", "/")
     path = PurePosixPath(normalized)
@@ -356,26 +377,7 @@ def install_managed_runtime(
     try:
         for asset in selected.assets:
             archive = archives / asset.filename
-            try:
-                downloaded = download_url_to_path(
-                    asset.url,
-                    archive,
-                    timeout=timeout,
-                    opener=opener,
-                    progress=progress,
-                    progress_label=asset.filename,
-                )
-            except AudioCppDownloadError as exc:
-                raise RuntimeInstallError(str(exc)) from exc
-            if downloaded != asset.size:
-                raise RuntimeInstallError(
-                    f"Runtime asset {asset.filename} has size {downloaded}; expected {asset.size}"
-                )
-            actual_hash = _sha256(archive)
-            if actual_hash.lower() != asset.sha256.lower():
-                raise RuntimeInstallError(
-                    f"SHA256 mismatch for {asset.filename}: expected {asset.sha256}, got {actual_hash}"
-                )
+            download_runtime_archive(archive, asset, timeout=timeout, opener=opener, progress=progress)
             if selected.platform == "linux":
                 _extract_tar_gz(archive, payload)
             else:

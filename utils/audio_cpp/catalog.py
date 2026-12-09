@@ -374,42 +374,57 @@ def _load_bundled_catalog() -> AudioCppCatalog:
     return _load_catalog(get_model_specs_dir())
 
 
+def read_runtime_catalog(directory, manifest):
+    """Read the catalog for a runtime the caller has already verified."""
+    specs = directory / "model_specs"
+    if not specs.is_dir():
+        raise CatalogError("Audio.cpp runtime has no model catalog.")
+    try:
+        output = subprocess.check_output(
+            [str(directory / manifest.binary_name("audiocpp_cli")), "--list-loaders", "--json"],
+            cwd=directory, timeout=10, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        payload = json.loads(output)
+        if payload["schema_version"] != 1 or not isinstance(payload["loaders"], dict):
+            raise CatalogError("Unrecognized audio.cpp loader registry")
+        catalog = _load_catalog(
+            specs, loaders=payload["loaders"], fallback=_load_bundled_catalog(),
+            release_version=manifest.release_version, release_tag=manifest.release_tag,
+        )
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        raise CatalogError(f"Cannot read the Audio.cpp model catalog: {exc}") from exc
+    if not catalog.families:
+        raise CatalogError("Audio.cpp has no compiled models for tasks supported by the Suite.")
+    return catalog
+
+
 @lru_cache(maxsize=1)
 def _load_managed_catalog() -> Optional[AudioCppCatalog]:
     # Only probe a Suite-managed, verified installation. Workflow fields and
     # externally configured executables do not participate in this discovery.
-    from .runtime_installer import get_runtime_manifests, runtime_install_path, runtime_is_complete
+    from filelock import Timeout
+    from .runtime_installer import RuntimeInstallError, get_runtime_manifests, runtime_install_path, runtime_is_complete
     from .runtime_integrity import verify_integrity
-    from .setup import managed_runtime_root
+    from .runtime_update import installed_manifest, managed_runtime_lock
+    from .setup import managed_runtime_root, preferred_backend
 
     try:
         root = managed_runtime_root()
+        if not root.is_dir():
+            return None
+        preferred = preferred_backend()
     except (OSError, ValueError) as exc:
         _LOG.warning("Could not locate the managed audio.cpp catalog: %s", exc)
         return None
-    for backend, manifest in get_runtime_manifests().items():
+    for backend, template in sorted(get_runtime_manifests().items(), key=lambda item: item[0] != preferred):
         try:
-            directory = runtime_install_path(root, backend, manifest)
-            specs = directory / "model_specs"
-            if not specs.is_dir() or not runtime_is_complete(directory, manifest):
-                continue
-            if not verify_integrity(directory, manifest):
-                continue
-            output = subprocess.check_output(
-                [str(directory / manifest.binary_name("audiocpp_cli")), "--list-loaders", "--json"],
-                cwd=directory, timeout=10, stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            payload = json.loads(output)
-            if payload["schema_version"] != 1 or not isinstance(payload["loaders"], dict):
-                raise CatalogError("Unrecognized audio.cpp loader registry")
-            catalog = _load_catalog(
-                specs, loaders=payload["loaders"], fallback=_load_bundled_catalog(),
-                release_version=manifest.release_version, release_tag=manifest.release_tag,
-            )
-            if catalog.families:
-                return catalog
-        except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            with managed_runtime_lock(root):
+                manifest = installed_manifest(root, template)
+                directory = runtime_install_path(root, backend, manifest)
+                if directory.resolve() == directory and runtime_is_complete(directory, manifest) and verify_integrity(directory, manifest):
+                    return read_runtime_catalog(directory, manifest)
+        except (OSError, ValueError, RuntimeInstallError, Timeout) as exc:
             _LOG.warning("Could not read the managed audio.cpp %s catalog: %s", backend, exc)
     return None
 

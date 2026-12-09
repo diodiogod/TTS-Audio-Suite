@@ -112,6 +112,7 @@ def download_url_to_path(
     *,
     headers: Optional[Mapping[str, str]] = None,
     timeout: int = 300,
+    expected_size: Optional[int] = None,
     opener=None,
     progress: Optional[ProgressCallback] = None,
     progress_label: str = "download",
@@ -130,12 +131,16 @@ def download_url_to_path(
             raise AudioCppDownloadError(f"HTTP {status} while downloading {url}")
         content_length_value = response.headers.get("Content-Length") if response.headers else None
         expected = int(content_length_value) if content_length_value else None
+        if expected_size is not None and expected is not None and expected != expected_size:
+            raise AudioCppDownloadError(f"Unexpected download size for {progress_label}: expected {expected_size}, got {expected}")
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         with destination_path.open("xb") as handle:
             while True:
                 chunk = response.read(1024 * 1024)
                 if not chunk:
                     break
+                if expected_size is not None and downloaded + len(chunk) > expected_size:
+                    raise AudioCppDownloadError(f"Download exceeds the official size for {progress_label}")
                 handle.write(chunk)
                 downloaded += len(chunk)
                 if progress is not None:

@@ -1,15 +1,23 @@
 """Setup status and preference routes. No route installs or launches software."""
 
+import asyncio
 from urllib.parse import urlsplit
 
 
 def register_audio_cpp_setup_routes(routes, web):
-    from .setup import setup_status, save_install_preference
+    from .setup import setup_status, save_install_preference, runtime_updates_status
 
     @routes.get("/api/tts-audio-suite/audio-cpp-setup")
     async def get_setup(_request):
         try:
             return web.json_response(setup_status(), headers={"Cache-Control": "no-store"})
+        except (ValueError, OSError, RuntimeError) as exc:
+            return web.json_response({"error": str(exc)}, status=400)
+
+    @routes.get("/api/tts-audio-suite/audio-cpp-setup/updates")
+    async def get_updates(_request):
+        try:
+            return web.json_response(await asyncio.to_thread(runtime_updates_status), headers={"Cache-Control": "no-store"})
         except (ValueError, OSError, RuntimeError) as exc:
             return web.json_response({"error": str(exc)}, status=400)
 

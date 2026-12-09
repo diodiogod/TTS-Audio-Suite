@@ -6,9 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 
 from .settings import load_settings, get_settings_path, save_settings
-from .releases import STABLE_RELEASE_VERSION
-from .runtime_installer import UNSUPPORTED_PLATFORM, get_runtime_manifests, runtime_install_path
+from .releases import fetch_latest_release
+from .runtime_installer import UNSUPPORTED_PLATFORM, RuntimeInstallError, get_runtime_manifests, runtime_install_path
 from .runtime_integrity import verify_integrity
+from .runtime_update import installed_manifest, release_manifest, update_managed_runtime
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -35,10 +36,10 @@ def _manual_install_command(platform, settings_file):
     user_dir = str(system_user_dir.parent) if system_user_dir.name == "__tts_audio_suite" else None
     if platform == "windows":
         windows_prefix = f"$env:TTS_AUDIO_SUITE_USER_DIRECTORY = {_powershell_quote(user_dir)}; " if user_dir else ""
-        command = f"{windows_prefix}& {_powershell_quote(executable)} {_powershell_quote(installer)}"
+        command = f"{windows_prefix}& {_powershell_quote(executable)} {_powershell_quote(installer)} --audio-cpp-only"
         return {"shell": "PowerShell", "command": command}
     linux_prefix = f"env TTS_AUDIO_SUITE_USER_DIRECTORY={shlex.quote(user_dir)} " if user_dir else ""
-    return {"shell": "Linux terminal", "command": f"{linux_prefix}{shlex.join([executable, installer])}"}
+    return {"shell": "Linux terminal", "command": f"{linux_prefix}{shlex.join([executable, installer, '--audio-cpp-only'])}"}
 
 
 def managed_runtime_root(settings=None):
@@ -76,16 +77,20 @@ def prepared_binary(settings, backend, *, hashes=True):
             f"Choose {' or '.join(manifests)} or configure an existing executable or server."
         )
     for candidate_backend in (["cpu", "cuda"] if backend == "cpu" else [backend]):
-        manifest = manifests.get(candidate_backend)
-        if manifest is None:
+        template = manifests.get(candidate_backend)
+        if template is None:
             continue
+        try:
+            manifest = installed_manifest(root, template)
+        except RuntimeInstallError as exc:
+            raise ValueError(str(exc)) from exc
         path = runtime_install_path(root, candidate_backend, manifest)
-        if verify_integrity(path, manifest, hashes=hashes):
+        if path.resolve() == path and verify_integrity(path, manifest, hashes=hashes):
             return path / manifest.binary_name("audiocpp_server")
     raise ValueError(
         f"{SETUP_REQUIRED}: audio.cpp {backend} needs installation or repair. "
-        "Open TTS Audio Suite > Audio.cpp setup and click Install through Manager. "
-        "Restart when Manager requests it. Generation never installs the server."
+        "Open TTS Audio Suite > Audio.cpp setup to install through Manager or copy the manual command. "
+        "Restart after installation. Generation never installs the server."
     )
 
 
@@ -98,32 +103,33 @@ def setup_status():
         backend = recommended_backend
     manifest = manifests.get(backend)
     settings_file = get_settings_path()
+    root = managed_runtime_root(settings).resolve()
     try:
         binary = prepared_binary(settings, backend, hashes=False)
         ready, error = True, ""
     except ValueError as exc:
         binary, ready, error = None, False, str(exc)
     profiles = {}
-    for name, profile in manifests.items():
+    for name, template in manifests.items():
         try:
-            prepared_binary(settings, name, hashes=False)
-            profile_ready = True
-        except ValueError:
-            profile_ready = False
-        profiles[name] = {"download_bytes": sum(asset.size for asset in profile.assets),
-                          "ready": profile_ready}
+            profile = installed_manifest(root, template)
+            profile_path = runtime_install_path(root, name, profile)
+            profile_ready = profile_path.resolve() == profile_path and verify_integrity(profile_path, profile, hashes=False)
+            profiles[name] = {"version": profile.release_version if profile_path.exists() else None, "ready": profile_ready}
+        except RuntimeInstallError as exc:
+            profiles[name] = {"version": None, "ready": False, "error": str(exc)}
     return {
         "install_runtime": settings.install_runtime,
         "runtime_backend": settings.runtime_backend,
         "selected_backend": backend,
         "recommended_backend": recommended_backend,
-        "release": STABLE_RELEASE_VERSION,
-        "download_bytes": sum(asset.size for asset in manifest.assets) if manifest else 0,
+        "release": profiles.get(backend, {}).get("version"),
         "profiles": profiles,
         "supported": bool(manifests),
         "experimental": bool(manifest and manifest.platform == "linux"),
         "runtime_ready": ready,
-        "runtime_folder": str(managed_runtime_root(settings)),
+        "runtime_folder": str(root),
+        "existing_binary": bool(settings.executable_path),
         "settings_file": str(settings_file),
         "installation_directory": PROJECT_ROOT.name,
         "manual_install": _manual_install_command(manifest.platform, settings_file) if manifest else None,
@@ -132,11 +138,30 @@ def setup_status():
     }
 
 
+def runtime_updates_status():
+    """Read-only check. Never downloads or launches Audio.cpp."""
+    templates = get_runtime_manifests()
+    if not templates:
+        raise ValueError(UNSUPPORTED_PLATFORM)
+    release = fetch_latest_release()
+    profiles = {}
+    for name, template in templates.items():
+        try:
+            candidate = release_manifest(template, release)
+            profiles[name] = {"version": candidate.release_version, "download_bytes": sum(a.size for a in candidate.assets)}
+        except ValueError as exc:
+            profiles[name] = {"error": str(exc)}
+    return {"release": release["tag_name"], "profiles": profiles}
+
+
 def save_install_preference(value):
-    if not isinstance(value, dict) or set(value) != {"install_runtime", "runtime_backend"}:
-        raise ValueError("Expected only install_runtime and runtime_backend.")
+    required = {"install_runtime", "runtime_backend"}
+    if not isinstance(value, dict) or not required <= value.keys() or value.keys() - required - {"update_runtime"}:
+        raise ValueError("Expected install_runtime and runtime_backend, with an optional update_runtime request.")
     if type(value["install_runtime"]) is not bool or type(value["runtime_backend"]) is not str or value["runtime_backend"] not in {"auto", "cpu", "cuda"}:
         raise ValueError("Invalid audio.cpp installation preference.")
+    if type(value.get("update_runtime", False)) is not bool or (value.get("update_runtime") and not value["install_runtime"]):
+        raise ValueError("An Audio.cpp update request requires installation opt-in.")
     if value["install_runtime"]:
         manifests = get_runtime_manifests()
         if not manifests:
@@ -144,27 +169,42 @@ def save_install_preference(value):
         if value["runtime_backend"] != "auto" and value["runtime_backend"] not in manifests:
             raise ValueError(f"Choose {' or '.join(manifests)} for managed Audio.cpp setup on this platform.")
     settings = load_settings(strict=True)
+    if not value["install_runtime"] or value["runtime_backend"] != settings.runtime_backend:
+        value = {"update_runtime": False, **value}
     save_settings(replace(settings, **value))
     from utils.runtimes.settings import remember_user_directory
     remember_user_directory()
 
 
-def prepare_runtime():
-    """Called only by install.py during Manager installation/update/repair."""
+def prepare_runtime(*, update=False):
+    """Called only by install.py, either directly or through Manager."""
     settings = load_settings(strict=True)
     if not settings.install_runtime:
+        if update:
+            raise ValueError("Open Audio.cpp Setup and check Keep Audio.cpp ready before running this command.")
         print("[i] Optional audio.cpp runtime setup is disabled; installed files are kept.")
         return None
-    from .runtime_installer import install_managed_runtime
+    if settings.executable_path:
+        if update or settings.update_runtime:
+            raise ValueError("Update your separately configured Audio.cpp executable yourself. The Suite will not replace it.")
+        return None
     backend = preferred_backend(settings)
-    manifest = get_runtime_manifests().get(backend)
-    if manifest is None:
+    template = get_runtime_manifests().get(backend)
+    if template is None:
+        if update or settings.update_runtime:
+            raise ValueError(f"No managed Audio.cpp {backend} build on this platform.")
         print(f"[i] Optional Audio.cpp runtime for {backend} is not available on this platform; skipping installation.")
         return None
-    root = managed_runtime_root(settings)
-    # A repair explicitly requested through Manager may replace an incomplete
-    # runtime; the installer stages and verifies before replacing anything.
-    target = runtime_install_path(root, backend, manifest)
-    print(f"[i] Preparing optional audio.cpp {backend} runtime through the installation hook.")
-    valid = verify_integrity(target, manifest)
-    return install_managed_runtime(root, backend, overwrite=target.exists() and not valid)
+    root = managed_runtime_root(settings).resolve()
+    current = installed_manifest(root, template)
+    current_path = runtime_install_path(root, backend, current)
+    if not (update or settings.update_runtime) and current_path.resolve() == current_path and verify_integrity(current_path, current):
+        print(f"[i] Keeping installed Audio.cpp {current.release_tag} ({backend}).")
+        return current_path
+    if settings.update_runtime:
+        save_settings(replace(settings, update_runtime=False))
+    latest = release_manifest(template, fetch_latest_release())
+    print(f"[i] Preparing Audio.cpp {latest.release_tag} ({backend}). Model files will not be changed.")
+    target = update_managed_runtime(root, template, latest)
+    print(f"[+] Audio.cpp {latest.release_tag} is ready: {target}")
+    return target

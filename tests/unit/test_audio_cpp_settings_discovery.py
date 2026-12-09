@@ -155,7 +155,7 @@ def test_linux_manual_install_command_keeps_venv_and_custom_user_directory(monke
 
     assert instructions["shell"] == "Linux terminal"
     assert shlex.split(instructions["command"]) == [
-        "env", f"TTS_AUDIO_SUITE_USER_DIRECTORY={user_dir}", interpreter, str(root / "install.py"),
+        "env", f"TTS_AUDIO_SUITE_USER_DIRECTORY={user_dir}", interpreter, str(root / "install.py"), "--audio-cpp-only",
     ]
 
 
@@ -174,7 +174,7 @@ def test_windows_manual_install_command_quotes_literal_paths(monkeypatch):
         "shell": "PowerShell",
         "command": (
             r"$env:TTS_AUDIO_SUITE_USER_DIRECTORY = 'D:\Comfy''s User'; "
-            r"& 'C:\Comfy''s Portable\python_embeded\python.exe' 'D:\Comfy$ Test\O’’Neil\Suite\install.py'"
+            r"& 'C:\Comfy''s Portable\python_embeded\python.exe' 'D:\Comfy$ Test\O’’Neil\Suite\install.py' --audio-cpp-only"
         ),
     }
 
@@ -192,10 +192,14 @@ async def test_setup_http_only_saves_preferences_and_rejects_foreign_origin(monk
             return lambda function: handlers.setdefault(("POST", path), function)
     web = SimpleNamespace(json_response=lambda value, status=200, **kwargs: SimpleNamespace(data=value, status=status))
     monkeypatch.setattr(setup, "setup_status", lambda: {"runtime_ready": False})
+    monkeypatch.setattr(setup, "runtime_updates_status", lambda: {"release": "v9.9.9", "profiles": {}})
     saved = []
     monkeypatch.setattr(setup, "save_install_preference", lambda value: saved.append(value))
     monkeypatch.setattr(runtime_installer, "install_managed_runtime", lambda *args, **kwargs: pytest.fail("HTTP invoked installer"))
     setup_api.register_audio_cpp_setup_routes(Routes(), web)
+    check = await handlers[("GET", "/api/tts-audio-suite/audio-cpp-setup/updates")](None)
+    assert check.data["release"] == "v9.9.9"
+    assert saved == []
     async def body():
         return {"install_runtime": True, "runtime_backend": "cpu"}
     request = SimpleNamespace(headers={"Origin": "http://foreign.example"}, scheme="http", host="127.0.0.1:8188", json=body)

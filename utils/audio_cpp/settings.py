@@ -29,6 +29,7 @@ class AudioCppSettings:
     runtime_root: str = ""
     runtime_backend: str = "auto"
     install_runtime: bool = False
+    update_runtime: bool = False
     host: str = "127.0.0.1"
     port: int = 0
     extras: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
@@ -47,6 +48,7 @@ class AudioCppSettings:
             "runtime_root",
             "runtime_backend",
             "install_runtime",
+            "update_runtime",
             "host",
             "port",
         }
@@ -64,6 +66,9 @@ class AudioCppSettings:
         install_runtime = values.get("install_runtime", False)
         if type(install_runtime) is not bool:
             raise SettingsError("install_runtime must be true or false")
+        update_runtime = values.get("update_runtime", False)
+        if type(update_runtime) is not bool:
+            raise SettingsError("update_runtime must be true or false")
         try:
             port = int(values.get("port", 0))
         except (TypeError, ValueError) as exc:
@@ -86,6 +91,7 @@ class AudioCppSettings:
             runtime_root=str(values.get("runtime_root", "")).strip(),
             runtime_backend=backend,
             install_runtime=install_runtime,
+            update_runtime=update_runtime,
             host=str(values.get("host", "127.0.0.1")).strip() or "127.0.0.1",
             port=port,
             extras={key: value for key, value in values.items() if key not in known},

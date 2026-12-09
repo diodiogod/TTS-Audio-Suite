@@ -9,7 +9,7 @@ PROCESS_FIELDS = {
     "executable_path", "audio_cpp_binary", "server_binary", "managed_model_root",
     "model_roots", "model_search_roots", "temp_root", "runtime_temp_root", "log_dir",
     "model_spec_override", "load_options", "session_options", "default_request_options",
-    "host", "port", "server_port", "install_runtime",
+    "host", "port", "server_port", "install_runtime", "update_runtime",
 }
 
 

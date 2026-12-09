@@ -16,7 +16,8 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 from .client import AudioCppClient, AudioCppClientError
 from .windows_job import WindowsKillOnCloseJob
 from .settings import load_settings
-from .setup import prepared_binary
+from .setup import managed_runtime_root, prepared_binary
+from .runtime_update import managed_runtime_lock
 from .configuration import permitted_model_path
 
 
@@ -298,6 +299,14 @@ class AudioCppServerProcess:
             str(self._config_path),
         ]
 
+    def _launch_server(self, **kwargs):
+        if self._machine_settings.executable_path:
+            return subprocess.Popen(self._command(), **kwargs)
+        with managed_runtime_lock(managed_runtime_root(self._machine_settings)):
+            if prepared_binary(self._machine_settings, self.backend, hashes=False) != self.binary_path:
+                raise AudioCppProcessStartupError("The Audio.cpp runtime changed. Restart ComfyUI before running it.")
+            return subprocess.Popen(self._command(), **kwargs)
+
     def start(self) -> "AudioCppServerProcess":
         with self._lock:
             if self._closed:
@@ -325,8 +334,7 @@ class AudioCppServerProcess:
                         "CREATE_NEW_CONSOLE" if visible_console else "CREATE_NO_WINDOW",
                         0,
                     )
-                self._process = subprocess.Popen(
-                    self._command(),
+                self._process = self._launch_server(
                     cwd=str(self.binary_path.parent),
                     env=env,
                     stdin=subprocess.DEVNULL,

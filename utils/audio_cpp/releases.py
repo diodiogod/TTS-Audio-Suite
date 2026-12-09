@@ -1,9 +1,59 @@
-"""Single source of truth for Suite-supported audio.cpp runtime releases."""
+"""Official stable release discovery and metadata for legacy managed installs."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+import re
+import ssl
 from typing import Mapping
+from urllib.request import Request, urlopen
+
+
+LATEST_RELEASE_API = "https://api.github.com/repos/0xShug0/audio.cpp/releases/latest"
+RELEASE_DOWNLOAD_ROOT = "https://github.com/0xShug0/audio.cpp/releases/download"
+_STABLE_TAG = re.compile(r"v(\d{1,6}\.\d{1,6}\.\d{1,6})\Z")
+
+
+def stable_version(tag):
+    match = _STABLE_TAG.fullmatch(tag) if isinstance(tag, str) else None
+    if not match:
+        raise ValueError("Audio.cpp did not publish a recognized stable release tag.")
+    return match.group(1)
+
+
+def official_https_open(request, *, timeout):
+    # Some Windows Python builds lack GitHub's issuer in their default store.
+    # Supplement it with the normal requests/certifi public CA bundle.
+    context = ssl.create_default_context()
+    try:
+        import certifi
+    except ImportError:
+        pass
+    else:
+        context.load_verify_locations(cafile=certifi.where())
+    return urlopen(request, timeout=timeout, context=context)
+
+
+def fetch_latest_release(*, timeout=8, opener=None):
+    """Fetch metadata only, from the official repository. No binaries or model files."""
+    request = Request(LATEST_RELEASE_API, headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "TTS-Audio-Suite",
+    })
+    try:
+        with (opener or official_https_open)(request, timeout=timeout) as response:
+            body = response.read(2 * 1024 * 1024 + 1)
+        if len(body) > 2 * 1024 * 1024:
+            raise ValueError("Audio.cpp release metadata is too large.")
+        release = json.loads(body)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Could not check the official audio.cpp release: {exc}") from exc
+    if not isinstance(release, dict) or release.get("draft") is not False or release.get("prerelease") is not False:
+        raise ValueError("The official audio.cpp release is not a published stable release.")
+    stable_version(release.get("tag_name"))
+    if not isinstance(release.get("assets"), list):
+        raise ValueError("The official audio.cpp release does not list its downloads.")
+    return release
 
 
 @dataclass(frozen=True)

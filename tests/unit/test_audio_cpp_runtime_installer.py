@@ -24,7 +24,7 @@ from utils.audio_cpp.runtime_installer import (
     install_managed_runtime,
     runtime_install_path,
 )
-from utils.audio_cpp.runtime_integrity import verify_integrity
+from utils.audio_cpp.runtime_integrity import verify_integrity, write_integrity
 
 
 class FakeResponse(io.BytesIO):
@@ -205,17 +205,158 @@ def test_reused_runtime_checks_contents_and_extra_executable_files(tmp_path):
 
 @pytest.mark.unit
 def test_optional_setup_is_disabled_by_default_and_only_installer_prepares_it(monkeypatch, tmp_path):
-    from utils.audio_cpp import setup, runtime_installer
+    from utils.audio_cpp import setup
     from utils.audio_cpp.settings import AudioCppSettings
+    template = get_runtime_manifest("cpu", platform_name="win32")
     monkeypatch.setattr(setup, "load_settings", lambda **kwargs: AudioCppSettings())
+    monkeypatch.setattr(setup, "get_runtime_manifests", lambda: {"cpu": template})
     calls = []
-    monkeypatch.setattr(runtime_installer, "install_managed_runtime", lambda *args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(setup, "update_managed_runtime", lambda *args: calls.append(args) or tmp_path)
+    monkeypatch.setattr(setup, "fetch_latest_release", lambda: _release(template, b"archive"))
     assert setup.prepare_runtime() is None
     assert calls == []
     monkeypatch.setattr(setup, "load_settings", lambda **kwargs: AudioCppSettings(
         install_runtime=True, runtime_backend="cpu", runtime_root=str(tmp_path)))
     setup.prepare_runtime()
-    assert calls == [((tmp_path, "cpu"), {"overwrite": False})]
+    assert len(calls) == 1
+    assert calls[0][0] == tmp_path.resolve()
+    assert calls[0][2].release_version == "9.9.9"
+
+
+def _release(template, archive, *, tag="v9.9.9"):
+    return {
+        "tag_name": tag,
+        "draft": False,
+        "prerelease": False,
+        "assets": [{
+            "name": seed.filename.replace(template.release_tag, tag, 1),
+            "digest": "sha256:" + hashlib.sha256(archive).hexdigest(),
+            "size": len(archive),
+            "browser_download_url": "https://example.test/not-the-official-download",
+        } for seed in template.assets],
+    }
+
+
+@pytest.mark.unit
+def test_official_stable_release_checks_build_names_and_hashes():
+    from utils.audio_cpp.releases import LATEST_RELEASE_API, fetch_latest_release
+    from utils.audio_cpp.runtime_update import release_manifest
+
+    template = get_runtime_manifest("cuda", platform_name="win32")
+    release = _release(template, b"archive")
+    def opener(request, timeout):
+        assert request.full_url == LATEST_RELEASE_API
+        return FakeResponse(json.dumps(release).encode())
+    manifest = release_manifest(template, fetch_latest_release(opener=opener))
+    assert manifest.release_tag == release["tag_name"]
+    assert len(manifest.assets) == 2
+    assert all(asset.url.startswith("https://github.com/0xShug0/audio.cpp/releases/download/v9.9.9/") for asset in manifest.assets)
+    release["assets"][0].pop("digest")
+    with pytest.raises(ValueError, match="no verified download"):
+        release_manifest(template, fetch_latest_release(opener=opener))
+    release["prerelease"] = True
+    with pytest.raises(ValueError, match="not a published stable release"):
+        fetch_latest_release(opener=opener)
+
+
+@pytest.fixture
+def update_fixture(tmp_path, monkeypatch):
+    from utils.audio_cpp import runtime_update
+
+    root = tmp_path / "runtimes"
+    template = get_runtime_manifest("cpu", platform_name="win32")
+    old = runtime_install_path(root, "cpu", template)
+    old.mkdir(parents=True)
+    for filename in template.required_files:
+        (old / filename).write_bytes(b"old runtime")
+    write_integrity(old, template)
+    models = tmp_path / "existing-model.gguf"
+    models.write_bytes(b"models are not modified")
+    archive = make_zip({
+        "audiocpp_server.exe": b"new server",
+        "audiocpp_cli.exe": b"new cli",
+        "model_specs/family.json": b"{}",
+    })
+    latest = runtime_update.release_manifest(template, _release(template, archive))
+    monkeypatch.setattr(runtime_update, "_check_not_running", lambda paths: None)
+    return root, template, old, models, archive, latest
+
+
+@pytest.mark.unit
+def test_update_replaces_only_managed_program_and_selects_verified_release(update_fixture, monkeypatch):
+    from utils.audio_cpp import catalog, runtime_update
+
+    root, template, old, models, archive, latest = update_fixture
+    def check_catalog(payload, manifest):
+        assert not old.exists(), "old runtime was not removed before extraction"
+        assert manifest == latest and verify_integrity(payload, manifest)
+    monkeypatch.setattr(catalog, "read_runtime_catalog", check_catalog)
+    target = runtime_update.update_managed_runtime(
+        root, template, latest, opener=lambda request, timeout: FakeResponse(archive),
+    )
+    assert runtime_update.installed_manifest(root, template) == latest
+    assert verify_integrity(target, latest)
+    assert (target / "audiocpp_server.exe").read_bytes() == b"new server"
+    assert models.read_bytes() == b"models are not modified"
+    assert not list(root.rglob("*.zip"))
+
+
+@pytest.mark.unit
+def test_update_leaves_old_runtime_when_archive_verification_fails(update_fixture):
+    from utils.audio_cpp import runtime_update
+
+    root, template, old, _, archive, latest = update_fixture
+    broken = replace(latest, assets=(replace(latest.assets[0], sha256="0" * 64),))
+    with pytest.raises(RuntimeInstallError, match="SHA256 mismatch"):
+        runtime_update.update_managed_runtime(root, template, broken, opener=lambda *_args, **_kwargs: FakeResponse(archive))
+    assert verify_integrity(old, template)
+    assert not list(root.rglob("*.zip"))
+
+
+@pytest.mark.unit
+def test_update_preserves_verified_archive_for_retry(update_fixture, monkeypatch):
+    from utils.audio_cpp import catalog, runtime_update
+
+    root, template, old, _, archive, latest = update_fixture
+    def reject_catalog(*_args):
+        raise catalog.CatalogError("catalog is unavailable")
+    monkeypatch.setattr(catalog, "read_runtime_catalog", reject_catalog)
+    with pytest.raises(RuntimeInstallError, match="Retry to reuse"):
+        runtime_update.update_managed_runtime(root, template, latest, opener=lambda *_args, **_kwargs: FakeResponse(archive))
+    assert not old.exists()
+    assert runtime_update.installed_manifest(root, template) == template
+    assert len(list(root.rglob("*.zip"))) == 1
+    monkeypatch.setattr(catalog, "read_runtime_catalog", lambda *_args: None)
+    target = runtime_update.update_managed_runtime(
+        root, template, latest, opener=lambda *_args, **_kwargs: pytest.fail("archive should be reused"),
+    )
+    assert verify_integrity(target, latest)
+    assert not list(root.rglob("*.zip"))
+
+
+@pytest.mark.unit
+def test_update_does_not_remove_untracked_files_from_program_folder(update_fixture):
+    from utils.audio_cpp import runtime_update
+
+    root, template, old, _, _, latest = update_fixture
+    private = old / "my_data.txt"
+    private.write_text("untracked", encoding="utf-8")
+    with pytest.raises(RuntimeInstallError, match="untracked file"):
+        runtime_update.update_managed_runtime(root, template, latest, opener=lambda *_args, **_kwargs: pytest.fail("unsafe update"))
+    assert private.read_text(encoding="utf-8") == "untracked"
+
+
+@pytest.mark.unit
+def test_update_refuses_to_replace_a_running_managed_server(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import psutil
+    from utils.audio_cpp.runtime_update import _check_not_running
+
+    template = get_runtime_manifest("cpu", platform_name="win32")
+    running = SimpleNamespace(info={"name": "AUDIOCPP_SERVER.EXE", "exe": str(tmp_path / "audiocpp_server.exe")})
+    monkeypatch.setattr(psutil, "process_iter", lambda *_args, **_kwargs: iter([running]))
+    with pytest.raises(RuntimeInstallError, match="still running"):
+        _check_not_running({tmp_path.resolve(): template})
 
 
 def _use_windows_manifests(monkeypatch):
