@@ -44,12 +44,25 @@ const OWNED_ADVANCED_WIDGETS = [
     "auto_download_model", "show_server_console",
 ];
 let manifestPromise;
+let bundledManifestUntil = 0;
 let backendWidgetDefinitions = [];
 
 function manifest() {
+    if (bundledManifestUntil && Date.now() >= bundledManifestUntil) {
+        bundledManifestUntil = 0;
+        manifestPromise = undefined;
+    }
     manifestPromise ??= api.fetchApi(ENDPOINT).then((response) => {
         if (!response.ok) throw new Error(`Capability request failed (${response.status})`);
         return response.json();
+    }).then((data) => {
+        // A busy runtime can temporarily return the bundled catalog. Reuse it
+        // during a single UI interaction, but let later changes or Filters retry.
+        if (data.catalog_source === "bundled") bundledManifestUntil = Date.now() + 1000;
+        return data;
+    }).catch((error) => {
+        manifestPromise = undefined;
+        throw error;
     });
     return manifestPromise;
 }
@@ -436,6 +449,7 @@ function makeJobFilter(node, onChange) {
         try {
             const data = await manifest();
             if (!element.isConnected) return;
+            syncFamilyChoices(node, data);
             const job = JOB_FILTERS.find(({ id }) => id === node.__ttsAudioCppJobFilter) || JOB_FILTERS[0];
             if (!filtersByJob.has(job.id)) filtersByJob.set(job.id, { query: "", facets: {} });
             const familyWidget = widget(node, "family");

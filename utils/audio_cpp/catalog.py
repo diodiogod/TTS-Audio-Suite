@@ -105,6 +105,11 @@ _SUITE_TASKS = {"tts", "clon", "vdes", "asr"}
 # Keep the saved workflow identifier after upstream renamed the loader.
 _LEGACY_FAMILY_IDS = {"vieneu_v3_turbo": "vietneu_tts"}
 _LOG = logging.getLogger(__name__)
+_CATALOG_LOCK_TIMEOUT = 1.0
+
+
+class _NoManagedCatalog(Exception):
+    """No verified installed catalog is available on this attempt."""
 
 
 class CatalogError(ValueError):
@@ -400,32 +405,46 @@ def read_runtime_catalog(directory, manifest):
 
 
 @lru_cache(maxsize=1)
-def _load_managed_catalog() -> Optional[AudioCppCatalog]:
+def _read_managed_catalog() -> AudioCppCatalog:
     # Only probe a Suite-managed, verified installation. Workflow fields and
     # externally configured executables do not participate in this discovery.
-    from filelock import Timeout
     from .runtime_installer import RuntimeInstallError, get_runtime_manifests, runtime_install_path, runtime_is_complete
     from .runtime_integrity import verify_integrity
     from .runtime_update import installed_manifest, managed_runtime_lock
     from .setup import managed_runtime_root, preferred_backend
 
-    try:
-        root = managed_runtime_root()
-        if not root.is_dir():
-            return None
-        preferred = preferred_backend()
-    except (OSError, ValueError) as exc:
-        _LOG.warning("Could not locate the managed audio.cpp catalog: %s", exc)
-        return None
-    for backend, template in sorted(get_runtime_manifests().items(), key=lambda item: item[0] != preferred):
-        try:
-            with managed_runtime_lock(root):
+    root = managed_runtime_root()
+    manifests = get_runtime_manifests()
+    if not root.is_dir() or not manifests:
+        raise _NoManagedCatalog
+    preferred = preferred_backend()
+    # Both backends share this lock. Wait once, not once per backend.
+    with managed_runtime_lock(root, timeout=_CATALOG_LOCK_TIMEOUT):
+        for backend, template in sorted(manifests.items(), key=lambda item: item[0] != preferred):
+            try:
                 manifest = installed_manifest(root, template)
                 directory = runtime_install_path(root, backend, manifest)
                 if directory.resolve() == directory and runtime_is_complete(directory, manifest) and verify_integrity(directory, manifest):
                     return read_runtime_catalog(directory, manifest)
-        except (OSError, ValueError, RuntimeInstallError, Timeout) as exc:
-            _LOG.warning("Could not read the managed audio.cpp %s catalog: %s", backend, exc)
+            except (OSError, ValueError, RuntimeInstallError) as exc:
+                _LOG.warning("Could not read the managed audio.cpp %s catalog: %s", backend, exc)
+    # lru_cache stores successful reads only; neither absence nor contention
+    # should pin ComfyUI to the bundled catalog for the rest of the process.
+    raise _NoManagedCatalog
+
+
+def _load_managed_catalog() -> Optional[AudioCppCatalog]:
+    from filelock import Timeout
+    from .runtime_installer import RuntimeInstallError
+
+    try:
+        return _read_managed_catalog()
+    except _NoManagedCatalog:
+        pass
+    except Timeout:
+        _LOG.info("Managed audio.cpp runtime is busy; will retry reading its catalog on the next request.")
+    except (OSError, ValueError, RuntimeInstallError) as exc:
+        _LOG.warning("Could not locate the managed audio.cpp catalog: %s", exc)
     return None
 
 

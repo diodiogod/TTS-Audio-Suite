@@ -15,7 +15,7 @@ from utils.audio_cpp.capabilities import (
     public_capabilities,
     validate_voice_reference,
 )
-from utils.audio_cpp.catalog import _load_bundled_catalog, load_catalog
+from utils.audio_cpp.catalog import AUDIO_CPP_RELEASE_TAG, _load_bundled_catalog, load_catalog
 
 
 @pytest.mark.unit
@@ -88,12 +88,15 @@ def test_capability_overlay_covers_the_pinned_catalog():
         assert public["families"]["fish_drama3"]["inline_controls"] is True
         index_25 = public["packages"]["index_tts2_5_q8_0"]["metadata"]
         assert index_25["inline_controls"] is True and "ja" in index_25["languages"]
-    else:
+    elif public["release"] == AUDIO_CPP_RELEASE_TAG:
         assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["estimated_download_bytes"] == 2695175104
+    else:
+        assert public["packages"]["qwen3_tts_1_7b_base_q8_0"]["estimated_download_bytes"] is None
     mio = public["packages"]["miotts_1_7b_q8_0"]
     assert mio["dependencies"] == ["miocodec_q8_0"]
     aux = get_package_dependencies("miotts_1_7b_q8_0")[0]
-    assert mio["estimated_download_bytes"] == mio["primary_download_bytes"] + aux["estimated_download_bytes"]
+    primary_size = mio["primary_download_bytes"]
+    assert mio["estimated_download_bytes"] == (None if primary_size is None else primary_size + aux["estimated_download_bytes"])
     assert aux["session_option"] == "miotts.codec_model_path"
 
 

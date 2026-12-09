@@ -1,6 +1,9 @@
+import asyncio
+from functools import lru_cache
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -22,12 +25,13 @@ from utils.audio_cpp.catalog import (
 )
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def bundled_catalog(monkeypatch):
     monkeypatch.setattr("utils.audio_cpp.catalog._load_managed_catalog", lambda: None)
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("bundled_catalog")
 def test_pinned_release_catalog_has_exact_suite_compatible_surface():
     catalog = load_catalog()
 
@@ -46,6 +50,7 @@ def test_pinned_release_catalog_has_exact_suite_compatible_surface():
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("bundled_catalog")
 def test_catalog_merges_package_download_defaults_and_maps_local_paths():
     catalog = load_catalog()
     package = catalog.package("chatterbox_q8_0")
@@ -61,6 +66,7 @@ def test_catalog_merges_package_download_defaults_and_maps_local_paths():
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("bundled_catalog")
 def test_resolve_task_uses_compiled_ids_and_specialized_package_semantics():
     assert resolve_task("chatterbox", "chatterbox_q8_0", "clone") == "clon"
     assert (
@@ -76,6 +82,7 @@ def test_resolve_task_uses_compiled_ids_and_specialized_package_semantics():
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("bundled_catalog")
 def test_every_package_maps_to_safe_relative_files():
     for package in load_catalog().packages.values():
         assert package.local_files
@@ -116,7 +123,6 @@ def test_installed_catalog_adopts_new_packages_and_compiled_families(tmp_path, m
     assert catalog.family("qwen3_asr").recommended_package_id == fallback.family("qwen3_asr").recommended_package_id
     assert catalog.package("new_checkpoint").can_download
     monkeypatch.setattr(catalog_module, "_load_managed_catalog", lambda: catalog)
-    monkeypatch.setattr(capabilities, "load_capabilities", capabilities.load_capabilities.__wrapped__)
     data = capabilities.public_capabilities()
     assert data["release"] == "v9.9.9"
     assert data["families"]["new_asr"]["suite_support"] == "untested"
@@ -132,6 +138,63 @@ def test_installed_catalog_adopts_new_packages_and_compiled_families(tmp_path, m
     (model_dir / "new-q8.gguf").write_bytes(b"q8")
     resolved = resolve_model("new_checkpoint", [tmp_path], catalog=catalog)
     assert package_inference_path(resolved.package, resolved.path) == model_dir / "new-q8.gguf"
+
+
+@pytest.mark.unit
+def test_catalog_and_capabilities_recover_after_runtime_lock_clears(tmp_path, monkeypatch):
+    from utils.audio_cpp import capabilities, capability_api, catalog, runtime_installer, setup
+    from utils.audio_cpp.runtime_integrity import write_integrity
+    from utils.audio_cpp.runtime_update import managed_runtime_lock
+
+    root = tmp_path.resolve()
+    manifest = runtime_installer.RuntimeManifest(
+        backend="cpu", assets=(), required_files=("audiocpp_cli.exe",),
+        release_version="9.9.9", release_tag="v9.9.9",
+    )
+    directory = runtime_installer.runtime_install_path(root, "cpu", manifest)
+    specs = directory / "model_specs"
+    specs.mkdir(parents=True)
+    (directory / "audiocpp_cli.exe").write_bytes(b"test executable")
+    upstream = _load_bundled_catalog().family("qwen3_tts").raw
+    spec = dict(upstream, family="cosyvoice3", packages=[dict(upstream["packages"][0], id="cosyvoice3_q8_0")])
+    (specs / "cosyvoice3.json").write_text(json.dumps(spec), encoding="utf-8")
+    write_integrity(directory, manifest)
+
+    calls = []
+
+    def list_loaders(command, **_kwargs):
+        calls.append(command)
+        return json.dumps({"schema_version": 1, "loaders": {"cosyvoice3": {"tasks": {"tts": ["offline"]}}}})
+
+    # Isolate this cache from any real managed runtime used by other tests.
+    uncached_read = catalog._read_managed_catalog.__wrapped__
+    monkeypatch.setattr(catalog, "_read_managed_catalog", lru_cache(maxsize=1)(uncached_read))
+    monkeypatch.setattr(catalog, "_CATALOG_LOCK_TIMEOUT", 0.05)
+    monkeypatch.setattr(catalog.subprocess, "check_output", list_loaders)
+    monkeypatch.setattr(setup, "managed_runtime_root", lambda: root)
+    monkeypatch.setattr(setup, "preferred_backend", lambda: "cpu")
+    monkeypatch.setattr(runtime_installer, "get_runtime_manifests", lambda: {"cpu": manifest})
+
+    handlers = {}
+    routes = SimpleNamespace(get=lambda path: lambda handler: handlers.setdefault(path, handler),
+                             post=lambda path: lambda handler: handler)
+    web = SimpleNamespace(json_response=lambda payload, **kwargs: (payload, kwargs))
+    capability_api.register_audio_cpp_capability_routes(routes, web)
+    endpoint = handlers["/api/tts-audio-suite/audio-cpp-capabilities"]
+    with managed_runtime_lock(root):
+        fallback, kwargs = asyncio.run(endpoint(None))
+        assert kwargs["headers"]["Cache-Control"] == "no-store"
+        assert fallback["catalog_source"] == "bundled"
+        assert "cosyvoice3" not in fallback["families"]
+        assert not calls
+
+    restored, _ = asyncio.run(endpoint(None))
+    assert restored["release"] == "v9.9.9"
+    assert restored["catalog_source"] == "managed"
+    assert "cosyvoice3" in family_choices()
+    assert restored["families"]["cosyvoice3"]["packages"] == ["cosyvoice3_q8_0"]
+    assert capabilities.get_capability("cosyvoice3")["suite_tasks"] == ["tts", "srt", "character_switching"]
+    assert calls == [[str(directory / "audiocpp_cli.exe"), "--list-loaders", "--json"]]
 
 
 @pytest.mark.unit

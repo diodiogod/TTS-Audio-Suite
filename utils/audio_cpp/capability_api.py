@@ -11,7 +11,8 @@ def register_audio_cpp_capability_routes(routes, web) -> None:
         try:
             from .capabilities import public_capabilities
 
-            return web.json_response(public_capabilities())
+            payload = await asyncio.to_thread(public_capabilities)
+            return web.json_response(payload, headers={"Cache-Control": "no-store"})
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=500)
 

@@ -81,14 +81,14 @@ def _select_runtime(root, template, manifest):
         temporary.unlink(missing_ok=True)
 
 
-def managed_runtime_lock(runtime_root):
+def managed_runtime_lock(runtime_root, *, timeout=0):
     # Serialize updates and new launches across ComfyUI and installer processes.
     # Existing server processes are checked separately before their files are removed.
     from filelock import FileLock
 
     root = Path(runtime_root).resolve()
     lock_file = _contained_path(root, root / ".runtime.lock")
-    return FileLock(str(lock_file), timeout=0)
+    return FileLock(str(lock_file), timeout=timeout)
 
 
 def _check_not_running(paths):

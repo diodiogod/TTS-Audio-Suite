@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 import yaml
 
-from .catalog import AUDIO_CPP_RELEASE_TAG, PackageRecord, load_catalog
+from .catalog import AUDIO_CPP_RELEASE_TAG, AudioCppCatalog, PackageRecord, load_catalog
 
 
 class CapabilityError(ValueError):
@@ -128,10 +128,19 @@ def _validate_native_speaker_limit(family_id, native):
         )
 
 
-@lru_cache(maxsize=1)
 def load_capabilities() -> Dict[str, Dict[str, Any]]:
+    return _capabilities_for(load_catalog())
+
+
+_capability_cache: tuple[AudioCppCatalog, Dict[str, Dict[str, Any]]] | None = None
+
+
+def _capabilities_for(catalog: AudioCppCatalog) -> Dict[str, Dict[str, Any]]:
+    global _capability_cache
+    cached = _capability_cache
+    if cached is not None and cached[0] is catalog:
+        return cached[1]
     raw = _load_overlay()
-    catalog = load_catalog()
     families = raw.get("families") or {}
     original_releases = _load_research().get("original_releases") or {}
     resolved: Dict[str, Dict[str, Any]] = {}
@@ -173,6 +182,7 @@ def load_capabilities() -> Dict[str, Dict[str, Any]]:
                 f"audio.cpp {family_id} has invalid ASR timing capability: {timing}"
             )
         resolved[family_id] = item
+    _capability_cache = catalog, resolved
     return resolved
 
 
@@ -311,11 +321,12 @@ def public_capabilities() -> Dict[str, Any]:
                 catalog.families[package.family], metadata.get("voice_mode"),
             ),
         }
-    families = load_capabilities()
+    families = _capabilities_for(catalog)
     family_overrides = overlay.get("families") or {}
     return {
         "schema_version": 1,
         "release": catalog.release_tag,
+        "catalog_source": "bundled" if catalog.release_tag == AUDIO_CPP_RELEASE_TAG else "managed",
         "sizes_checked_at": checked_at,
         "families": {
             family.id: _public_family_capability(
