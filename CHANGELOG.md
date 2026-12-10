@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.8] - 2026-12-10
+
+### Fixed
+
+- Unified ASR Transcribe now requests word timestamps automatically from Audio.cpp models that declare the option, including Cohere Transcribe 2. Word timings are kept when diarization is requested but the model returns no speaker turns.
+
 ## [6.0.7] - 2026-12-09
 
 ### Fixed

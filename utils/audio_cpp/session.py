@@ -17,6 +17,7 @@ from typing import Any, Dict, Mapping, Optional
 
 from .client import (
     AudioCppClient,
+    AudioCppClientError,
     AudioCppConnectionError,
     AudioCppTaskResult,
     AudioCppTimeoutError,
@@ -223,6 +224,7 @@ class AudioCppSession:
         )
         self.unload_models_supported = False
         self._client = client
+        self._request_option_types: Optional[Dict[str, str]] = None
         self._process: Optional[AudioCppServerProcess] = None
         self._lock = threading.RLock()
         self._closed = False
@@ -318,6 +320,27 @@ class AudioCppSession:
             self._stop_owned_runtime()
             self._start_owned_runtime()
 
+    def supports_request_option(self, name: str, option_type: str) -> bool:
+        """Use the selected server model's declaration, not the bundled catalog."""
+        with self._lock:
+            if self._request_option_types is None:
+                client = self._ensure_client()
+                try:
+                    models = client.models(include_params=True, timeout=client.connect_timeout)
+                except AudioCppClientError:
+                    # Discovery is optional. Don't turn a failed metadata request
+                    # into an inference failure or cache a transient error.
+                    return False
+                model = next((item for item in models if item.get("id") == self.model_id), {})
+                params = model.get("params")
+                self._request_option_types = {
+                    option["name"]: option["type"]
+                    for option in (params if isinstance(params, list) else ())
+                    if isinstance(option, Mapping) and isinstance(option.get("name"), str)
+                    and isinstance(option.get("type"), str)
+                }
+            return self._request_option_types.get(name) == option_type
+
     def run(self, request: Mapping[str, Any]) -> AudioCppTaskResult:
         if not isinstance(request, Mapping):
             raise TypeError("audio.cpp task request must be a mapping")
@@ -372,6 +395,7 @@ class AudioCppSession:
             process = self._process
             self._process = None
             self._client = None
+            self._request_option_types = None
             self._model_ready_reported = False
             if unregister and self._proxy is not None:
                 self._proxy.unregister()

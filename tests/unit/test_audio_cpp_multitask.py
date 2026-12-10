@@ -123,6 +123,9 @@ def test_asr_adapter_normalizes_words_and_speaker_turns(monkeypatch, tmp_path):
         task = "asr"
         model_id = "vibe-asr"
 
+        def supports_request_option(self, name, option_type):
+            return False
+
         def run(self, request):
             assert Path(request["audio"]).is_absolute()
             assert Path(request["audio"]).is_file()
@@ -160,6 +163,68 @@ def test_asr_adapter_normalizes_words_and_speaker_turns(monkeypatch, tmp_path):
     assert result.segments[0].speaker == "Speaker 1"
     assert [word.text for word in result.segments[0].words] == ["hello", "world"]
     assert paths and not paths[0].exists()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "family,timestamps,declares_option,aligner,advanced,diarization,expected_options,probes,expected_words",
+    [
+        ("future_asr", "word", True, None, {}, False, {"return_timestamps": True}, 1, True),
+        ("future_asr", "word", True, None, {}, True, {"return_timestamps": True}, 1, True),
+        ("future_asr", "word", False, None, {}, False, {}, 1, False),
+        ("future_asr", "none", True, None, {}, False, {}, 0, False),
+        ("future_asr", "word", True, None, {"return_timestamps": False}, False,
+         {"return_timestamps": False}, 0, False),
+        ("qwen3_asr", "word", True, None, {}, False, {"audio_chunk_mode": "none"}, 0, False),
+        ("qwen3_asr", "word", False, "aligner.gguf", {}, False,
+         {"audio_chunk_mode": "none", "return_timestamps": True}, 0, True),
+    ],
+)
+def test_asr_requests_declared_word_timestamps(
+    monkeypatch, tmp_path, family, timestamps, declares_option, aligner, advanced,
+    diarization, expected_options, probes, expected_words,
+):
+    _, fake_save = _fake_save_factory(tmp_path)
+    monkeypatch.setattr(asr_module.AudioProcessingUtils, "save_audio_to_temp_file", staticmethod(fake_save))
+
+    class FakeSession:
+        task = "asr"
+        model_id = "test-asr"
+        config = {"session_options": {"qwen3_asr.forced_aligner_model_path": aligner}}
+        option_checks = []
+
+        def supports_request_option(self, name, option_type):
+            self.option_checks.append((name, option_type))
+            return declares_option
+
+        def run(self, request):
+            assert request["options"] == expected_options
+            raw = {"text": "hello"}
+            if request["options"].get("return_timestamps"):
+                raw["words"] = [{"word": "hello", "start_sample": 1600, "end_sample": 8000}]
+            return SimpleNamespace(raw=raw)
+
+    session = FakeSession()
+    session.family = family
+    monkeypatch.setattr(session_module, "get_audio_cpp_session", lambda _config: session)
+    adapter = asr_module.AudioCppASREngineAdapter({"config": {"family": family, "advanced_options": advanced}})
+    result = adapter.transcribe(ASRRequest(
+        audio={"waveform": torch.zeros(1, 1, 16000), "sample_rate": 16000},
+        timestamps=timestamps, diarization=diarization, chunk_size=0,
+    ))
+
+    assert session.option_checks == [("return_timestamps", "bool")] * probes
+    assert result.text == "hello"
+    if expected_words:
+        assert [(word.start, word.end, word.text) for word in result.segments[0].words] == [(0.1, 0.5, "hello")]
+    else:
+        assert not result.segments
+        if timestamps == "word":
+            assert any("returned no word timestamps" in line for line in result.raw["warnings"])
+    if family == "qwen3_asr" and not aligner:
+        assert any("require the optional Qwen3 Forced Aligner" in line for line in result.raw["warnings"])
+    if diarization:
+        assert any("returned no speaker-attributed turns" in line for line in result.raw["warnings"])
 
 
 @pytest.mark.unit

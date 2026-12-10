@@ -308,8 +308,11 @@ class AudioCppClient:
             timeout=self.connect_timeout if timeout is None else timeout,
         )
 
-    def models(self, *, timeout: Optional[float] = None) -> list[Dict[str, Any]]:
-        payload = self._request_json("GET", "/v1/models", timeout=timeout)
+    def models(
+        self, *, include_params: bool = False, timeout: Optional[float] = None,
+    ) -> list[Dict[str, Any]]:
+        path = "/v1/models?include_params=true" if include_params else "/v1/models"
+        payload = self._request_json("GET", path, timeout=timeout)
         models = payload.get("data")
         if not isinstance(models, list) or any(not isinstance(item, dict) for item in models):
             raise AudioCppProtocolError("audio.cpp /v1/models response is missing a valid data list")

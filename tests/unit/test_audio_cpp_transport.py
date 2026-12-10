@@ -31,6 +31,7 @@ from utils.audio_cpp.process import AudioCppServerProcess, normalize_audio_cpp_t
 from utils.audio_cpp.settings import AudioCppSettings
 from utils.audio_cpp import resolver as audio_cpp_resolver
 from utils.audio_cpp.session import (
+    AudioCppSession,
     audio_cpp_session_statuses,
     close_all_audio_cpp_sessions,
     get_audio_cpp_session,
@@ -71,15 +72,22 @@ class _FakeAudioCppHandler(BaseHTTPRequestHandler):
             self._json({"status": "ok", "models": 1, "features": ["unload_models"]})
         elif parsed.path == "/v1/models":
             self.server.model_queries += 1
+            entry = {
+                "id": self.server.model_id,
+                "object": "model",
+                "family": "pocket_tts",
+                "task": "tts",
+                "mode": "offline",
+            }
+            if parse_qs(parsed.query).get("include_params") == ["true"]:
+                if getattr(self.server, "reject_params_query", False):
+                    self._json({"error": {"message": "not supported", "type": "not_found"}}, 404)
+                    return
+                if hasattr(self.server, "model_params"):
+                    entry["params"] = self.server.model_params
             self._json({
                 "object": "list",
-                "data": [{
-                    "id": self.server.model_id,
-                    "object": "model",
-                    "family": "pocket_tts",
-                    "task": "tts",
-                    "mode": "offline",
-                }],
+                "data": [entry],
             })
         elif parsed.path == "/v1/audio/voices":
             self.server.last_voice_query = parse_qs(parsed.query)
@@ -356,6 +364,28 @@ def test_external_session_is_keyed_and_never_terminates_server(fake_audio_cpp_se
     first.close()
     with urllib.request.urlopen(f"{url}/health", timeout=1) as response:
         assert json.load(response)["status"] == "ok"
+
+
+@pytest.mark.unit
+def test_request_option_metadata_uses_exact_model_and_is_cached(fake_audio_cpp_server):
+    server, url = fake_audio_cpp_server
+    client = AudioCppClient(url)
+    old = AudioCppSession({}, owned=False, model_id="pocket", client=client)
+    assert not old.supports_request_option("return_timestamps", "bool")  # Legacy response omits params.
+    assert not old.supports_request_option("return_timestamps", "bool")
+    assert server.model_queries == 1
+
+    server.model_params = [{"name": "return_timestamps", "type": "bool"}]
+    missing = AudioCppSession({}, owned=False, model_id="other-model", client=client)
+    assert not missing.supports_request_option("return_timestamps", "bool")
+
+    current = AudioCppSession({}, owned=False, model_id="pocket", client=client)
+    server.reject_params_query = True
+    assert not current.supports_request_option("return_timestamps", "bool")
+    server.reject_params_query = False
+    assert current.supports_request_option("return_timestamps", "bool")
+    assert not current.supports_request_option("return_timestamps", "string")
+    assert server.model_queries == 4
 
 
 @pytest.mark.unit

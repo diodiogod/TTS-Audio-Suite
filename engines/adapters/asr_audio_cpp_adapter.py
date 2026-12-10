@@ -309,17 +309,6 @@ class AudioCppASREngineAdapter:
         elif family in _NATIVE_CHUNK_FAMILIES:
             options.setdefault("audio_chunk_mode", "none")
 
-        if req.timestamps == "word" and family == "qwen3_asr":
-            session_options = config.get("session_options") or {}
-            aligner = session_options.get("qwen3_asr.forced_aligner_model_path")
-            if aligner:
-                options["return_timestamps"] = True
-            else:
-                warnings.append(
-                    "Qwen3-ASR word timestamps require the optional Qwen3 Forced Aligner; "
-                    "transcription continued without downloading that auxiliary model."
-                )
-
         waveform, source_rate = _waveform_3d(req.audio)
         ranges = (
             [(0, waveform.shape[-1])]
@@ -334,7 +323,21 @@ class AudioCppASREngineAdapter:
                 f"audio.cpp model '{session.model_id}' is configured for task "
                 f"'{session.task}', not ASR"
             )
-        language = _request_language(getattr(session, "family", "") or family, req.language)
+        session_family = getattr(session, "family", "") or family
+        if req.timestamps == "word" and "return_timestamps" not in options:
+            if session_family == "qwen3_asr":
+                session_options = session.config.get("session_options") or {}
+                if session_options.get("qwen3_asr.forced_aligner_model_path"):
+                    options["return_timestamps"] = True
+                else:
+                    warnings.append(
+                        "Qwen3-ASR word timestamps require the optional Qwen3 Forced Aligner; "
+                        "transcription continued without downloading that auxiliary model."
+                    )
+            elif session.supports_request_option("return_timestamps", "bool"):
+                options["return_timestamps"] = True
+
+        language = _request_language(session_family, req.language)
         restart_between_chunks = (
             len(ranges) > 1 and family in _RESTART_BETWEEN_CHUNKS_FAMILIES
         )
@@ -434,21 +437,19 @@ class AudioCppASREngineAdapter:
                 _offset_segments(_plain_segments(payload, source_rate), offset, unique_after)
             )
 
-        if req.diarization:
+        if req.diarization and not speaker_segments:
+            warnings.append(
+                f"audio.cpp {session_family or 'ASR model'} returned no speaker-attributed turns."
+            )
+        if req.diarization and speaker_segments:
             segments = speaker_segments
-            if segments:
-                _attach_words(segments, words)
-            else:
-                warnings.append(
-                    f"audio.cpp {family or 'ASR model'} returned no speaker-attributed turns."
-                )
-                segments = plain_segments
+            _attach_words(segments, words)
         elif req.timestamps == "word" and words:
             segments = [
                 ASRSegment(start=word.start, end=word.end, text=word.text, words=[word])
                 for word in words
             ]
-        elif req.timestamps == "word":
+        elif req.timestamps == "word" or req.diarization:
             segments = plain_segments
         else:
             segments = []
@@ -463,7 +464,7 @@ class AudioCppASREngineAdapter:
         if not text and speaker_segments:
             text = " ".join(segment.text for segment in speaker_segments if segment.text).strip()
         if req.timestamps == "word" and not words:
-            warnings.append(f"audio.cpp {family or 'ASR model'} returned no word timestamps.")
+            warnings.append(f"audio.cpp {session_family or 'ASR model'} returned no word timestamps.")
         empty_chunks = sum(
             1 for payload in payloads if not str(payload.get("text", "")).strip()
         )

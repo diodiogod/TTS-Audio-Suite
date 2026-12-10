@@ -127,7 +127,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "timestamps": (["none", "word"], {
                     "default": "none",
-                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, except native speaker turns may still carry segment timing\n• word: Request word timings when supported for use with Text to SRT Builder\n\nGigaAM: PyTorch provides native word timings; ONNX requires none.\nGranite: plus provides native word timings with diarization off. Other timing paths use the Qwen forced aligner.\nAudio.cpp: preserves available native timings. Qwen3-ASR needs its optional forced aligner for word timings; without it the run continues with text only."
+                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, except native speaker turns may still carry segment timing\n• word: Request word timings when supported for use with Text to SRT Builder\n\nGigaAM: PyTorch provides native word timings; ONNX requires none.\nGranite: plus provides native word timings with diarization off. Other timing paths use the Qwen forced aligner.\nAudio.cpp: requests word timings when the selected model declares the option, and uses timings returned by default. Qwen3-ASR needs its optional forced aligner for word timings."
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
