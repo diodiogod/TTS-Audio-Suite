@@ -95,6 +95,40 @@ class PauseTagProcessor:
         num_samples = int(duration_seconds * sample_rate)
         silence = torch.zeros(1, num_samples, device=device, dtype=dtype)
         return silence
+
+    @staticmethod
+    def merge_audio_with_pauses(
+        speech_audio: dict[int, torch.Tensor],
+        speech_text: dict[int, str],
+        pause_durations: dict[int, float],
+        sample_rate: int,
+    ) -> Tuple[List[torch.Tensor], Optional[List[str]]]:
+        """Restore explicit pauses by position and label them for the chunk combiner."""
+        if speech_text and not speech_audio:
+            raise RuntimeError("No speech audio was generated.")
+        if not pause_durations:
+            return [speech_audio[index] for index in sorted(speech_audio)], None
+
+        chunks = {index: (audio, speech_text[index]) for index, audio in speech_audio.items()}
+        reference_audio = next(iter(speech_audio.values()), None)
+        for index, duration in pause_durations.items():
+            silence = PauseTagProcessor.create_silence_segment(
+                duration,
+                sample_rate,
+                device=reference_audio.device if reference_audio is not None else None,
+                dtype=reference_audio.dtype if reference_audio is not None else None,
+            )
+            if silence.size(-1) == 0:
+                continue
+            if reference_audio is not None:
+                silence = silence.flatten().expand(*reference_audio.shape[:-1], -1)
+            silence_seconds = silence.size(-1) / sample_rate
+            chunks[index] = (silence, f"[pause:{silence_seconds:.6f}s]")
+
+        ordered_chunks = [chunks[index] for index in sorted(chunks)]
+        audio_segments = [audio for audio, _ in ordered_chunks] or [torch.empty(1, 0)]
+        text_chunks = [text for _, text in ordered_chunks] if len(chunks) > len(speech_audio) else None
+        return audio_segments, text_chunks
     
     @staticmethod
     def generate_audio_with_pauses(segments: List[Tuple[str, Union[str, float]]], 

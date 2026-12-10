@@ -21,6 +21,45 @@ from utils.audio.chunk_combiner import ChunkCombiner
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("method", ["auto", "crossfade", "silence_padding"])
+def test_merge_audio_with_pauses_restores_order_after_speech_generation(method):
+    first = torch.ones(1, 100, dtype=torch.float64)
+    second = torch.full_like(first, 2)
+    audio, texts = PauseTagProcessor.merge_audio_with_pauses(
+        speech_audio={3: second, 1: first},
+        speech_text={1: "Hello", 3: "Again"},
+        pause_durations={0: 0.05, 2: 0.1, 4: 0.03, 5: 0.02},
+        sample_rate=1000,
+    )
+
+    result = ChunkCombiner.combine_chunks(audio, method=method, sample_rate=1000, text_chunks=texts)
+    expected = torch.cat(
+        (first.new_zeros(1, 50), first, first.new_zeros(1, 100), second, first.new_zeros(1, 50)), dim=-1
+    )
+
+    assert result.dtype == first.dtype
+    assert torch.equal(result, expected)
+
+
+@pytest.mark.unit
+def test_merge_audio_with_pauses_preserves_pause_only_input():
+    audio, texts = PauseTagProcessor.merge_audio_with_pauses({}, {}, {0: 0.1, 1: 0.2}, sample_rate=1000)
+
+    result = ChunkCombiner.combine_chunks(audio, method="silence_padding", sample_rate=1000, text_chunks=texts)
+
+    assert torch.equal(result, torch.zeros(1, 300))
+
+
+@pytest.mark.unit
+def test_merge_audio_with_pauses_skips_zero_duration_pauses():
+    speech = torch.ones(1, 100)
+    audio, texts = PauseTagProcessor.merge_audio_with_pauses({1: speech}, {1: "Hello"}, {0: 0}, sample_rate=1000)
+
+    assert len(audio) == 1 and audio[0] is speech
+    assert texts is None
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("texts", [
     ["[pause:0.05s]", "Speech"],
     ["Speech", "[wait:50ms]"],
