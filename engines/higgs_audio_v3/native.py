@@ -586,7 +586,7 @@ def comfy_audio_to_tensor(audio: dict) -> tuple[torch.Tensor, int]:
 
 
 def tensor_audio_to_comfy(audio: torch.Tensor, sample_rate: int = SAMPLE_RATE) -> dict:
-    audio = audio.detach().float().cpu().clamp(-1.0, 1.0)
+    audio = audio.detach().float().cpu()
     return {"waveform": audio.view(1, 1, -1).contiguous(), "sample_rate": int(sample_rate)}
 
 
