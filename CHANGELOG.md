@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.9] - 2026-12-11
+
+### Fixed
+
+- Higgs Audio v3 preserves decoded waveform peaks in its float output, including samples above full scale. (#402)
+- Higgs Audio v3 skips incomplete end-of-stream codec frames and preserves the preceding complete audio.
+
 ## [6.0.8] - 2026-12-10
 
 ### Fixed
