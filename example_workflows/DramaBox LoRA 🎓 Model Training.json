@@ -106,7 +106,7 @@
       ],
       "properties": {
         "Node name for S&R": "ChatterBoxAudioAnalyzer",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "c056da620de47d61d4c097e85798cee4c8a5428a"
       },
       "widgets_values": [
@@ -188,7 +188,7 @@
       ],
       "properties": {
         "Node name for S&R": "ChatterBoxAudioAnalyzerOptions",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "c056da620de47d61d4c097e85798cee4c8a5428a"
       },
       "widgets_values": [
@@ -398,7 +398,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedModelTrainingNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "18dab7b4cae459c8ca5f438ef2b07c22d41a763d"
       },
       "widgets_values": [
@@ -1030,7 +1030,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedTTSTextNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "86f29abfa547f93e068101ecc8d1ab6aad7b0949"
       },
       "widgets_values": [
@@ -14540,7 +14540,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -14618,7 +14618,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -14696,7 +14696,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -14775,7 +14775,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -14853,7 +14853,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -14932,7 +14932,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -15010,7 +15010,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -15089,7 +15089,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -15167,7 +15167,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -15246,7 +15246,7 @@
             ],
             "properties": {
               "Node name for S&R": "UnifiedASRTranscribeNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7"
             },
             "widgets_values": [
@@ -15951,7 +15951,7 @@
             ],
             "properties": {
               "Node name for S&R": "Qwen3TTSEngineNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
               "ue_properties": {
                 "widget_ue_connectable": {},
@@ -16087,7 +16087,7 @@
             ],
             "properties": {
               "Node name for S&R": "MossClipStagingNode",
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "c056da620de47d61d4c097e85798cee4c8a5428a"
             },
             "widgets_values": [

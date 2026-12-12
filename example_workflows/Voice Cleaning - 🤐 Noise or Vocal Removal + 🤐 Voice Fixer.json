@@ -43,7 +43,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "VoiceFixerNode",
         "ue_properties": {
@@ -144,7 +144,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "ChatterBoxAudioAnalyzer",
         "ue_properties": {
@@ -285,7 +285,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "ChatterBoxAudioAnalyzer",
         "ue_properties": {
@@ -342,7 +342,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "VocalRemovalNode",
         "ue_properties": {
@@ -395,7 +395,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "VocalRemovalNode",
         "ue_properties": {
@@ -448,7 +448,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "VoiceFixerNode",
         "ue_properties": {
@@ -515,7 +515,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "ChatterBoxAudioAnalyzer",
         "ue_properties": {
@@ -878,7 +878,7 @@
           "version": "7.4.1",
           "input_ue_unconnectable": {}
         },
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "ChatterBoxAudioAnalyzer"
       },
@@ -1112,7 +1112,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "StepAudioEditXAudioEditorNode"
       },
@@ -1202,7 +1202,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "StepAudioEditXAudioEditorNode"
       },
@@ -1496,7 +1496,7 @@
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {}
         },
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "80e321e86ff0f003577b0a889e2e317c9eb78bcb",
         "Node name for S&R": "StepAudioEditXAudioEditorNode"
       },

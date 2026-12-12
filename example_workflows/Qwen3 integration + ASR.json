@@ -503,7 +503,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedTTSSRTNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -831,7 +831,7 @@
       ],
       "properties": {
         "Node name for S&R": "StringMultilineTagEditor",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -870,7 +870,7 @@
       ],
       "properties": {
         "Node name for S&R": "StringMultilineTagEditor",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -909,7 +909,7 @@
       ],
       "properties": {
         "Node name for S&R": "StringMultilineTagEditor",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -987,7 +987,7 @@
       ],
       "properties": {
         "Node name for S&R": "Qwen3TTSEngineNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -1070,7 +1070,7 @@
       ],
       "properties": {
         "Node name for S&R": "RefreshVoiceCacheNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -1298,7 +1298,7 @@
       ],
       "properties": {
         "Node name for S&R": "StringMultilineTagEditor",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "ue_properties": {
           "widget_ue_connectable": {},
@@ -2292,7 +2292,7 @@
       ],
       "properties": {
         "Node name for S&R": "Qwen3TTSEngineNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
         "ue_properties": {
           "widget_ue_connectable": {},

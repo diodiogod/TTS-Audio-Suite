@@ -55,7 +55,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "RVCDatasetPrepNode"
       },
@@ -198,7 +198,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "UnifiedModelTrainingNode"
       },
@@ -280,7 +280,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "LoadRVCModelNode"
       },
@@ -339,7 +339,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "UnifiedVoiceChangerNode"
       },
@@ -445,7 +445,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "RVCTrainingConfigNode"
       },
@@ -559,7 +559,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "RVCEngineNode"
       },
@@ -633,7 +633,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "RVCPitchOptionsNode"
       },
@@ -680,7 +680,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8ee1845ecbd22b6eb941061b9f1f11c74b9e6f10",
         "Node name for S&R": "RVCEngineNode"
       },

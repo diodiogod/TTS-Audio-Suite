@@ -30,7 +30,7 @@
       ],
       "properties": {
         "Node name for S&R": "GigaAMASREngineNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5.11.4"
       },
       "widgets_values": [
@@ -132,7 +132,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedASRTranscribeNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5.11.4"
       },
       "widgets_values": [
@@ -300,7 +300,7 @@
       ],
       "properties": {
         "Node name for S&R": "TextToSRTBuilderNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5.11.5"
       },
       "widgets_values": [
