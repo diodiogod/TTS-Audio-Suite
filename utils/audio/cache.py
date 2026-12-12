@@ -316,6 +316,11 @@ class IndexTTSCacheKeyGenerator(CacheKeyGenerator):
             'max_text_tokens_per_segment': params.get('max_text_tokens_per_segment', 120),
             'interval_silence': params.get('interval_silence', 200),
             'model_name': params.get('model_name', 'IndexTTS-2'),
+            'model_version': params.get('model_version', '2'),
+            'model_path': params.get('model_path', ''),
+            'language': params.get('language', 'English'),
+            'duration_factor': round(float(params.get('duration_factor', 1.0)), 4),
+            'text_normalization': params.get('text_normalization', True),
             'device': params.get('device', 'auto'),
             'character': params.get('character', 'narrator'),
             'use_torch_compile': params.get('use_torch_compile', False),  # Optimization may affect output precision
@@ -517,6 +522,11 @@ class MossTTSCacheKeyGenerator(CacheKeyGenerator):
             'engine': 'moss_tts',
         }
 
+        # Preserve existing full-precision cache keys for old workflows.
+        quantization = params.get('quantization', 'none')
+        if quantization != 'none':
+            cache_data['quantization'] = quantization
+
         cache_string = str(sorted(cache_data.items()))
         return hashlib.md5(cache_string.encode()).hexdigest()
 
@@ -659,6 +669,9 @@ class DramaBoxCacheKeyGenerator(CacheKeyGenerator):
             'transformer_quantization': params.get('transformer_quantization', 'none'),
             'memory_mode': params.get('memory_mode', 'fast'),
             'compile_model': bool(params.get('compile_model', False)),
+            'lora_path': params.get('lora_path', ''),
+            'lora_strength': round(float(params.get('lora_strength', 1.0)), 4),
+            'lora_revision': params.get('lora_revision', ''),
             'seed': params.get('seed', 42),
             'character': params.get('character', 'narrator'),
             'engine': 'dramabox',
@@ -755,6 +768,65 @@ class OmniVoiceCacheKeyGenerator(CacheKeyGenerator):
         return hashlib.md5(cache_string.encode()).hexdigest()
 
 
+class AudioCppCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for the generic audio.cpp server backend."""
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {
+            'text': params.get('text', ''),
+            'audio_component': params.get('audio_component', ''),
+            'reference_text': params.get('reference_text', ''),
+            'family': params.get('family', ''),
+            'package_id': params.get('package_id', ''),
+            'model_path': params.get('model_path', ''),
+            'model_id': params.get('model_id', ''),
+            'task': params.get('task', ''),
+            'connection_mode': params.get('connection_mode', ''),
+            'server_url': params.get('server_url', ''),
+            'binary_path': params.get('binary_path', ''),
+            'backend': params.get('backend', ''),
+            'device_index': params.get('device_index', 0),
+            'language': params.get('language', ''),
+            'voice_id': params.get('voice_id', ''),
+            'instruct': params.get('instruct', ''),
+            'temperature': params.get('temperature'),
+            'top_p': params.get('top_p'),
+            'top_k': params.get('top_k'),
+            'repetition_penalty': params.get('repetition_penalty'),
+            'max_tokens': params.get('max_tokens'),
+            'max_steps': params.get('max_steps'),
+            'num_inference_steps': params.get('num_inference_steps'),
+            'guidance_scale': params.get('guidance_scale'),
+            'seed': params.get('seed', 0),
+            'request_options': params.get('request_options', ''),
+            'character': params.get('character', 'narrator'),
+            'engine': 'audio_cpp',
+        }
+        return hashlib.md5(str(sorted(cache_data.items())).encode()).hexdigest()
+
+
+class Zonos3MiniCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for ZONOS3-Mini: every native request field plus the voice identity."""
+
+    @staticmethod
+    def _stable(value):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, float):
+            return round(value, 3)
+        if isinstance(value, dict):
+            return tuple(sorted((str(k), Zonos3MiniCacheKeyGenerator._stable(v)) for k, v in value.items()))
+        return value
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {key: self._stable(value) for key, value in params.items()}
+        cache_data.setdefault('character', 'narrator')
+        cache_data['engine'] = 'zonos3_mini'
+
+        cache_string = str(sorted(cache_data.items()))
+        return hashlib.md5(cache_string.encode()).hexdigest()
+
+
 class AudioCache:
     """Unified audio cache manager for all TTS engines."""
     
@@ -774,7 +846,9 @@ class AudioCache:
             'dots_tts': DotsTTSCacheKeyGenerator(),
             'dramabox': DramaBoxCacheKeyGenerator(),
             'fish_audio_s2': FishAudioS2CacheKeyGenerator(),
+            'audio_cpp': AudioCppCacheKeyGenerator(),
             'omnivoice': OmniVoiceCacheKeyGenerator(),
+            'zonos3_mini': Zonos3MiniCacheKeyGenerator(),
             'moss_tts': MossTTSCacheKeyGenerator(),
             'moss_soundeffect_v2': MossSoundEffectV2CacheKeyGenerator(),
             'echo_tts': EchoTTSCacheKeyGenerator()

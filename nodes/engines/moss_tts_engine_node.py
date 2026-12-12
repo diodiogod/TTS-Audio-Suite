@@ -25,6 +25,7 @@ base_spec.loader.exec_module(base_module)
 BaseTTSNode = base_module.BaseTTSNode
 
 from engines.moss_tts.moss_tts import MossTTSEngine
+from engines.moss_tts.quantization import QUANTIZATION_MODES, normalize_quantization
 from utils.models.extra_paths import get_all_tts_model_paths
 from utils.downloads.unified_downloader import UnifiedDownloader
 
@@ -45,6 +46,9 @@ class MossTTSEngineNode(BaseTTSNode):
         "v1.5 8B",
         "v1 8B",
     ]
+    COMMUNITY_MODEL_OPTIONS = [
+        "Voice Acting 8B (Community - LAION)",
+    ]
     NATIVE_MODEL_OPTION = "TTSD v1 8B"
     VOICE_DESIGN_MODEL_OPTION = "Voice Design 1.7B"
     SOUND_EFFECT_MODEL_OPTION = "Sound Effects v1 8B"
@@ -52,6 +56,7 @@ class MossTTSEngineNode(BaseTTSNode):
         "1.7B": "MOSS-TTS-Local-Transformer",
         "v1.5 8B": "MOSS-TTS-v1.5",
         "v1 8B": "MOSS-TTS",
+        "Voice Acting 8B (Community - LAION)": "moss-tts-v1.5-8b-voice-acting",
         "TTSD v1 8B": "MOSS-TTSD-v1.0",
         "Voice Design 1.7B": "MOSS-VoiceGenerator",
         "Sound Effects v1 8B": "MOSS-SoundEffect",
@@ -96,6 +101,7 @@ class MossTTSEngineNode(BaseTTSNode):
                         "1.7B: smaller local-transformer architecture.\n"
                         "v1.5 8B: current multilingual model.\n"
                         "v1 8B: original checkpoint.\n"
+                        "Voice Acting 8B (Community - LAION): third-party full v1.5 fine-tune for expressive speech.\n"
                         "Voice Design 1.7B: MOSS-VoiceGenerator for Voice Designer only.\n"
                         "Sound Effects 8B v1: MOSS-SoundEffect for the 🌩️ Sound Effects node only.\n"
                         "\n"
@@ -320,6 +326,18 @@ class MossTTSEngineNode(BaseTTSNode):
                         "If this field is filled, it overrides the local LoRA dropdown."
                     )
                 }),
+                # Append widgets to preserve positional values in saved workflows.
+                "quantization": (list(QUANTIZATION_MODES), {
+                    "default": "none",
+                    "tooltip": (
+                        "Quantize the language backbone once when loading the original checkpoint.\n"
+                        "none: existing floating-point loading.\n"
+                        "bnb_int8: 8-bit weights. bnb_nf4: 4-bit NF4 weights with greater memory savings.\n"
+                        "Requires an NVIDIA CUDA GPU, bitsandbytes, and accelerate.\n"
+                        "Audio prediction heads stay at the selected dtype; the audio tokenizer stays on CPU.\n"
+                        "Generation speed and quality may change. Unloading releases quantized weights; the next run reloads them."
+                    )
+                }),
             },
         }
 
@@ -367,20 +385,13 @@ class MossTTSEngineNode(BaseTTSNode):
 
     @classmethod
     def _get_ui_model_options(cls) -> List[str]:
-        values = cls._get_ui_standard_model_options() + [
+        values = cls._get_ui_standard_model_options() + list(cls.COMMUNITY_MODEL_OPTIONS) + [
             cls.VOICE_DESIGN_MODEL_OPTION,
             cls.SOUND_EFFECT_MODEL_OPTION,
             cls._get_ui_native_model_option(),
         ]
-        for model_name in (
-            "MOSS-TTS-Local-Transformer",
-            "MOSS-TTS-v1.5",
-            "MOSS-TTS",
-            "MOSS-VoiceGenerator",
-            "MOSS-SoundEffect",
-            "MOSS-TTSD-v1.0",
-        ):
-            local_model = cls._find_local_variant(model_name)
+        for model_name in cls._get_model_variants():
+            local_model = model_name if model_name.startswith("local:") else cls._find_local_variant(model_name)
             if local_model.startswith("local:") and local_model not in values:
                 values.append(local_model)
         return values
@@ -551,7 +562,9 @@ class MossTTSEngineNode(BaseTTSNode):
         speaker5_voice=None,
         local_lora_adapter: str = "None",
         lora_adapter_override: str = "",
+        quantization: str = "none",
     ):
+        quantization = normalize_quantization(quantization)
         resolved_model_variant = self._resolve_model_variant(model_variant, multi_speaker_mode)
         if resolved_model_variant != model_variant:
             print(f"🔄 MOSS-TTS: Resolved model selection '{model_variant}' -> '{resolved_model_variant}'")
@@ -608,10 +621,13 @@ class MossTTSEngineNode(BaseTTSNode):
             "speaker4_voice": speaker4_voice,
             "speaker5_voice": speaker5_voice,
             "lora_adapter": resolved_lora_adapter or None,
+            "quantization": quantization,
         }
 
         print(f"⚙️ MOSS-TTS: Configured {resolved_model_variant} ({model_role}) on {device}")
         print(f"   Mode: {multi_speaker_mode}")
+        if quantization != "none":
+            print(f"   Load-time quantization: {quantization}")
         print(
             "   Language={language}, temp={temperature}, top_p={top_p}, top_k={top_k}, rep_penalty={rep}, max_new_tokens={max_new_tokens}".format(
                 language=language,

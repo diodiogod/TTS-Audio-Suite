@@ -17,7 +17,7 @@ The upstream language code for Chinese is `ch`; the suite presents it as Chinese
 
 TADA runs only in the suite's **shared Transformers 4 runtime**. The integration installs `hume-tada==0.1.9` there and does not modify the main ComfyUI Transformers 5 environment. TADA's current configuration code is incompatible with that main environment.
 
-Before first use, select TADA in an **⚙️ TADA Engine** node and run a workflow. The suite downloads the selected TADA model, shared codec encoder/decoder, the aligner for the selected language, and tokenizer files into `ComfyUI/models/TTS/tada/`.
+Open the [TADA example workflow](../example_workflows/TADA%20Engine%20Integration.json) to try Text and SRT with the bundled pigeon dialogue. If ComfyUI reports that the shared runtime needs repair, enable **Install shared runtime automatically** under **Settings → TTS Audio Suite → Runtime installation**, then repair the suite through Manager. On first generation, the suite downloads the selected model, shared codec, language aligner and tokenizer into `ComfyUI/models/TTS/tada/`.
 
 Downloads are selective. Choosing the 1B model does not download the 3B model, and changing language downloads only that language's codec aligner. A selected codec set is approximately 2.15GB in addition to the model checkpoint.
 
@@ -91,7 +91,7 @@ Choose the model variant, device, language, and dtype on the engine node. `auto`
 
 Defaults follow the official implementation. Change one parameter at a time: CFG, noise, flow steps, and transition handling interact, and higher values are not automatically better. `speed_up_factor` is not a cheap playback-rate effect; it reruns generation with scaled predicted durations.
 
-Per-segment tags can override supported parameters and language in unified Text or SRT prompts. The 1B model rejects non-English language selection instead of silently generating with the wrong model.
+Per-segment tags can override supported parameters and language in Text or SRT. Select English on the engine node when using 1B. A character requesting a different supported language automatically uses 3B-ML for that segment.
 
 ## Long text and SRT
 

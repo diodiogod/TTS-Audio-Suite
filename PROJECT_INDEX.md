@@ -17,7 +17,7 @@
 **Key architectural rules:**
 - Chunking happens in the **processor**, not the adapter (`generate_single()` on adapter = raw single call)
 - Runtime routing happens through `ModelLoadConfig.runtime_mode` + `runtime_profile`, not ad-hoc subprocess calls
-- Shared runtime workers are currently used for fragile engine families such as VibeVoice, Qwen3-TTS / ASR, Granite forced alignment, Higgs Audio 2, and TADA. Engines that support the modern stack run natively in the main Transformers 5 environment.
+- Shared runtime workers are currently used for fragile engine families such as Qwen3-TTS / ASR, Granite forced alignment, Higgs Audio 2, and TADA. VibeVoice/Kugel and other engines that support the modern stack run natively in the main Transformers 5 environment.
 - YAML (`docs/Dev reports/tts_audio_suite_engines.yaml`) is source of truth for engine doc tables → run `python3 scripts/generate_engine_tables.py --readme` to regenerate
 - Auxiliary YAML (`docs/Dev reports/tts_audio_suite_aux_models.yaml`) is source of truth for helper/post-process model docs → run `python3 scripts/generate_aux_model_docs.py`
 - All models download to `ComfyUI/models/TTS/<model-name>/`
@@ -41,17 +41,19 @@
 | Qwen3-TTS | `qwen3_tts_adapter.py` | `nodes/qwen3_tts/qwen3_tts_processor.py` | same folder | `qwen3_tts_engine_node.py` |
 | MOSS-TTS | `moss_tts_adapter.py` | `nodes/moss_tts/moss_tts_processor.py` | `moss_tts_srt_processor.py` | `moss_tts_engine_node.py` |
 | Granite ASR | `asr_granite_adapter.py` | — | — | `granite_asr_engine_node.py` |
+| GigaAM ASR | `asr_gigaam_adapter.py` | — | — | `gigaam_asr_engine_node.py` |
 | Echo-TTS | `echo_tts_adapter.py` | `nodes/echo_tts/echo_tts_processor.py` | `echo_tts_srt_processor.py` | `echo_tts_engine_node.py` |
 | Fish Audio S2 Pro | `fish_audio_s2_adapter.py` | `nodes/fish_audio_s2/fish_audio_s2_processor.py` | `fish_audio_s2_srt_processor.py` | `fish_audio_s2_engine_node.py` |
 | Dots TTS | `dots_tts_adapter.py` | `nodes/dots_tts/dots_tts_processor.py` | `dots_tts_srt_processor.py` | `dots_tts_engine_node.py` |
 | TADA | `tada_adapter.py` | `nodes/tada/tada_processor.py` | `tada_srt_processor.py` | `tada_engine_node.py` |
 | DramaBox | `dramabox_adapter.py` | `nodes/dramabox/dramabox_processor.py` | `dramabox_srt_processor.py` | `dramabox_engine_node.py` |
 | OmniVoice | `omnivoice_adapter.py` | `nodes/omnivoice/omnivoice_processor.py` | `omnivoice_srt_processor.py` | `omnivoice_engine_node.py` |
+| ZONOS3-Mini | `zonos3_mini_adapter.py` | `nodes/zonos3_mini/zonos3_mini_processor.py` | `zonos3_mini_srt_processor.py` | `zonos3_mini_engine_node.py` (+ `zonos3_mini_steering_nodes.py`) |
 | MOSS-SoundEffect v2 | `moss_soundeffect_v2_adapter.py` | — | — | `moss_soundeffect_v2_engine_node.py` |
 | RVC | — | `engines/rvc/` | — | `rvc_engine_node.py` |
 
 **Engine implementations live in:**
-- `engines/chatterbox/`, `engines/chatterbox_official_23lang/`, `engines/f5tts/`, `engines/higgs_audio/`, `engines/higgs_audio_v3/`, `engines/vibevoice_engine/`, `engines/step_audio_editx/`, `engines/cosyvoice/`, `engines/qwen3_tts/`, `engines/qwen3_asr/`, `engines/moss_tts/`, `engines/moss_soundeffect_v2/`, `engines/granite_asr/`, `engines/echo_tts/`, `engines/fish_audio_s2/`, `engines/dots_tts/`, `engines/tada/`, `engines/dramabox/`, `engines/omnivoice/`, `engines/rvc/`
+- `engines/chatterbox/`, `engines/chatterbox_official_23lang/`, `engines/f5tts/`, `engines/higgs_audio/`, `engines/higgs_audio_v3/`, `engines/vibevoice_engine/`, `engines/step_audio_editx/`, `engines/cosyvoice/`, `engines/qwen3_tts/`, `engines/qwen3_asr/`, `engines/moss_tts/`, `engines/moss_soundeffect_v2/`, `engines/granite_asr/`, `engines/echo_tts/`, `engines/fish_audio_s2/`, `engines/dots_tts/`, `engines/tada/`, `engines/dramabox/`, `engines/omnivoice/`, `engines/zonos3_mini/` (vendored official `zonos3` reference package under `vendor/`), `engines/rvc/`
 
 ## Documentation Files
 
@@ -80,6 +82,7 @@
 - `ENGINE_COMPARISON.md`, `LANGUAGE_SUPPORT.md`, `FEATURE_COMPARISON.md` - Auto-generated tables
 
 ### Dev Docs (`docs/Dev reports/`)
+- `REGISTRY_COMPATIBILITY_PLAN.md` - File access, safe loading, config parsing, runtime installation/preferences, archive fixes, verification and Registry approval evidence
 - `tts_audio_suite_engines.yaml` - **Source of truth** for all engine metadata
 - `tts_audio_suite_aux_models.yaml` - **Source of truth** for helper/post-process model metadata
 - `SRT_IMPLEMENTATION.md` - SRT timing technical details
@@ -98,6 +101,13 @@
 - `07_PR_REVIEW_CHECKLIST.md` - Maintainer/contributor checklist before merge
 
 ## Core Files
+
+### audio.cpp setup
+- `utils/audio_cpp/setup.py` - optional install.py hook, setup status, and resolution of prepared runtimes
+- `utils/audio_cpp/setup_api.py` - same-origin installation preferences and read-only setup status; no installer endpoint
+- `utils/audio_cpp/configuration.py` - machine-only process configuration and contained model paths
+- `utils/audio_cpp/runtime_integrity.py` - inventory and integrity checks for pinned installed executable files
+- `web/audio_cpp_setup.js` / `web/audio_cpp_manager.js` - explicit user setup/repair and restart requests through Manager
 
 **`__init__.py`** - ComfyUI entry point
 **`nodes.py`** - Central node discovery and registration
@@ -121,13 +131,13 @@
 - `nodes/subtitles/text_to_srt_builder_node.py` - Build SRT from transcript text plus timing data, or estimate timings from plain text
 - `nodes/subtitles/srt_advanced_options_node.py` - Subtitle readability / segmentation policy options
 - `nodes/text/tts_tag_editor_node.py` - 🏷️ Multiline TTS Tag Editor: rich text editor with character/language/parameter dropdowns, preset system, syntax highlighting, undo/redo — pairs with `web/string_multiline_tag_editor.js`
-- `nodes/step_audio_editx_special/step_audio_editx_audio_editor_node.py` - 🎨 Audio Editor: post-process ANY engine's audio with Step Audio EditX (14 emotions, 32 styles, paralinguistic effects like `<Laughter>`, speed control) — universal, not just for Step Audio EditX engine
+- `nodes/step_audio_editx_special/step_audio_editx_audio_editor_node.py` - 🎨 Audio Editor: post-process ANY engine's audio with Step Audio EditX (emotion/style, paralinguistic effects, speed); dated checkpoint choices and tags documented in `docs/STEP_AUDIO_EDITX_CHECKPOINTS.md`
 - `nodes/engines/index_tts_emotion_options_node.py` - IndexTTS-2 emotion radar chart
 
 ### Audio / Video Nodes
 - `nodes/audio/analyzer_node.py` - Audio Wave Analyzer
 - `nodes/audio/vocal_removal_node.py` - Vocal/instrumental separation
-- `nodes/audio/recorder_node.py` - Microphone recording
+- `nodes/audio/recorder_node.py` - Saved microphone clip output with independent recording, preview, and trimming controls
 - `nodes/audio/merge_audio_node.py` - Audio mixing
 - `nodes/video/mouth_movement_analyzer_node.py` - Silent speech timing extractor
 - `nodes/models/load_rvc_model_node.py` - RVC model loader
@@ -138,25 +148,27 @@
 - `unified_model_interface.py` - Universal factory pattern for all engines
 - `engine_registry.py` - Engine capability definitions
 - `factory_config.py` - standardized model load config, runtime mode/profile normalization
+- `step_audio_editx_checkpoints.py` - Dated Step Audio EditX choices and pinned Hugging Face revisions
 - `manager.py` - Model discovery and caching
 - `comfyui_model_wrapper/` - ComfyUI native model management integration
 - `extra_paths.py` - extra_model_paths.yaml support
 
 ### Isolated Runtimes (`utils/runtimes/`)
-- `profiles.py` - named runtime profiles (`vibevoice_transformers4_shared`, dedicated variants, etc.)
-- `launcher.py` - runtime bootstrap, venv creation, Windows toolchain env setup
+- `profiles.py` - named runtime profiles (shared/dedicated legacy Transformers 4 environments and engine-specific runtimes)
+- `launcher.py` - worker environment construction, suite-first import paths, Windows toolchain env setup
 - `session.py`, `protocol.py` - JSONL worker transport and message protocol
 - `bootstrap.py` - shared runtime bootstrap helpers
 - `vibevoice_proxy.py`, `qwen3_tts_proxy.py`, `qwen3_asr_proxy.py`, `higgs_audio_proxy.py`, `tada_proxy.py` - parent-process proxies
-- `workers/` - worker subprocess entrypoints for VibeVoice, Qwen3-TTS, Qwen3-ASR/aligner, Higgs Audio, and TADA
+- `workers/` - worker subprocess entrypoints for VibeVoice, Qwen3-TTS, Qwen3-ASR/aligner, Higgs Audio, Fish Audio S2, Step Audio EditX, and TADA; each prioritizes suite imports before third-party dependencies
 - Current shared legacy T4 runtime profile is reused by:
-  - VibeVoice / Kugel
   - Qwen3-TTS
   - Qwen3-ASR and Granite's optional Qwen forced aligner
   - Higgs Audio 2
   - TADA
 
 ### Audio (`utils/audio/`)
+- `voice_capture.py`, `voice_capture_api.py` - Background microphone recording and standalone capture controls; saved clips in ComfyUI input/voice_capture/
+- `trim.py` - Shared audio-range selection for Character Voices and Voice Capture
 - `processing.py` - Tensor manipulation, normalization, format conversion
 - `cache.py` - Unified TTS caching system
 - `chunk_combiner.py` - Smart chunk combination (auto/concatenate/crossfade/silence_padding)
@@ -206,6 +218,20 @@
 - `web/asr_srt_preset_widgets.js` - ASR SRT preset locking
 
 ## Scripts & Config
+- `.comfyignore` - Registry archive exclusions for development tools and reports; keeps runtime metadata YAML, user documentation, and engine/training code
 - `scripts/bump_version_enhanced.py` - Version bump with changelog (use `patch`/`minor`/`major`)
 - `scripts/generate_engine_tables.py` - Regenerate all docs from YAML (`--readme` flag for README too)
 - `requirements.txt`, `pyproject.toml` - Dependencies and project metadata
+
+## Registry compatibility helpers
+
+- `utils/security/path_access.py` - Configured data-folder containment, link checks and safe output paths
+- `utils/security/data_loading.py` - Restricted checkpoint/dictionary/NumPy loading and scoped dependency adapters
+- `utils/security/demucs_loading.py`, `audio_separator_loading.py` - Preserve legacy separator metadata with restricted dependency loaders
+- `utils/downloads/unified_downloader.py` - Model download destinations contained in registered data folders
+- `utils/security/config_values.py` - Data-only config expressions with bounded list arithmetic
+- `utils/runtimes/bootstrap.py` - Runtime lookup/readiness only; generation never installs packages
+- `utils/runtimes/installation.py` - Installation-time preparation invoked by `install.py`
+- `utils/runtimes/settings.py`, `settings_api.py` - One persisted installation preference and same-origin UI writes
+- `web/runtime_installation_settings.js` - Shared runtime installation setting and status/cleanup details
+- `web/runtime_mode_compatibility.js` - Dedicated-to-shared migration for older workflows

@@ -164,6 +164,11 @@ class UnifiedModelInterface:
                     from utils.models.comfyui_model_wrapper.cache_utils import invalidate_all_caches
                     invalidate_all_caches()
 
+        if config.engine_name == "gigaam_asr" and config.model_type == "asr":
+            for existing_key in list(tts_model_manager._model_cache):
+                if existing_key.startswith("gigaam_asr_asr_") and existing_key != cache_key:
+                    tts_model_manager.remove_model(existing_key)
+
         # Get existing model if cached
         wrapper = tts_model_manager.get_model(cache_key)
         if wrapper is not None:
@@ -899,9 +904,9 @@ def register_vibevoice_factory():
 
 
 def register_index_tts_factory():
-    """Register IndexTTS-2 model factory"""
+    """Register the shared IndexTTS-2 / IndexTTS-2.5 model factory."""
     def index_tts_factory(config: ModelLoadConfig):
-        """Factory for IndexTTS-2 models with ComfyUI integration"""
+        """Factory for versioned IndexTTS models with ComfyUI integration."""
         import os
         import sys
 
@@ -914,9 +919,14 @@ def register_index_tts_factory():
         use_torch_compile = config.additional_params.get("use_torch_compile", False) if config.additional_params else False
         use_accel = config.additional_params.get("use_accel", False) if config.additional_params else False
         low_vram = config.additional_params.get("low_vram", False) if config.additional_params else False
+        requested_version = config.additional_params.get("model_version") if config.additional_params else None
+        is_v25 = requested_version == "2.5" or (
+            requested_version is None and os.path.isfile(os.path.join(model_path or "", "codec.pth"))
+        )
+        version_label = "IndexTTS-2.5" if is_v25 else "IndexTTS-2"
         
         if not model_path or not os.path.exists(model_path):
-            raise RuntimeError(f"IndexTTS-2 model not found at {model_path}. Auto-download should have been triggered earlier.")
+            raise RuntimeError(f"{version_label} model not found at {model_path}. Auto-download should have been triggered earlier.")
         
         try:
             # Add bundled IndexTTS path to sys.path so internal imports work
@@ -963,35 +973,50 @@ def register_index_tts_factory():
                 # Some other issue with indextts, proceed anyway
                 pass
 
-            # Import from our bundled IndexTTS engine
-            from engines.index_tts.indextts.infer_v2 import IndexTTS2
+            # TTS Audio Suite patch: Select the backend by model version while
+            # preserving the stable index_tts engine/cache identity.
+            if is_v25:
+                from engines.index_tts.indextts.infer_v2_5 import IndexTTS2
+            else:
+                from engines.index_tts.indextts.infer_v2 import IndexTTS2
             
             # Initialize IndexTTS-2 engine
             config_path = os.path.join(model_path, "config.yaml")
 
             # Verify config file exists after download
             if not os.path.exists(config_path):
-                raise RuntimeError(f"IndexTTS-2 config.yaml not found at {config_path} even after download. Please check model integrity.")
+                raise RuntimeError(f"{version_label} config.yaml not found at {config_path} even after download. Please check model integrity.")
             
-            engine = IndexTTS2(
+            common_kwargs = dict(
                 cfg_path=config_path,
                 model_dir=model_path,
                 device=device,
-                use_fp16=use_fp16 and device != "cpu",
                 use_cuda_kernel=use_cuda_kernel,
                 use_deepspeed=use_deepspeed,
                 use_torch_compile=use_torch_compile,
                 use_accel=use_accel,
-                low_vram=low_vram
+                low_vram=low_vram,
             )
+            if is_v25:
+                qwen_dir = os.path.join(model_path, "qwen0.6bemo4-merge")
+                engine = IndexTTS2(
+                    use_bf16=use_fp16 and device != "cpu",
+                    use_qwen_emo=os.path.isdir(qwen_dir),
+                    **common_kwargs,
+                )
+            else:
+                engine = IndexTTS2(
+                    use_fp16=use_fp16 and device != "cpu",
+                    **common_kwargs,
+                )
             
-            print(f"✅ IndexTTS-2 model loaded via unified interface on {device}")
+            print(f"✅ {version_label} model loaded via unified interface on {device}")
             return engine
             
         except ImportError as e:
-            raise ImportError(f"IndexTTS-2 dependencies not available. Error: {e}")
+            raise ImportError(f"{version_label} dependencies not available. Error: {e}")
         except Exception as e:
-            raise RuntimeError(f"Failed to load IndexTTS-2 model: {e}")
+            raise RuntimeError(f"Failed to load {version_label} model: {e}")
     
     unified_model_interface.register_model_factory("index_tts", "tts", index_tts_factory)
 
@@ -1108,36 +1133,15 @@ def register_step_audio_editx_factory():
             if quantization and quantization != "none":
                 quantization_config = quantization  # Will be 'int4', 'int8', etc.
 
-            # Auto-download all required models if not present
-            from engines.step_audio_editx.step_audio_editx_downloader import StepAudioEditXDownloader
-            downloader = StepAudioEditXDownloader()
-            base_path = os.path.dirname(model_path)
+            # Named downloads are repaired by resolve_model_path above. An
+            # explicit local path must never be replaced with another version.
+            missing = [name for name in downloader.required_files()
+                       if not os.path.isfile(os.path.join(model_path, name))]
+            if missing:
+                raise RuntimeError(f"Local Step Audio EditX model incomplete at {model_path}: {', '.join(missing)}")
 
-            # Check and download Step-Audio-EditX main model (includes tokenizer files)
-            main_files = downloader.MODELS["Step-Audio-EditX"]["files"]
-            if main_files and isinstance(main_files[0], dict):
-                check_files = [f["local"] for f in main_files]
-            else:
-                check_files = main_files
-
-            # Also add additional downloads to completeness check
-            additional_downloads = downloader.MODELS["Step-Audio-EditX"].get("additional_downloads", [])
-            for additional in additional_downloads:
-                for file_dict in additional["files"]:
-                    check_files.append(file_dict["local"])
-
-            is_complete = downloader._is_model_complete(model_path, check_files)
-
-            if not is_complete:
-                print(f"📥 Step-Audio-EditX model incomplete, downloading...")
-                downloader.download_model("Step-Audio-EditX")
-
-            # Check and download FunASR model (required for tokenizer)
-            funasr_path = os.path.join(base_path, "FunASR-Paraformer")
-            funasr_files = downloader.MODELS["FunASR-Paraformer"]["files"]
-            if not downloader._is_model_complete(funasr_path, funasr_files):
-                print(f"📥 FunASR model not found or incomplete, downloading (one-time setup)...")
-                downloader.download_model("FunASR-Paraformer")
+            # Check and download the sibling FunASR model required by the tokenizer.
+            downloader.ensure_companion_models(model_path)
 
             # CRITICAL: Verify CosyVoice model exists (required for audio synthesis)
             # CosyVoice is a subfolder of the main model and must be complete
@@ -1513,6 +1517,7 @@ def register_moss_tts_factory():
             dtype=dtype,
             attn_implementation=attn_implementation,
             lora_adapter=lora_adapter,
+            quantization=additional_params.get("quantization", "none"),
         )
         engine._ensure_model_loaded()
         print(f"✅ MOSS-TTS model '{model_name}' loaded successfully")
@@ -1834,6 +1839,33 @@ def register_omnivoice_factory():
     unified_model_interface.register_model_factory("omnivoice", "tts", omnivoice_factory)
 
 
+def register_zonos3_mini_factory():
+    """Register ZONOS3-Mini model factory."""
+
+    def zonos3_mini_factory(config: ModelLoadConfig):
+        """Factory for ZONOS3-Mini (official fast engine or reference implementation) with ComfyUI integration."""
+        model_name = config.model_name or "ZONOS3-Mini"
+        device = config.device or "auto"
+        additional_params = config.additional_params or {}
+        dtype = additional_params.get("dtype", "auto")
+        engine_mode = additional_params.get("engine", "auto")
+
+        from engines.zonos3_mini.zonos3_mini_engine import Zonos3MiniEngine
+
+        print(f"🔄 Loading ZONOS3-Mini model via unified interface: {model_name}")
+        engine = Zonos3MiniEngine(
+            model_name=model_name,
+            device=device,
+            dtype=dtype,
+            engine=engine_mode,
+        )
+        engine._ensure_model_loaded()
+        print(f"✅ ZONOS3-Mini model '{model_name}' ready")
+        return engine
+
+    unified_model_interface.register_model_factory("zonos3_mini", "tts", zonos3_mini_factory)
+
+
 def register_qwen3_asr_factory():
     """Register Qwen3-ASR model factory"""
     def qwen3_asr_factory(config: ModelLoadConfig):
@@ -2027,6 +2059,45 @@ def register_granite_asr_factory():
     unified_model_interface.register_model_factory("granite_asr", "asr", granite_asr_factory)
 
 
+def register_gigaam_asr_factory():
+    """Register the ONNX and PyTorch GigaAM runtimes."""
+
+    def gigaam_asr_factory(config: ModelLoadConfig):
+        backend = config.additional_params.get("backend", "onnx")
+        if backend == "pytorch":
+            from engines.gigaam_asr.torch_runtime import TorchGigaamModel
+
+            precision = config.additional_params["precision"]
+            variant = f"{config.model_name} (PyTorch, {precision}, {config.device})"
+            print(f"🔄 Loading GigaAM ASR: {variant}")
+            runtime = TorchGigaamModel(config.model_name, precision, config.device)
+            print(f"✅ GigaAM ASR ready: {variant}")
+            return runtime
+
+        if backend != "onnx":
+            raise ValueError("GigaAM backend must be onnx or pytorch.")
+        if config.device != "cpu":
+            raise ValueError("GigaAM ONNX requires device=cpu.")
+
+        from engines.gigaam_asr import DEFAULT_PRECISION, MULTILINGUAL_MODEL_NAME, V4_CTC_MODEL_NAME
+
+        if config.model_name == MULTILINGUAL_MODEL_NAME:
+            from engines.gigaam_asr.runtime import GigaAMASRRuntime as runtime_class
+        elif config.model_name == V4_CTC_MODEL_NAME:
+            from engines.gigaam_asr.v4_ctc import GigaAMV4CTCRuntime as runtime_class
+        else:
+            raise ValueError(f"Unsupported GigaAM ASR model '{config.model_name}'.")
+
+        precision = config.additional_params.get("precision", DEFAULT_PRECISION)
+        variant = f"(precision={precision}) model={config.model_name}"
+        print(f"🔄 Loading GigaAM ASR on CPU {variant}")
+        runtime = runtime_class(precision=precision)
+        print(f"✅ GigaAM ASR loaded on CPU {variant}")
+        return runtime
+
+    unified_model_interface.register_model_factory("gigaam_asr", "asr", gigaam_asr_factory)
+
+
 def initialize_all_factories():
     """Initialize all model factories"""
     register_chatterbox_factory()
@@ -2048,9 +2119,11 @@ def initialize_all_factories():
     register_dots_tts_factory()
     register_dramabox_factory()
     register_omnivoice_factory()
+    register_zonos3_mini_factory()
     register_qwen3_asr_factory()
     register_qwen3_aligner_factory()
     register_granite_asr_factory()
+    register_gigaam_asr_factory()
 
 
 # Auto-initialize on import

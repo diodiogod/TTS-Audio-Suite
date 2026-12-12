@@ -80,7 +80,12 @@ Hello! This is unified SRT TTS with character switching.
 3
 00:00:10,000 --> 00:00:14,000
 [Bob] And I'm Bob! The audio matches these exact SRT timings.""",
-                    "tooltip": "The SRT subtitle content. Each entry defines a text segment and its precise start and end times. Supports character switching with [Character] tags."
+                    "tooltip": (
+                        "The SRT subtitle content. Each entry defines a text segment and its precise start and end times. "
+                        "Supports character switching with [Character] tags.\n\n"
+                        r"Audio.cpp only: Type \[laughs] in a cue to send [laughs] to the model instead of switching characters. "
+                        "Use cues supported by the selected model."
+                    ),
                 }),
                 "narrator_voice": (reference_files, {
                     "default": "none",
@@ -133,7 +138,7 @@ Hello! This is unified SRT TTS with character switching.
                 }),
                 "batch_size": ("INT", {
                     "default": 0, "min": 0, "max": 32, "step": 1,
-                    "tooltip": "Parallel processing workers. 0 = sequential (recommended), 2+ = streaming mode. Note: Streaming often slower than sequential mode. F5-TTS doesn't support streaming yet."
+                    "tooltip": "Legacy parallel workers for ChatterBox Classic only. 0-1 = sequential (recommended). Values above 1 process separate subtitle segments concurrently; this is not true model batching, usually provides little or no speed benefit, and may use more VRAM. Unsupported for other TTS engines."
                 }),
                 "use_native_duration_targeting": ("BOOLEAN", {
                     "default": False,
@@ -249,6 +254,11 @@ Hello! This is unified SRT TTS with character switching.
                 stable_params['model_variant'] = config.get('model_variant', 'OmniVoice')
                 stable_params['dtype'] = config.get('dtype', 'auto')
 
+            if engine_type == "zonos3_mini":
+                stable_params['model_variant'] = config.get('model_variant', 'ZONOS3-Mini')
+                stable_params['dtype'] = config.get('dtype', 'auto')
+                stable_params['engine'] = config.get('engine', 'auto')
+
             if engine_type == "moss_tts":
                 stable_params['model_variant'] = config.get('model_variant', 'MOSS-TTS-Local-Transformer')
                 stable_params['multi_speaker_mode'] = config.get('multi_speaker_mode', 'Custom Character Switching')
@@ -260,6 +270,28 @@ Hello! This is unified SRT TTS with character switching.
                 stable_params['model'] = config.get('model', 'higgs-audio-v3-tts-4b')
                 stable_params['dtype'] = config.get('dtype', 'auto')
                 stable_params['attention'] = config.get('attention', 'auto')
+
+            if engine_type == "audio_cpp":
+                for key in (
+                    'connection_mode', 'server_url', 'server_model_id', 'model_id',
+                    'binary_path', 'model_path', 'model_roots', 'family',
+                    'package_id', 'task', 'backend', 'device', 'device_index',
+                    'threads', 'model_spec_override', 'load_options',
+                    'session_options', 'show_server_console',
+                ):
+                    stable_params[key] = config.get(key)
+
+            # IndexTTS 2.0 and 2.5 are distinct checkpoints/backends. Every
+            # load-time option must participate in the processor cache key or
+            # changing the engine node can silently keep the old adapter alive.
+            if engine_type == "index_tts":
+                stable_params['model_path'] = config.get('model_path', 'IndexTTS-2')
+                stable_params['use_fp16'] = config.get('use_fp16', True)
+                stable_params['use_cuda_kernel'] = config.get('use_cuda_kernel')
+                stable_params['use_deepspeed'] = config.get('use_deepspeed', False)
+                stable_params['use_torch_compile'] = config.get('use_torch_compile', False)
+                stable_params['use_accel'] = config.get('use_accel', False)
+                stable_params['low_vram'] = config.get('low_vram', False)
 
             # For CosyVoice, include actual model identity and load options in cache key.
             # RL and base variants share one folder but use different llm files, so
@@ -735,6 +767,51 @@ Hello! This is unified SRT TTS with character switching.
                 }
                 return engine_instance
 
+            elif engine_type == "zonos3_mini":
+                zonos3_mini_srt_processor_path = os.path.join(nodes_dir, "zonos3_mini", "zonos3_mini_srt_processor.py")
+                zonos3_mini_srt_spec = importlib.util.spec_from_file_location("zonos3_mini_srt_processor_module", zonos3_mini_srt_processor_path)
+                zonos3_mini_srt_module = importlib.util.module_from_spec(zonos3_mini_srt_spec)
+                zonos3_mini_srt_spec.loader.exec_module(zonos3_mini_srt_module)
+
+                Zonos3MiniSRTProcessor = zonos3_mini_srt_module.Zonos3MiniSRTProcessor
+
+                class Zonos3MiniSRTWrapper:
+                    def __init__(self, config):
+                        self.config = config
+                        self.processor = Zonos3MiniSRTProcessor(self, config)
+
+                    def update_config(self, new_config):
+                        self.config = new_config.copy()
+                        self.processor.update_config(new_config)
+
+                    def process_with_error_handling(self, func):
+                        try:
+                            return func()
+                        except Exception as e:
+                            raise e
+
+                    def format_audio_output(self, audio_tensor, sample_rate):
+                        if audio_tensor.is_cuda:
+                            audio_tensor = audio_tensor.cpu()
+                        if audio_tensor.dim() == 1:
+                            audio_tensor = audio_tensor.unsqueeze(0).unsqueeze(0)
+                        elif audio_tensor.dim() == 2:
+                            audio_tensor = audio_tensor.unsqueeze(0)
+                        return {"waveform": audio_tensor, "sample_rate": sample_rate}
+
+                    def check_interrupt(self):
+                        if model_management.interrupt_processing:
+                            raise InterruptedError("ZONOS3-Mini SRT processing interrupted by user")
+
+                engine_instance = Zonos3MiniSRTWrapper(config)
+
+                import time
+                self._cached_engine_instances[cache_key] = {
+                    'instance': engine_instance,
+                    'timestamp': time.time()
+                }
+                return engine_instance
+
             elif engine_type == "vibevoice":
                 # Import and create the VibeVoice SRT processor using absolute import
                 vibevoice_srt_processor_path = os.path.join(nodes_dir, "vibevoice", "vibevoice_srt_processor.py")
@@ -1021,6 +1098,38 @@ Hello! This is unified SRT TTS with character switching.
                 }
                 return engine_instance
 
+            elif engine_type == "audio_cpp":
+                processor_path = os.path.join(nodes_dir, "audio_cpp", "audio_cpp_srt_processor.py")
+                processor_spec = importlib.util.spec_from_file_location(
+                    "audio_cpp_srt_processor_module", processor_path
+                )
+                if processor_spec is None or processor_spec.loader is None:
+                    raise ImportError(f"Cannot load audio.cpp SRT processor from {processor_path}")
+                processor_module = importlib.util.module_from_spec(processor_spec)
+                processor_spec.loader.exec_module(processor_module)
+                AudioCppSRTProcessor = processor_module.AudioCppSRTProcessor
+
+                class AudioCppSRTWrapper:
+                    def __init__(self, cfg):
+                        self.config = cfg.copy()
+                        self.processor = AudioCppSRTProcessor(self, self.config)
+
+                    def update_config(self, new_config):
+                        self.config = new_config.copy()
+                        self.processor.update_config(self.config)
+
+                    def check_interrupt(self):
+                        if model_management.interrupt_processing:
+                            raise InterruptedError("audio.cpp SRT processing interrupted by user")
+
+                engine_instance = AudioCppSRTWrapper(config)
+                import time
+                self._cached_engine_instances[cache_key] = {
+                    'instance': engine_instance,
+                    'timestamp': time.time(),
+                }
+                return engine_instance
+
             else:
                 raise ValueError(f"Unknown engine type: {engine_type}")
                 
@@ -1173,6 +1282,14 @@ Hello! This is unified SRT TTS with character switching.
 
             if not engine_type:
                 raise ValueError("TTS engine missing engine_type")
+            capabilities = TTS_engine.get("capabilities", [])
+            if capabilities and "tts" not in capabilities:
+                raise ValueError(
+                    f"Engine '{engine_type}' does not support TTS/SRT. Connect it to its compatible unified node."
+                )
+
+            from utils.streaming.streaming_coordinator import StreamingCoordinator
+            batch_size = StreamingCoordinator.normalize_legacy_batch_size(engine_type, batch_size)
 
             if config.get("model_role") == "voice_design":
                 selected_model = config.get("model_variant") or config.get("model_name") or "selected model"
@@ -1250,7 +1367,6 @@ Hello! This is unified SRT TTS with character switching.
                     max_stretch_ratio=max_stretch_ratio,
                     min_stretch_ratio=min_stretch_ratio,
                     timing_tolerance=timing_tolerance,
-                    crash_protection_template=config.get("crash_protection_template", "hmm ,, {seg} hmm ,,"),
                     batch_size=batch_size
                 )
                 
@@ -1281,11 +1397,6 @@ Hello! This is unified SRT TTS with character switching.
                 )
                 
             elif engine_type == "f5tts":
-                # F5-TTS streaming warning and fallback
-                if batch_size > 1:
-                    print(f"⚠️ F5-TTS doesn't support streaming mode yet. Falling back to sequential processing (batch_size=0)")
-                    batch_size = 0
-                
                 # F5-TTS SRT parameters
                 # Always use the resolved audio reference from _get_voice_reference priority logic
                 if audio_tensor:
@@ -1520,6 +1631,30 @@ Hello! This is unified SRT TTS with character switching.
                     enable_audio_cache=enable_audio_cache
                 )
 
+            elif engine_type == "zonos3_mini":
+                timing_params = {
+                    'fade_for_StretchToFit': fade_for_StretchToFit,
+                    'max_stretch_ratio': max_stretch_ratio,
+                    'min_stretch_ratio': min_stretch_ratio,
+                    'timing_tolerance': timing_tolerance,
+                }
+
+                voice_mapping = {}
+                if audio_tensor is not None or audio_path:
+                    voice_mapping['narrator'] = {
+                        'audio': audio_tensor,
+                        'audio_path': audio_path,
+                    }
+
+                result = engine_instance.processor.process_srt_content(
+                    srt_content=srt_content,
+                    voice_mapping=voice_mapping,
+                    seed=seed,
+                    timing_mode=timing_mode,
+                    timing_params=timing_params,
+                    enable_audio_cache=enable_audio_cache
+                )
+
             elif engine_type == "vibevoice":
                 # Use the VibeVoice SRT processor from the wrapper instance
                 voice_mapping = {"narrator": audio_tensor} if audio_tensor else {}
@@ -1716,6 +1851,29 @@ Hello! This is unified SRT TTS with character switching.
                     timing_params=timing_params
                 )
 
+            elif engine_type == "audio_cpp":
+                voice_mapping = {}
+                if audio_tensor is not None or audio_path:
+                    voice_mapping['narrator'] = {
+                        'audio': audio_tensor,
+                        'audio_path': audio_path,
+                        'reference_text': reference_text or '',
+                    }
+                timing_params = {
+                    'fade_for_StretchToFit': fade_for_StretchToFit,
+                    'max_stretch_ratio': max_stretch_ratio,
+                    'min_stretch_ratio': min_stretch_ratio,
+                    'timing_tolerance': timing_tolerance,
+                }
+                result = engine_instance.processor.process_srt_content(
+                    srt_content=srt_content,
+                    voice_mapping=voice_mapping,
+                    seed=seed,
+                    timing_mode=timing_mode,
+                    timing_params=timing_params,
+                    enable_audio_cache=enable_audio_cache,
+                )
+
             else:
                 raise ValueError(f"Unknown engine type: {engine_type}")
             
@@ -1758,7 +1916,7 @@ Hello! This is unified SRT TTS with character switching.
                 or "MOSS-TTSD Native Multi-Speaker Dialogue does not support this SRT input" in msg
             ):
                 raise
-            if engine_type == "tada":
+            if engine_type in ("tada", "audio_cpp"):
                 raise
             if isinstance(e, InterruptedError):
                 raise

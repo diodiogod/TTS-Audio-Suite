@@ -11,7 +11,7 @@ except ImportError:
     pass
 
 # Version and constants
-VERSION = "5.6.2"
+VERSION = "6.0.11"
 IS_DEV = False  # Set to False for release builds
 VERSION_DISPLAY = f"v{VERSION}" + (" (dev)" if IS_DEV else "")
 SEPARATOR = "=" * 70
@@ -164,6 +164,14 @@ except Exception as e:
     GRANITE_ASR_ENGINE_AVAILABLE = False
 
 try:
+    gigaam_asr_engine_module = load_node_module("gigaam_asr_engine_node", "engines/gigaam_asr_engine_node.py")
+    GigaAMASREngineNode = gigaam_asr_engine_module.GigaAMASREngineNode
+    GIGAAM_ASR_ENGINE_AVAILABLE = True
+except Exception as e:
+    print(f"❌ GigaAM ASR Engine failed: {e}")
+    GIGAAM_ASR_ENGINE_AVAILABLE = False
+
+try:
     echo_tts_engine_module = load_node_module("echo_tts_engine_node", "engines/echo_tts_engine_node.py")
     EchoTTSEngineNode = echo_tts_engine_module.EchoTTSEngineNode
     ECHO_TTS_ENGINE_AVAILABLE = True
@@ -204,12 +212,31 @@ except Exception as e:
     FISH_AUDIO_S2_ENGINE_AVAILABLE = False
 
 try:
+    audio_cpp_engine_module = load_node_module("audio_cpp_engine_node", "engines/audio_cpp_engine_node.py")
+    AudioCppEngineNode = audio_cpp_engine_module.AudioCppEngineNode
+    AUDIO_CPP_ENGINE_AVAILABLE = True
+except Exception as e:
+    print(f"❌ audio.cpp Engine failed: {e}")
+    AUDIO_CPP_ENGINE_AVAILABLE = False
+
+try:
     omnivoice_engine_module = load_node_module("omnivoice_engine_node", "engines/omnivoice_engine_node.py")
     OmniVoiceEngineNode = omnivoice_engine_module.OmniVoiceEngineNode
     OMNIVOICE_ENGINE_AVAILABLE = True
 except Exception as e:
     print(f"❌ OmniVoice Engine failed: {e}")
     OMNIVOICE_ENGINE_AVAILABLE = False
+
+try:
+    zonos3_mini_engine_module = load_node_module("zonos3_mini_engine_node", "engines/zonos3_mini_engine_node.py")
+    Zonos3MiniEngineNode = zonos3_mini_engine_module.Zonos3MiniEngineNode
+    zonos3_mini_steering_module = load_node_module("zonos3_mini_steering_nodes", "engines/zonos3_mini_steering_nodes.py")
+    Zonos3MiniVoiceCharacteristicsNode = zonos3_mini_steering_module.Zonos3MiniVoiceCharacteristicsNode
+    Zonos3MiniDeliveryNode = zonos3_mini_steering_module.Zonos3MiniDeliveryNode
+    ZONOS3_MINI_ENGINE_AVAILABLE = True
+except Exception as e:
+    print(f"❌ ZONOS3-Mini Engine failed: {e}")
+    ZONOS3_MINI_ENGINE_AVAILABLE = False
 
 try:
     omnivoice_instruction_builder_module = load_node_module("omnivoice_instruction_builder_node", "omnivoice/omnivoice_instruction_builder_node.py")
@@ -232,7 +259,7 @@ try:
     IndexTTSEngineNode = index_tts_engine_module.IndexTTSEngineNode
     INDEX_TTS_ENGINE_AVAILABLE = True
 except Exception as e:
-    print(f"❌ IndexTTS-2 Engine failed: {e}")
+    print(f"❌ IndexTTS Engine failed: {e}")
     INDEX_TTS_ENGINE_AVAILABLE = False
 
 try:
@@ -509,6 +536,30 @@ except Exception as e:
     MOSS_DATASET_ROWS_AVAILABLE = False
 
 try:
+    dramabox_dataset_prep_module = load_node_module("dramabox_dataset_prep_node", "training/dramabox_dataset_prep_node.py")
+    DramaBoxDatasetPrepNode = dramabox_dataset_prep_module.DramaBoxDatasetPrepNode
+    DRAMABOX_DATASET_PREP_AVAILABLE = True
+except Exception as e:
+    print(f"❌ DramaBox Dataset Prep failed: {e}")
+    DRAMABOX_DATASET_PREP_AVAILABLE = False
+
+try:
+    dramabox_dataset_rows_module = load_node_module("dramabox_dataset_rows_node", "training/dramabox_dataset_rows_node.py")
+    DramaBoxDatasetRowsNode = dramabox_dataset_rows_module.DramaBoxDatasetRowsNode
+    DRAMABOX_DATASET_ROWS_AVAILABLE = True
+except Exception as e:
+    print(f"❌ DramaBox Dataset Rows failed: {e}")
+    DRAMABOX_DATASET_ROWS_AVAILABLE = False
+
+try:
+    dramabox_training_config_module = load_node_module("dramabox_training_config_node", "training/dramabox_training_config_node.py")
+    DramaBoxTrainingConfigNode = dramabox_training_config_module.DramaBoxTrainingConfigNode
+    DRAMABOX_TRAINING_CONFIG_AVAILABLE = True
+except Exception as e:
+    print(f"❌ DramaBox Training Config failed: {e}")
+    DRAMABOX_TRAINING_CONFIG_AVAILABLE = False
+
+try:
     phoneme_text_normalizer_module = load_node_module("phoneme_text_normalizer_node", "text/phoneme_text_normalizer_node.py")
     PhonemeTextNormalizer = phoneme_text_normalizer_module.PhonemeTextNormalizer
     PHONEME_TEXT_NORMALIZER_AVAILABLE = True
@@ -670,6 +721,10 @@ if GRANITE_ASR_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["GraniteASREngineNode"] = GraniteASREngineNode
     NODE_DISPLAY_NAME_MAPPINGS["GraniteASREngineNode"] = "⚙️ Granite ASR Engine"
 
+if GIGAAM_ASR_ENGINE_AVAILABLE:
+    NODE_CLASS_MAPPINGS["GigaAMASREngineNode"] = GigaAMASREngineNode
+    NODE_DISPLAY_NAME_MAPPINGS["GigaAMASREngineNode"] = GigaAMASREngineNode.NAME()
+
 if ECHO_TTS_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["EchoTTSEngineNode"] = EchoTTSEngineNode
     NODE_DISPLAY_NAME_MAPPINGS["EchoTTSEngineNode"] = "⚙️ Echo-TTS Engine"
@@ -690,9 +745,21 @@ if FISH_AUDIO_S2_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["FishAudioS2EngineNode"] = FishAudioS2EngineNode
     NODE_DISPLAY_NAME_MAPPINGS["FishAudioS2EngineNode"] = "⚙️ Fish Audio S2 Pro Engine"
 
+if AUDIO_CPP_ENGINE_AVAILABLE:
+    NODE_CLASS_MAPPINGS["AudioCppEngineNode"] = AudioCppEngineNode
+    NODE_DISPLAY_NAME_MAPPINGS["AudioCppEngineNode"] = "⚙️ audio.cpp Multi-TTS Engine"
+
 if OMNIVOICE_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["OmniVoiceEngineNode"] = OmniVoiceEngineNode
     NODE_DISPLAY_NAME_MAPPINGS["OmniVoiceEngineNode"] = "⚙️ OmniVoice Engine"
+
+if ZONOS3_MINI_ENGINE_AVAILABLE:
+    NODE_CLASS_MAPPINGS["Zonos3MiniEngineNode"] = Zonos3MiniEngineNode
+    NODE_DISPLAY_NAME_MAPPINGS["Zonos3MiniEngineNode"] = "⚙️ ZONOS3-Mini Engine"
+    NODE_CLASS_MAPPINGS["Zonos3MiniVoiceCharacteristicsNode"] = Zonos3MiniVoiceCharacteristicsNode
+    NODE_DISPLAY_NAME_MAPPINGS["Zonos3MiniVoiceCharacteristicsNode"] = Zonos3MiniVoiceCharacteristicsNode.NAME()
+    NODE_CLASS_MAPPINGS["Zonos3MiniDeliveryNode"] = Zonos3MiniDeliveryNode
+    NODE_DISPLAY_NAME_MAPPINGS["Zonos3MiniDeliveryNode"] = Zonos3MiniDeliveryNode.NAME()
 
 if OMNIVOICE_INSTRUCTION_BUILDER_AVAILABLE:
     NODE_CLASS_MAPPINGS["OmniVoiceInstructionBuilderNode"] = OmniVoiceInstructionBuilderNode
@@ -704,7 +771,7 @@ if CHATTERBOX_OFFICIAL_23LANG_ENGINE_AVAILABLE:
 
 if INDEX_TTS_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["IndexTTSEngineNode"] = IndexTTSEngineNode
-    NODE_DISPLAY_NAME_MAPPINGS["IndexTTSEngineNode"] = "⚙️ IndexTTS-2 Engine"
+    NODE_DISPLAY_NAME_MAPPINGS["IndexTTSEngineNode"] = "⚙️ IndexTTS 2 / 2.5 Engine"
 
 if COSYVOICE_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["CosyVoiceEngineNode"] = CosyVoiceEngineNode
@@ -851,11 +918,23 @@ if MOSS_TRAINING_CONFIG_AVAILABLE:
 
 if MOSS_CLIP_STAGING_AVAILABLE:
     NODE_CLASS_MAPPINGS["MossClipStagingNode"] = MossClipStagingNode
-    NODE_DISPLAY_NAME_MAPPINGS["MossClipStagingNode"] = "🎞️ MOSS Clip Staging"
+    NODE_DISPLAY_NAME_MAPPINGS["MossClipStagingNode"] = "🎞️ Training Clip Staging"
 
 if MOSS_DATASET_ROWS_AVAILABLE:
     NODE_CLASS_MAPPINGS["MossDatasetRowsNode"] = MossDatasetRowsNode
     NODE_DISPLAY_NAME_MAPPINGS["MossDatasetRowsNode"] = "🧾 MOSS Dataset Rows"
+
+if DRAMABOX_DATASET_PREP_AVAILABLE:
+    NODE_CLASS_MAPPINGS["DramaBoxDatasetPrepNode"] = DramaBoxDatasetPrepNode
+    NODE_DISPLAY_NAME_MAPPINGS["DramaBoxDatasetPrepNode"] = "📦 DramaBox Dataset Prep"
+
+if DRAMABOX_DATASET_ROWS_AVAILABLE:
+    NODE_CLASS_MAPPINGS["DramaBoxDatasetRowsNode"] = DramaBoxDatasetRowsNode
+    NODE_DISPLAY_NAME_MAPPINGS["DramaBoxDatasetRowsNode"] = "🧾 DramaBox Dataset Rows"
+
+if DRAMABOX_TRAINING_CONFIG_AVAILABLE:
+    NODE_CLASS_MAPPINGS["DramaBoxTrainingConfigNode"] = DramaBoxTrainingConfigNode
+    NODE_DISPLAY_NAME_MAPPINGS["DramaBoxTrainingConfigNode"] = "🎛️ DramaBox Training Config"
 
 # Register text processing nodes
 if PHONEME_TEXT_NORMALIZER_AVAILABLE:

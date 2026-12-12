@@ -12,10 +12,6 @@ runtime_isolation_modes:
       label: "Shared Runtime"
       short_label: "Shared"
       description: "Use a secondary shared runtime for engines with dependency conflicts. This runtime reuses heavy base packages like PyTorch from the main environment when configured."
-    dedicated_runtime:
-      label: "Dedicated Runtime"
-      short_label: "Dedicated"
-      description: "Use a dedicated secondary runtime only for one engine when the shared runtime is not enough."
 
 engines:
   - id: f5-tts
@@ -376,17 +372,6 @@ engines:
       - "Multilingual (KugelAudio variants)"
       - "4-bit quantization"
 
-    runtime_isolation:
-      default_mode: "shared_runtime"
-      supported_modes:
-        - "main_environment"
-        - "shared_runtime"
-        - "dedicated_runtime"
-      status: "implemented"
-      runtime_profile: "vibevoice_transformers4_shared"
-      dedicated_profile: "vibevoice_transformers4_dedicated"
-      notes: "Recommended on modern ComfyUI stacks because VibeVoice/Kugel currently needs a secondary dependency layer. The shared runtime reuses heavy base packages like PyTorch from the main environment to avoid full duplication."
-
     model_sources:
       - component: "vibevoice-1.5B"
         source_name: "microsoft/VibeVoice-1.5B"
@@ -687,9 +672,9 @@ engines:
       reference_free_tts: { supported: true, notes: "(zero-shot)" }
 
   - id: indextts-2
-    name: IndexTTS-2
-    models: "IndexTTS-2"
-    size: "~4.7GB"
+    name: IndexTTS 2 / 2.5
+    models: "IndexTTS-2, IndexTTS-2.5"
+    size: "~4.7GB / ~5.49GB"
     license: "bilibili Model Use License"
     commercial: "conditional"
 
@@ -704,6 +689,8 @@ engines:
       - "Emotion Control: 8 vectors"
       - "Text as reference"
       - "Audio as reference"
+      - "IndexTTS-2.5 official internal feature-duration scaling (not prosody planning)"
+      - "IndexTTS-2.5 pronunciation annotations"
 
     model_sources:
       - component: "IndexTTS-2"
@@ -712,6 +699,12 @@ engines:
         size: "Multiple files"
         auto_download: true
         notes: "Main TTS engine"
+      - component: "IndexTTS-2.5"
+        source_name: "IndexTeam/IndexTTS-2.5"
+        source_url: "https://huggingface.co/IndexTeam/IndexTTS-2.5"
+        size: "~5.49GB"
+        auto_download: true
+        notes: "Multilingual backend with bundled codec and official feature-duration scaling"
       - component: "w2v-bert-2.0"
         source_name: "facebook/w2v-bert-2.0"
         source_url: "https://huggingface.co/facebook/w2v-bert-2.0"
@@ -728,16 +721,16 @@ engines:
       en: { supported: true, flag: "🇺🇸", notes: "" }
       zh: { supported: true, flag: "🇨🇳", notes: "" }
       de: { supported: false, flag: "🇩🇪", notes: "" }
-      es: { supported: false, flag: "🇪🇸", notes: "" }
+      es: { supported: true, flag: "🇪🇸", notes: "IndexTTS-2.5" }
       fr: { supported: false, flag: "🇫🇷", notes: "" }
       it: { supported: false, flag: "🇮🇹", notes: "" }
-      ja: { supported: true, flag: "🇯🇵", notes: "?" }
+      ja: { supported: true, flag: "🇯🇵", notes: "IndexTTS-2.5" }
       ko: { supported: false, flag: "🇰🇷", notes: "" }
       ru: { supported: false, flag: "🇷🇺", notes: "" }
       pt: { supported: false, flag: "🇧🇷", notes: "" }
       pl: { supported: false, flag: "🇵🇱", notes: "" }
       hi: { supported: false, flag: "🇮🇳", notes: "" }
-      ar: { supported: false, flag: "��", notes: "" }
+      ar: { supported: true, flag: "🇸🇦", notes: "IndexTTS-2.5" }
       tr: { supported: false, flag: "🇹🇷", notes: "" }
       th: { supported: false, flag: "🇹🇭", notes: "" }
       no: { supported: false, flag: "🇳🇴", notes: "" }
@@ -857,10 +850,8 @@ engines:
       supported_modes:
         - "main_environment"
         - "shared_runtime"
-        - "dedicated_runtime"
       status: "implemented"
       runtime_profile: "vibevoice_transformers4_shared"
-      dedicated_profile: "qwen3_tts_transformers4_dedicated"
       notes: "Recommended on modern ComfyUI stacks because Qwen3-TTS, Qwen3-ASR, and the reused Qwen forced aligner currently rely on the shared legacy T4 runtime for stable operation."
 
     model_sources:
@@ -1039,6 +1030,129 @@ engines:
       speed_performance: { supported: "partial", notes: "Moderate" }
       reference_free_tts: { supported: null, notes: "N/A" }
 
+  - id: gigaam-asr
+    name: GigaAM ASR
+    models: "Multilingual-v2 and v4 CTC (ONNX INT8/INT4/FP16/FP32, PyTorch)"
+    size: "~152MB–3.12GB"
+    license: "MIT (Apache-2.0 components)"
+    commercial: true
+    language_summary_compact: "🌐 21 languages"
+
+    capabilities:
+      tts: false
+      srt: true
+      vc: false
+      asr: true
+      training: false
+
+    special_features:
+      - "ONNX CPU or official PyTorch CPU/CUDA"
+      - "Native word timings for SRT, raw and formatted text, and long-form VAD with PyTorch"
+
+    model_sources:
+      - component: "GigaAM Multilingual-v2 PyTorch"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/multilingual_v2_rnnt.ckpt"
+        size: "~1.58GB"
+        auto_download: true
+        notes: "CPU or CUDA with the raw and formatted-text tokenizers"
+      - component: "GigaAM v4 CTC PyTorch"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/v4_ctc.ckpt"
+        size: "~472MB"
+        auto_download: true
+        notes: "CPU or CUDA with both decoding heads"
+      - component: "GigaAM long-form VAD"
+        source_name: "Official GigaAM checkpoint"
+        source_url: "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/vad.ckpt"
+        size: "~5.4MB"
+        auto_download: true
+        notes: "Shared by the PyTorch models and downloaded on the first long-form request"
+      - component: "GigaAM Multilingual-v2 INT8"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef"
+        size: "~811MB"
+        auto_download: true
+        notes: "CPU RNN-T with the formatted-text tokenizer"
+      - component: "GigaAM Multilingual-v2 INT4"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4"
+        size: "~519MB"
+        auto_download: true
+        notes: "Smallest variant"
+      - component: "GigaAM Multilingual-v2 FP16 storage"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16"
+        size: "~1.60GB"
+        auto_download: true
+        notes: "External weights can expand to FP32 in memory"
+      - component: "GigaAM Multilingual-v2 FP32"
+        source_name: "ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32"
+        source_url: "https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32"
+        size: "~3.12GB"
+        auto_download: true
+        notes: "FP32 encoder with external weights"
+      - component: "GigaAM v4 CTC INT8"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~243MB"
+        auto_download: true
+        notes: "Default v4 CTC format"
+      - component: "GigaAM v4 CTC INT4"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~152MB"
+        auto_download: true
+        notes: "Smallest v4 CTC format"
+      - component: "GigaAM v4 CTC FP16 storage"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~488MB"
+        auto_download: true
+        notes: "FP16 storage"
+      - component: "GigaAM v4 CTC FP32"
+        source_name: "ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx"
+        source_url: "https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e"
+        size: "~952MB"
+        auto_download: true
+        notes: "FP32 weights"
+
+    languages:
+      ru: { supported: true, flag: "🇷🇺", notes: "" }
+      en: { supported: true, flag: "🇺🇸", notes: "" }
+      kk: { supported: true, flag: "🇰🇿", notes: "" }
+      ky: { supported: true, flag: "🇰🇬", notes: "" }
+      uz: { supported: true, flag: "🇺🇿", notes: "" }
+      be: { supported: true, flag: "🇧🇾", notes: "" }
+      fr: { supported: true, flag: "🇫🇷", notes: "" }
+      es: { supported: true, flag: "🇪🇸", notes: "" }
+      ba: { supported: true, flag: "🇷🇺", notes: "" }
+      ka: { supported: true, flag: "🇬🇪", notes: "" }
+      hy: { supported: true, flag: "🇦🇲", notes: "" }
+      ro: { supported: true, flag: "🇷🇴", notes: "" }
+      tk: { supported: true, flag: "🇹🇲", notes: "" }
+      az: { supported: true, flag: "🇦🇿", notes: "" }
+      tg: { supported: true, flag: "🇹🇯", notes: "" }
+      de: { supported: true, flag: "🇩🇪", notes: "" }
+      it: { supported: true, flag: "🇮🇹", notes: "" }
+      nl: { supported: true, flag: "🇳🇱", notes: "" }
+      pl: { supported: true, flag: "🇵🇱", notes: "" }
+      pt: { supported: true, flag: "🇵🇹", notes: "" }
+      tt: { supported: true, flag: "🇷🇺", notes: "" }
+
+    features:
+      voice_cloning: { supported: false, notes: "" }
+      reference_transcript: { requirement: not_applicable }
+      native_multi_speaker: { supported: false, notes: "" }
+      voice_conversion: { supported: false, notes: "" }
+      asr_transcribe: { supported: true, notes: "" }
+      emotion_control: { supported: false, notes: "" }
+      native_long_form: { supported: true, notes: "Official VAD with PyTorch" }
+      community_finetunes: { supported: false, notes: "" }
+      vram_efficient: { supported: true, notes: "ONNX CPU option" }
+      speed_performance: { supported: null, notes: "" }
+      reference_free_tts: { supported: null, notes: "N/A" }
+
   - id: step-editx
     name: Step Audio EditX
     models: "3B LLM + CosyVoice"
@@ -1053,19 +1167,35 @@ engines:
       asr: false
       training: false
 
+    runtime_isolation:
+      default_mode: "shared_runtime"
+      supported_modes:
+        - "main_environment"
+        - "shared_runtime"
+      status: "implemented"
+      runtime_profile: "vibevoice_transformers4_shared"
+      notes: "Shared Transformers 4 is recommended; the main Transformers 5 stack can produce invalid audio tokens."
+
     special_features:
       - "Second Pass Speech Editing Node: 14 emotions"
       - "32 speaking styles"
-      - "Paralinguistic effects"
-      - "Selectable main, shared, or dedicated Python runtime (shared Transformers 4 runtime recommended)"
+      - "Dated checkpoints: 2026-01-23 / 2025-11-28"
+      - "Expanded January paralinguistic effects with legacy tag compatibility"
+      - "Selectable main or shared Python runtime (shared Transformers 4 runtime recommended)"
 
     model_sources:
-      - component: "Step-Audio-EditX"
+      - component: "Step-Audio-EditX-2026-01-23"
         source_name: "stepfun-ai/Step-Audio-EditX"
         source_url: "https://huggingface.co/stepfun-ai/Step-Audio-EditX"
         size: "~7GB"
         auto_download: true
-        notes: "Main 3B audio editing model"
+        notes: "Default 3B checkpoint; pinned to 5fe2f8a05c2353301ad47d3c1747b262115da138"
+      - component: "Step-Audio-EditX-2025-11-28"
+        source_name: "stepfun-ai/Step-Audio-EditX"
+        source_url: "https://huggingface.co/stepfun-ai/Step-Audio-EditX/tree/7f3de603ae46c96dff6f06f47b1d5a45aabd34fe"
+        size: "~7GB"
+        auto_download: true
+        notes: "Legacy checkpoint; pinned November weights in a separate folder"
       - component: "Step-Audio-Tokenizer"
         source_name: "stepfun-ai/Step-Audio-Tokenizer"
         source_url: "https://huggingface.co/stepfun-ai/Step-Audio-Tokenizer"
@@ -1209,7 +1339,6 @@ engines:
       default_mode: "main_environment"
       main_environment: true
       shared_runtime: false
-      dedicated_runtime: false
 
     special_features:
       - "Free-form sub-word emotion/prosody tags"
@@ -1455,7 +1584,7 @@ engines:
       srt: true
       vc: false
       asr: false
-      training: false
+      training: true
 
     special_features:
       - "Expressive scene prompting and stage directions"
@@ -1466,6 +1595,7 @@ engines:
       - "Explicit generation/reference durations, CFG rescale control, and optional Perth watermark"
       - "Experimental staged and sequential strategies for lowering peak VRAM; official LTX FP8-cast storage"
       - "Optional official torch.compile path"
+      - "Official audio-branch IC-LoRA training workflow"
 
     model_sources:
       - component: "DramaBox DiT + audio components"
@@ -1519,8 +1649,8 @@ engines:
       emotion_control: { supported: true, notes: "Natural-language scene prompt and stage directions" }
       native_long_form: { supported: true, notes: "Official duration-aware quote-group chunking; ~37s target / 45s cap" }
       native_srt_duration_targeting: { supported: true, notes: "Subtitle duration is passed as gen_duration before the selected SRT timing mode applies final correction" }
-      community_finetunes: { supported: false, notes: "Not integrated" }
-      vram_efficient: { supported: true, notes: "Fast mode is ~24GB; experimental FP8 peaks on RTX 4090: staged ~15.1GB allocated, sequential ~11.7GB allocated / ~12.4GB reserved" }
+      community_finetunes: { supported: true, notes: "Official audio-branch IC-LoRA adapters can be trained and loaded" }
+      vram_efficient: { supported: true, notes: "Fast mode is ~24GB; experimental FP8, staged, and sequential options can reduce VRAM, but practical peak usage varies by environment and loaded components" }
       speed_performance: { supported: "partial", notes: "Fast favors repeated generation; staged reloads temporary components; sequential also transfers the transformer; optional block-level torch.compile accelerates repeat denoising" }
       reference_free_tts: { supported: true, notes: "Voice reference is optional" }
 
@@ -1597,9 +1727,85 @@ engines:
       speed_performance: { supported: true, notes: "Fast; upstream reports sub-realtime RTF" }
       reference_free_tts: { supported: true, notes: "(native default voice; instruct also works without narrator)" }
 
+  - id: zonos3-mini
+    name: ZONOS3-Mini
+    models: "ZONOS3-Mini"
+    size: "~10.3GB (+4GB full_mr)"
+    license: "Apache-2.0 weights, MIT code"
+    commercial: true
+    language_summary_compact: "🌐 44 languages"
+    language_summary_full: "44"
+
+    capabilities:
+      tts: true
+      srt: true
+      vc: false
+      asr: false
+      voice_design: false
+      training: false
+
+    special_features:
+      - "Fast CUDA-graph inference with Triton"
+      - "Six-axis emotion vectors and per-segment voice and delivery steering"
+      - "30 built-in voices"
+      - "LACI alignment correction for skipped or stalled text"
+    readme_key_features:
+      - "Fast CUDA-graph inference"
+      - "six-axis emotion vectors, voice and delivery steering, 30 built-in voices"
+
+    model_sources:
+      - component: "ZONOS3-Mini"
+        source_name: "Zyphra/ZONOS3-Mini"
+        source_url: "https://huggingface.co/Zyphra/ZONOS3-Mini"
+        size: "~10.3GB"
+        auto_download: true
+        notes: "Language model, shared autoencoder, speaker encoder and keep2_plain decoder; full_mr decoder (+4GB) and reference-mode encoder (+0.8GB) download on first use"
+
+    languages:
+      en: { supported: true, flag: "🇺🇸", notes: "(US and UK)" }
+      zh: { supported: true, flag: "🇨🇳", notes: "(Mandarin)" }
+      de: { supported: true, flag: "🇩🇪", notes: "" }
+      es: { supported: true, flag: "🇪🇸", notes: "" }
+      fr: { supported: true, flag: "🇫🇷", notes: "" }
+      it: { supported: true, flag: "🇮🇹", notes: "" }
+      ja: { supported: true, flag: "🇯🇵", notes: "" }
+      ko: { supported: true, flag: "🇰🇷", notes: "" }
+      ru: { supported: true, flag: "🇷🇺", notes: "" }
+      pt: { supported: true, flag: "🇵🇹", notes: "(official code is pt_br)" }
+      pl: { supported: true, flag: "🇵🇱", notes: "" }
+      hi: { supported: true, flag: "🇮🇳", notes: "" }
+      ar: { supported: true, flag: "🇦🇪", notes: "" }
+      tr: { supported: true, flag: "🇹🇷", notes: "" }
+      th: { supported: true, flag: "🇹🇭", notes: "" }
+      no: { supported: true, flag: "🇳🇴", notes: "" }
+      vi: { supported: true, flag: "🇻🇳", notes: "" }
+      hy: { supported: false, flag: "🇦🇲", notes: "" }
+      ka: { supported: true, flag: "🇬🇪", notes: "" }
+      da: { supported: true, flag: "🇩🇰", notes: "" }
+      fi: { supported: true, flag: "🇫🇮", notes: "" }
+      el: { supported: true, flag: "🇬🇷", notes: "" }
+      he: { supported: true, flag: "🇮🇱", notes: "" }
+      ms: { supported: true, flag: "🇲🇾", notes: "" }
+      nl: { supported: true, flag: "🇳🇱", notes: "" }
+      sv: { supported: true, flag: "🇸🇪", notes: "" }
+      sw: { supported: false, flag: "🇰🇪", notes: "" }
+
+    features:
+      voice_cloning: { supported: true, notes: "(speaker embedding or codec-reference mode)" }
+      reference_transcript: { requirement: not_used }
+      native_multi_speaker: { supported: false, notes: "" }
+      voice_conversion: { supported: false, notes: "" }
+      asr_transcribe: { supported: false, notes: "" }
+      emotion_control: { supported: true, notes: "(native steering directions: emotions, mood, delivery; also as per-segment tags)" }
+      native_long_form: { supported: true, notes: "(single takes of several minutes on both engines; the model context is 32768 rows at 15 audio frames per second. Suite chunking stays the default)" }
+      community_finetunes: { supported: false, notes: "" }
+      vram_efficient: { supported: "partial", notes: "(main env works; the shared 8GB autoencoder checkpoint is loaded for decoding)" }
+      speed_performance: { supported: true, notes: "Fast CUDA-graph engine (CUDA + Triton): about 30x real time on an RTX 4090; the plain-PyTorch reference implementation (CPU, float32) is several times slower" }
+      reference_free_tts: { supported: true, notes: "(30 built-in voices)" }
+
   - id: moss-tts
     name: MOSS-TTS
-    models: "Local 1.7B, Delay 8B v1.5/1.0, VoiceGenerator 1.7B, SoundEffect 8B v1, TTSD 8B"
+    models: "Local 1.7B, Delay 8B v1.5/1.0, LAION Voice Acting 8B community fine-tune, VoiceGenerator 1.7B, SoundEffect 8B v1, TTSD 8B"
     size: "~8.5GB tokenizer + ~6.1GB/17GB/18GB model"
     license: "Apache-2.0"
     commercial: true
@@ -1617,6 +1823,8 @@ engines:
       - "Reference-free voice design with MOSS-VoiceGenerator"
       - "Native 1-5 speaker TTSD dialogue"
       - "31-language generation with MOSS-TTS-v1.5"
+      - "Optional LAION community 8B voice-acting fine-tune"
+      - "Config-based discovery of compatible local MOSS full checkpoints"
       - "Prompt-only sound-effect generation with MOSS-SoundEffect v1"
       - "Long-form generation (TTSD/Delay)"
       - "Duration token hint"
@@ -1642,6 +1850,12 @@ engines:
         size: "~17GB"
         auto_download: true
         notes: "Current official 8B delay model with 31 languages and more stable voice cloning"
+      - component: "MOSS-TTS v1.5 Voice Acting 8B (Community - LAION)"
+        source_name: "laion/moss-tts-v1.5-8b-voice-acting"
+        source_url: "https://huggingface.co/laion/moss-tts-v1.5-8b-voice-acting"
+        size: "~17GB"
+        auto_download: true
+        notes: "Third-party full MOSS-TTS v1.5 fine-tune for expressive voice acting; not an official OpenMOSS model"
       - component: "MOSS-VoiceGenerator"
         source_name: "OpenMOSS-Team/MOSS-VoiceGenerator"
         source_url: "https://huggingface.co/OpenMOSS-Team/MOSS-VoiceGenerator"
@@ -1704,7 +1918,7 @@ engines:
       asr_transcribe: { supported: false, notes: "" }
       emotion_control: { supported: true, notes: "(MOSS-VoiceGenerator instruction-conditioned voice design)" }
       native_long_form: { supported: true, notes: "(TTSD/Delay long-form; use chunk orchestration for very long inputs)" }
-      community_finetunes: { supported: true, notes: "(LoRA adapter inference supported; initial integrated LoRA training support added for MOSS-TTS Delay 8B)" }
+      community_finetunes: { supported: true, notes: "(Compatible full local checkpoints, LAION Voice Acting 8B auto-download, and LoRA adapter inference/training supported)" }
       vram_efficient: { supported: "partial", notes: "(Local 1.7B smaller; tokenizer is large)" }
       speed_performance: { supported: true, notes: "Fast with CUDA/FlashAttention" }
       reference_free_tts: { supported: true, notes: "(direct TTS and prompt-only generation)" }
@@ -1963,8 +2177,10 @@ language_metadata:
   sl: { name: "Slovene", code: "SL", flag: "🇸🇮" }
   tl: { name: "Tagalog", code: "TL", flag: "🇵🇭" }
   tg: { name: "Tajik", code: "TG", flag: "🇹🇯" }
+  tt: { name: "Tatar", code: "TT", flag: "🇷🇺" }
   ta: { name: "Tamil", code: "TA", flag: "🇮🇳" }
   te: { name: "Telugu", code: "TE", flag: "🇮🇳" }
+  tk: { name: "Turkmen", code: "TK", flag: "🇹🇲" }
   uk: { name: "Ukrainian", code: "UK", flag: "🇺🇦" }
   ur: { name: "Urdu", code: "UR", flag: "🇵🇰" }
   ug: { name: "Uyghur", code: "UG", flag: "🇨🇳" }
@@ -2011,6 +2227,7 @@ table_notes:
     when provided but do not require it. TADA always requires an exact transcript
     for its reference audio in this integration.
   language_support:
+    - "**GigaAM ASR**: Multilingual-v2 supports 21 languages. v4 CTC supports Russian and English."
     - "**CosyVoice3 Chinese**: Includes 18+ dialects (Cantonese, Sichuan, Dongbei, Shanghai, etc.)"
     - "**Higgs Audio 2**: Trained on EN, ZH (Mandarin), KO, DE, ES (English majority) - 10M hours AudioVerse dataset"
     - "**Higgs Audio v3**: Official model card lists 102 languages total: 85 polished-production languages and 17 usable but less polished languages."
@@ -2057,7 +2274,7 @@ readme_model_download_table:
   - engine: "Step Audio EditX"
     primary_model_path: "ComfyUI/models/TTS/step_audio_editx/"
     auto_download: "✅"
-    notes: "Main model + tokenizer stack"
+    notes: "Lazy dated checkpoints + tokenizer stack; unversioned installs retained"
   - engine: "CosyVoice3"
     primary_model_path: "ComfyUI/models/TTS/CosyVoice/"
     auto_download: "✅"
@@ -2078,6 +2295,10 @@ readme_model_download_table:
     primary_model_path: "ComfyUI/models/TTS/granite_asr/"
     auto_download: "✅"
     notes: "Granite ASR models; plus adds native diarization/timestamps, optional Qwen forced aligner reused lazily for timestamps/SRT fallback"
+  - engine: "GigaAM ASR"
+    primary_model_path: "ComfyUI/models/TTS/gigaam_asr/"
+    auto_download: "✅"
+    notes: "Downloads the selected ONNX or PyTorch weights on first use."
   - engine: "Echo-TTS"
     primary_model_path: "ComfyUI/models/TTS/echo-tts-base/"
     auto_download: "✅"
@@ -2093,7 +2314,7 @@ readme_model_download_table:
   - engine: "DramaBox"
     primary_model_path: "ComfyUI/models/TTS/dramabox/DramaBox/"
     auto_download: "✅"
-    notes: "~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8 peaks on RTX 4090: staged ~15.1GB allocated, sequential ~11.7GB allocated / ~12.4GB reserved; conditional LTX-2 Community License"
+    notes: "~16.4GB download; fast mode roughly 24GB VRAM; experimental FP8, staged, and sequential options can reduce VRAM, but no minimum GPU size is guaranteed; conditional LTX-2 Community License"
   - engine: "Fish Audio S2 Pro"
     primary_model_path: "ComfyUI/models/TTS/fish_audio_s2_pro/"
     auto_download: "✅"
@@ -2102,6 +2323,10 @@ readme_model_download_table:
     primary_model_path: "ComfyUI/models/TTS/omnivoice/"
     auto_download: "✅"
     notes: "Official OmniVoice model. Voice cloning in this suite requires explicit reference text."
+  - engine: "ZONOS3-Mini"
+    primary_model_path: "ComfyUI/models/TTS/zonos3_mini/"
+    auto_download: "✅"
+    notes: "Native Zyphra/ZONOS3-Mini files, ~10.3GB; the full_mr decoder (+4GB) and the reference-mode encoder (+0.8GB) download on first use. No reference transcript needed."
 
 model_layouts_markdown: |
   # Model Folder Layouts
@@ -2210,17 +2435,11 @@ model_layouts_markdown: |
   
   Requirements:
   
-  - WAV, clean speech, 5-30s (24kHz recommended).
+  - Clean speech, shorter than 12 seconds, with a little trailing silence.
   - Text must match spoken audio.
   - Naming: `name.wav` + `name.reference.txt` (preferred) or `name.txt`.
   
-  Inference guidelines:
-  
-  1. Keep reference audio under ~12s with a little trailing silence.
-  2. Use uppercase letter-by-letter only when desired.
-  3. Use spaces/punctuation for explicit pauses.
-  4. Keep a space after sentence-ending punctuation.
-  5. For Chinese output, preprocess numbers if needed.
+  See [F5-TTS Reference and Inference Guidelines](F5_TTS_REFERENCE_GUIDE.md) for sample rates, reference clipping, pacing, and text preparation.
   
   ## Higgs Audio 2
   
@@ -2300,14 +2519,20 @@ model_layouts_markdown: |
 
   ```text
   ComfyUI/models/TTS/step_audio_editx/
-  ├── Step-Audio-EditX/
+  ├── Step-Audio-EditX-2026-01-23/
+  │   └── CosyVoice-300M-25Hz/
+  ├── Step-Audio-EditX-2025-11-28/  # downloaded only when selected
+  │   └── CosyVoice-300M-25Hz/
+  ├── Step-Audio-EditX/             # existing unversioned installations
   │   └── CosyVoice-300M-25Hz/
   └── FunASR-Paraformer/
   ```
   
   Notes:
   
-  - Main model, tokenizer assets, and speech stack auto-download.
+  - Selected checkpoints and tokenizer assets auto-download at pinned revisions.
+  - Existing unversioned/local weights are retained and folders are not relabeled; known config compatibility fields may be normalized.
+  - See [Step Audio EditX checkpoints](STEP_AUDIO_EDITX_CHECKPOINTS.md) for selection and expanded tags.
 
   ## Higgs Audio v3
 
@@ -2333,7 +2558,7 @@ model_layouts_markdown: |
 
   ```text
   ComfyUI/models/TTS/dramabox/
-  └── DramaBox/
+  ├── DramaBox/
       ├── dramabox-dit-v1.safetensors
       ├── dramabox-audio-components.safetensors
       ├── assets/
@@ -2344,6 +2569,10 @@ model_layouts_markdown: |
           ├── model-00002-of-00002.safetensors
           ├── model.safetensors.index.json
           └── tokenizer and processor files...
+  └── loras/
+      └── <adapter_name>/
+          ├── adapter_config.json
+          └── adapter_model.safetensors
   ```
 
   Notes:
@@ -2351,6 +2580,8 @@ model_layouts_markdown: |
   - Both repositories download directly into the organized suite folder.
   - Transformers is forced into local-only loading after download.
   - Requires NVIDIA CUDA. Fast mode targets approximately 24GB VRAM; experimental staged/sequential modes can run with less.
+  - Integrated training exports LoRA adapters into `dramabox/loras/<adapter_name>/`.
+  - Training jobs, normalized datasets, preprocessing caches, checkpoints, and logs are stored under `ComfyUI/output/tts_audio_suite_training/dramabox/`.
   - The LTX-2 Community License requires a paid license for entities with at
     least USD 10 million in annual revenue.
 
@@ -2395,6 +2626,7 @@ model_layouts_markdown: |
   ComfyUI/models/TTS/moss_tts/
   ├── MOSS-TTS-Local-Transformer/
   ├── MOSS-TTS-v1.5/
+  ├── moss-tts-v1.5-8b-voice-acting/  # Community - LAION
   ├── MOSS-TTS/
   ├── MOSS-VoiceGenerator/
   ├── MOSS-SoundEffect/
@@ -2411,6 +2643,8 @@ model_layouts_markdown: |
   - `MOSS-Audio-Tokenizer` is required by the official TTS and TTSD variants.
   - `MOSS-TTS-Local-Transformer` is the smaller 1.7B model.
   - `MOSS-TTS-v1.5` is the current 8B delay model with 31-language support.
+  - `moss-tts-v1.5-8b-voice-acting` is an optional third-party LAION full fine-tune for expressive speech, not an official OpenMOSS model.
+  - Other compatible full checkpoints placed here are discovered from their `config.json`; unsupported MOSS architectures are rejected explicitly.
   - `MOSS-TTS` is the legacy official 8B delay model.
   - `MOSS-VoiceGenerator` is the 1.7B voice-design provider used by Voice Designer.
   - `MOSS-SoundEffect` is the v1 sound-effect checkpoint used through the MOSS-TTS engine and 🌩️ Sound Effects.
@@ -2455,6 +2689,57 @@ model_layouts_markdown: |
   - Granite downloads into its own `granite_asr` folder.
   - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
   - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
+
+  ## GigaAM ASR
+
+  ### Multilingual-v2
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+  ├── config.json
+  ├── manifest.json
+  ├── multilingual_v2_rnnt_encoder.int8.onnx
+  ├── multilingual_v2_rnnt_advance.onnx
+  ├── multilingual_v2_rnnt_mel.npz
+  ├── multilingual_v2_rnnt_e2e_tokenizer.model
+  ├── LICENSE
+  ├── LICENSE-APACHE-2.0
+  └── NOTICE
+  ```
+
+  INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+  | Subdirectory | Encoder files from that package |
+  | --- | --- |
+  | `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+  | `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+  | `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+  For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
+  ### v4 CTC
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+  ├── preprocessor.onnx
+  ├── tokens.txt
+  └── model.int8.onnx
+  ```
+
+  Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
+
+  ### Official PyTorch checkpoints
+
+  ```text
+  ComfyUI/models/TTS/gigaam_asr/pytorch/
+  ├── v4_ctc.ckpt
+  ├── multilingual_v2_rnnt.ckpt
+  ├── multilingual_v2_rnnt_raw_tokenizer.model
+  ├── multilingual_v2_rnnt_e2e_tokenizer.model
+  └── vad.ckpt
+  ```
+
+  The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
 
   ## Echo-TTS
 
@@ -2583,3 +2868,41 @@ model_layouts_markdown: |
   - Native sample rate is 24kHz.
   - The main OmniVoice model stays in the main Transformers 5 environment.
   - Voice cloning requires reference audio plus explicit reference text in this suite.
+
+  ## ZONOS3-Mini
+
+  ```text
+  ComfyUI/models/TTS/zonos3_mini/
+  └── ZONOS3-Mini/
+  ```
+
+  Model contents (the layout of the `Zyphra/ZONOS3-Mini` repository):
+
+  ```text
+  ComfyUI/models/TTS/zonos3_mini/ZONOS3-Mini/
+  ├── lm/zonos3_mini/
+  │   ├── model.pth                                   (1.77 GB)
+  │   ├── params.json
+  │   ├── tokenizer/superbpe8192.json
+  │   └── text_rows/pause_tokens_s5000.pt
+  ├── autoencoder/
+  │   ├── generator.pt                                (7.96 GB)
+  │   ├── heads/keep2_plain/
+  │   │   ├── config_full_unfreezeall_mr_drop30_4x10.json
+  │   │   └── step_0050000.pt                         (0.52 GB)
+  │   ├── heads/full_mr/                              (optional, decoder = full_mr)
+  │   │   ├── config_full_unfreezeall_mr.json
+  │   │   └── step_0050000.pt                         (4.01 GB)
+  │   └── teacher/                                    (optional, voice_mode = reference)
+  │       ├── config.json
+  │       └── model.safetensors                       (0.77 GB)
+  └── speaker_encoders/ownmect_s2/ckpt_0037.pth       (50 MB)
+  ```
+
+  Notes:
+
+  - Downloads into a dedicated `zonos3_mini/` folder; optional parts are fetched the first time they are selected.
+  - Other complete model folders placed under `zonos3_mini/` appear in the engine node as `local:<folder>`.
+  - Native sample rate is 44.1kHz.
+  - Runs in the main environment with Zyphra's bundled inference code. Fast requires `cuda:0`, bfloat16, and Triton (`triton-windows` on Windows). Start ComfyUI with `--disable-cuda-malloc` for Fast. Auto falls back to Reference when Fast is unavailable. Reference runs on CPU or CUDA.
+  - Voice cloning needs reference audio only; no reference transcript is used.

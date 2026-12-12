@@ -33,6 +33,7 @@ class VibeVoiceIsolatedProxy:
         self.attention_mode = config.additional_params.get("attention_mode", "auto")
         self.quantize_llm_4bit = config.additional_params.get("quantize_llm_4bit", False)
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.is_kugelaudio = False
@@ -276,7 +277,7 @@ class VibeVoiceIsolatedProxy:
             if not output_path.exists():
                 raise RuntimeError("Isolated VibeVoice worker returned no output payload")
 
-            result = torch.load(output_path, map_location="cpu")
+            result = torch.load(output_path, map_location="cpu", weights_only=True)
             waveform = result.get("waveform")
             if isinstance(waveform, torch.Tensor):
                 result["waveform"] = waveform.cpu()

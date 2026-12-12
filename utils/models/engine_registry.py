@@ -104,7 +104,7 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         multilingual_model_switching=False,  # One model handles multiple languages
         can_corrupt_on_reload=False,
         fallback_languages=["English"],
-        supports_runtime_isolation=True,
+        supports_runtime_isolation=False,
         default_runtime_profile=None,
     ),
 
@@ -122,6 +122,8 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         fallback_languages=["English"],
     ),
 
+    "gigaam_asr": EngineCapabilities(fallback_languages=[]),
+
     "moss_tts": EngineCapabilities(
         supports_voice_conversion=False,
         multilingual_model_switching=False,  # Single multilingual model per selected variant
@@ -129,8 +131,8 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         fallback_languages=["English"],
         supports_training=True,
         training_modes=["lora_adapter"],
-        supports_runtime_isolation=True,
-        default_runtime_profile="moss_tts_transformers5",
+        supports_runtime_isolation=False,
+        default_runtime_profile=None,
     ),
 
     "moss_soundeffect_v2": EngineCapabilities(
@@ -171,6 +173,8 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         multilingual_model_switching=False,
         can_corrupt_on_reload=False,
         fallback_languages=["English"],
+        supports_training=True,
+        training_modes=["audio_lora"],
         supports_runtime_isolation=False,
     ),
 
@@ -184,6 +188,13 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
     ),
 
     "omnivoice": EngineCapabilities(
+        supports_voice_conversion=False,
+        multilingual_model_switching=False,
+        can_corrupt_on_reload=False,
+        fallback_languages=["English"],
+    ),
+
+    "zonos3_mini": EngineCapabilities(
         supports_voice_conversion=False,
         multilingual_model_switching=False,
         can_corrupt_on_reload=False,

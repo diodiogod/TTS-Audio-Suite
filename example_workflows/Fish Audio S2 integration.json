@@ -229,7 +229,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
         "Node name for S&R": "FishAudioS2EngineNode"
       },
@@ -382,7 +382,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
         "Node name for S&R": "UnifiedTTSSRTNode"
       },
@@ -694,7 +694,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
         "Node name for S&R": "FishAudioS2EngineNode"
       },

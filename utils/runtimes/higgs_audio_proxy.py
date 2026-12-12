@@ -33,6 +33,7 @@ class HiggsAudioIsolatedProxy:
         self.enable_cuda_graphs = bool(config.additional_params.get("enable_cuda_graphs", True))
         self.currently_used = True
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.model_options = {}
@@ -193,7 +194,7 @@ class HiggsAudioIsolatedProxy:
             if not output_path.exists():
                 raise RuntimeError("Isolated Higgs Audio worker returned no output payload")
 
-            result = torch.load(output_path, map_location="cpu")
+            result = torch.load(output_path, map_location="cpu", weights_only=True)
             return result["audio_result"], result["generation_info"]
 
     def generate_stateless(self, **kwargs) -> Tuple[Dict[str, Any], str]:

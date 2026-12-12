@@ -3,6 +3,7 @@ Base ComfyUI model wrapper class
 """
 
 import torch
+import uuid
 import weakref
 import gc
 from typing import Optional, Any
@@ -70,6 +71,7 @@ class ComfyUIModelWrapper:
         """
         self.model = model
         self.model_info = model_info
+        self.clone_base_uuid = uuid.uuid4()
         self.load_device = model_info.load_device
         self._memory_size = model_info.memory_size
         self._cache_key = cache_key  # Store cache key for ensure_device calls
@@ -420,6 +422,10 @@ class ComfyUIModelWrapper:
         """Detach the model - actually unload from GPU to CPU and invalidate cache"""
         print(f"🔧 TTS Model detach called: {self.model_info.engine} {self.model_info.model_type} (unpatch_all={unpatch_all})")
         
+        if self.model_info.engine == "gigaam_asr":
+            self.model_unload()
+            return
+
         # Actually unload the model from GPU
         freed = self.partially_unload('cpu', self._memory_size)
         if freed > 0:

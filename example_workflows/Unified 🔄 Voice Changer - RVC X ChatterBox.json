@@ -51,7 +51,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedVoiceChangerNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "widget_ue_connectable": {}
       },
@@ -92,7 +92,7 @@
       ],
       "properties": {
         "Node name for S&R": "LoadRVCModelNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "widget_ue_connectable": {}
       },
@@ -296,7 +296,7 @@
       ],
       "properties": {
         "Node name for S&R": "UnifiedVoiceChangerNode",
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "widget_ue_connectable": {}
       },

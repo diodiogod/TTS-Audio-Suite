@@ -29,7 +29,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
         "Node name for S&R": "Qwen3TTSEngineNode",
         "ue_properties": {
@@ -415,7 +415,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
         "Node name for S&R": "UnifiedASRTranscribeNode"
       },
@@ -575,7 +575,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
         "Node name for S&R": "GraniteASREngineNode"
       },
@@ -643,7 +643,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
         "Node name for S&R": "ASRPunctuationTruecaseNode"
       },
@@ -932,7 +932,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
         "Node name for S&R": "TextToSRTBuilderNode"
       },
@@ -967,7 +967,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
         "Node name for S&R": "SRTAdvancedOptionsNode"
       },

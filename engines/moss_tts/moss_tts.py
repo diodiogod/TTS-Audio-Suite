@@ -21,6 +21,7 @@ import torch
 import torch.nn.functional as F
 
 from engines.moss_tts.model_specs import MOSS_MODEL_SPECS
+from engines.moss_tts.quantization import normalize_quantization, quantized_load_kwargs
 
 
 @contextmanager
@@ -99,6 +100,7 @@ class MossTTSEngine:
         dtype: str = "auto",
         attn_implementation: str = "auto",
         lora_adapter: Optional[str] = None,
+        quantization: str = "none",
     ):
         self.model_path = model_path
         self.codec_path = codec_path
@@ -107,6 +109,7 @@ class MossTTSEngine:
         self.dtype = self._resolve_dtype(dtype)
         self.attn_implementation = self._resolve_attn_implementation(attn_implementation)
         self.lora_adapter = str(lora_adapter or "").strip() or None
+        self.quantization = normalize_quantization(quantization)
         self._model = None
         self._processor = None
         self._audio_tokenizer_device = "cpu"
@@ -220,7 +223,11 @@ class MossTTSEngine:
         if configured_name and configured_name == expected_name:
             return
 
-        compatible_delay_bases = {"moss-tts", "moss-tts-v1.5"}
+        compatible_delay_bases = {
+            "moss-tts",
+            "moss-tts-v1.5",
+            "moss-tts-v1.5-8b-voice-acting",
+        }
         if configured_name in compatible_delay_bases and expected_name in compatible_delay_bases:
             print(
                 "⚠️ MOSS LoRA base version differs: "
@@ -244,12 +251,39 @@ class MossTTSEngine:
             "Use the matching MOSS variant or a LoRA trained for this model."
         )
 
+    def _resolve_model_architecture(self) -> str:
+        canonical = str(self.model_variant or "").removeprefix("local:")
+        known_architecture = self.MODEL_VARIANTS.get(canonical, {}).get("architecture")
+        if known_architecture:
+            return str(known_architecture)
+
+        config_path = os.path.join(self.model_path, "config.json")
+        try:
+            with open(config_path, "r", encoding="utf-8") as handle:
+                config = json.load(handle)
+        except Exception as e:
+            raise RuntimeError(
+                f"Cannot identify local MOSS model architecture from '{config_path}': {e}"
+            ) from e
+
+        if config.get("local_num_layers") is not None:
+            return "local"
+        if config.get("model_type") == "moss_tts_delay" and int(config.get("n_vq", 0) or 0) == 32:
+            return "delay"
+        raise RuntimeError(
+            "Unsupported local MOSS model architecture. Community full checkpoints must use the "
+            "MOSS local-transformer layout or the 32-codebook MOSS-TTS Delay layout. "
+            f"Found model_type={config.get('model_type')!r}, n_vq={config.get('n_vq')!r}."
+        )
+
     def _ensure_model_loaded(self) -> None:
         if self._model is not None and self._processor is not None:
             return
 
         self._check_transformers_version()
         self._validate_lora_compatibility()
+        with _suppress_bitsandbytes_windows_gaudi_probe():
+            quantization_kwargs = quantized_load_kwargs(self.quantization, self.device, self.dtype)
         from transformers import AutoTokenizer
         from engines.moss_tts.impl.audio_tokenizer.modeling_moss_audio_tokenizer import (
             MossAudioTokenizerModel,
@@ -262,7 +296,7 @@ class MossTTSEngine:
         if self.lora_adapter:
             print(f"   LoRA: {self.lora_adapter}")
 
-        architecture = self.MODEL_VARIANTS.get(self.model_variant, {}).get("architecture", "local")
+        architecture = self._resolve_model_architecture()
         if architecture == "local":
             package_base = "engines.moss_tts.impl.local_transformer"
         elif architecture == "ttsd":
@@ -317,11 +351,15 @@ class MossTTSEngine:
             if hasattr(processor.audio_tokenizer, "eval"):
                 processor.audio_tokenizer.eval()
 
-        model = MossModel.from_pretrained(
-            self.model_path,
-            attn_implementation=self.attn_implementation,
-            dtype=self.dtype,
-        )
+        if quantization_kwargs:
+            print(f"   Load-time quantization: {self.quantization} (language backbone only)")
+        with _suppress_bitsandbytes_windows_gaudi_probe():
+            model = MossModel.from_pretrained(
+                self.model_path,
+                attn_implementation=self.attn_implementation,
+                dtype=self.dtype,
+                **quantization_kwargs,
+            )
         if self.lora_adapter:
             try:
                 with _suppress_bitsandbytes_windows_gaudi_probe():
@@ -332,7 +370,8 @@ class MossTTSEngine:
                 ) from e
             # TTS Audio Suite Patch: allow loading MOSS PEFT/LoRA adapters for inference.
             model = PeftModel.from_pretrained(model, self.lora_adapter)
-        model = model.to(self.device)
+        if not quantization_kwargs:
+            model = model.to(self.device)
         model_cfg_runtime = getattr(model, "config", None)
         resolved_pad_token_id = tokenizer_pad_id
         if resolved_pad_token_id is None:
@@ -372,7 +411,19 @@ class MossTTSEngine:
     def to(self, device):
         """Move loaded MOSS components for ComfyUI Clear VRAM integration."""
         self.device = str(device)
-        if self._model is not None and hasattr(self._model, "to"):
+        if self.quantization != "none":
+            target = torch.device(device)
+            current = next(self._model.parameters()).device if self._model is not None else None
+            if target.type == "cuda" and target.index is None:
+                target = torch.device("cuda", torch.cuda.current_device())
+            if target.type == "cpu" or current != target:
+                # BNB weights cannot safely follow normal CPU/GPU migration.
+                # Keep the engine shell cached and reload quantized weights on demand.
+                self._model = None
+                self._processor = None
+                if target.type != "cpu":
+                    self._ensure_model_loaded()
+        elif self._model is not None and hasattr(self._model, "to"):
             self._model = self._model.to(device)
         audio_tokenizer = getattr(self._processor, "audio_tokenizer", None)
         if audio_tokenizer is not None and hasattr(audio_tokenizer, "to"):
@@ -518,7 +569,7 @@ class MossTTSEngine:
         max_new_tokens: int,
         n_vq_for_inference: Optional[int] = None,
     ):
-        architecture = self.MODEL_VARIANTS.get(self.model_variant, {}).get("architecture", "local")
+        architecture = self._resolve_model_architecture()
         if architecture == "local":
             return self._model.generate(
                 input_ids=input_ids,

@@ -1,2 +1,3 @@
 # Version 5.4
-from karafan import inference
+# TTS Audio Suite patch: Load the bundled backend from this package.
+from . import inference

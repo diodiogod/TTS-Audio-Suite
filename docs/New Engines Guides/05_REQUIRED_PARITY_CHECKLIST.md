@@ -65,6 +65,7 @@ UX:
 
 Docs and metadata:
 - Did you update YAML-backed engine metadata?
+- For catalog-driven integrations, use existing machine-readable capabilities before adding per-model rules. Test with a previously unseen catalog entry and no Suite override; keep missing data distinct from an unsupported feature.
 - Did you regenerate docs/tables if metadata changed?
 - Did you document model paths and download sources?
 - Did you add examples or notes for special native features?

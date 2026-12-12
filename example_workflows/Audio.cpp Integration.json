@@ -1,0 +1,1821 @@
+{
+  "id": "b476d9e4-1cc4-4c74-a9f9-85c54b66961a",
+  "revision": 0,
+  "last_node_id": 61,
+  "last_link_id": 157,
+  "nodes": [
+    {
+      "id": 3,
+      "type": "CharacterVoicesNode",
+      "pos": [
+        -1020,
+        450
+      ],
+      "size": [
+        257.0708984375,
+        204
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "opt_audio_input",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "opt_narrator",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            126
+          ]
+        },
+        {
+          "name": "character_name",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "reference_audio_only",
+          "type": "AUDIO",
+          "links": null
+        }
+      ],
+      "title": "Optional narrator · bundled voice",
+      "properties": {
+        "Node name for S&R": "CharacterVoicesNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "voices_examples/David_Attenborough CC3.wav",
+        "The first one who physical contact was with a female with her twins and she put a hand on the top of my head.",
+        0,
+        10.27,
+        false,
+        ""
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 5,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        -1580,
+        1570
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            106
+          ]
+        }
+      ],
+      "title": "SRT script · edit the cue text and times",
+      "properties": {
+        "Node name for S&R": "StringMultilineTagEditor",
+        "ttsTagEditorInlineEngine": "step_audio_editx",
+        "ttsTagEditorSegmentEngine": "",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "1\n00:00:01,000 --> 00:00:04,000\nOn Tuesdays, the pigeons held parliament.\n\n2\n00:00:04,500 --> 00:00:09,500\n[female_01] They debated the ethics of breadcrumbs and the metaphysics of flight.\n\n3\n00:00:10,000 --> 00:00:14,000\n[male_01] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n\n4\n00:00:14,500 --> 00:00:20,000\n[narrator] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 7,
+      "type": "UnifiedTTSTextNode",
+      "pos": [
+        -570,
+        360
+      ],
+      "size": [
+        420,
+        390
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 124
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": 126
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 147
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            109
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "TTS Text",
+      "properties": {
+        "Node name for S&R": "UnifiedTTSTextNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "On Tuesdays, the pigeons held parliament.\n",
+        "none",
+        2286528432,
+        "fixed",
+        true,
+        400,
+        "auto",
+        100,
+        true,
+        0
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 8,
+      "type": "UnifiedTTSSRTNode",
+      "pos": [
+        -580,
+        1490
+      ],
+      "size": [
+        440,
+        560
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 116
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "name": "srt_content",
+          "type": "STRING",
+          "widget": {
+            "name": "srt_content"
+          },
+          "link": 106
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            110
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "timing_report",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Adjusted_SRT",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "TTS SRT",
+      "properties": {
+        "Node name for S&R": "UnifiedTTSSRTNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "",
+        "voices_examples/David_Attenborough CC3.wav",
+        2286528432,
+        "fixed",
+        "pad_with_silence",
+        true,
+        0.01,
+        1,
+        0.5,
+        2,
+        0,
+        false
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAudio",
+      "pos": [
+        20,
+        430
+      ],
+      "size": [
+        440,
+        88
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 109
+        }
+      ],
+      "outputs": [],
+      "title": "Listen · TTS text",
+      "properties": {
+        "Node name for S&R": "PreviewAudio",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.39"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 10,
+      "type": "PreviewAudio",
+      "pos": [
+        10,
+        1730
+      ],
+      "size": [
+        440,
+        88
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 110
+        }
+      ],
+      "outputs": [],
+      "title": "Listen · SRT speech",
+      "properties": {
+        "Node name for S&R": "PreviewAudio",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.39"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 14,
+      "type": "MarkdownNote",
+      "pos": [
+        -610,
+        870
+      ],
+      "size": [
+        460,
+        260
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Text · voice and prompt controls",
+      "properties": {},
+      "widgets_values": [
+        "### Try a character or change the seed\n\n**Character Voices** supplies the untagged narrator. The sample uses bundled `[female_01]` and `[male_01]` for other lines. `[female_01|seed:42]` changes the seed for that segment. PocketTTS Small clones from **audio only**; other models may need the matching transcript.\n\n**Model-native tags are separate.** If a model understands a cue like `[laughs]`, write `\\[laughs]` to pass it through without treating it as a character tag. The Suite does not translate those cues or add support for them to this PocketTTS example."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 16,
+      "type": "MarkdownNote",
+      "pos": [
+        -2740,
+        240
+      ],
+      "size": [
+        510,
+        670
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Start here · Audio.cpp",
+      "properties": {},
+      "widgets_values": [
+        "# Audio.cpp in TTS Audio Suite\n\nAudio.cpp is a separate program that runs audio AI models on your computer. The **Audio.cpp Multi-TTS Engine** brings those models into ComfyUI: choose a model on the engine node, then connect it to the same TTS Audio Suite nodes you already use. Your existing Suite engines and workflows still work as before.\n\nThe engine node shows what the selected model can do. Some models use built-in voices, some clone from a recording, and some also need a matching transcript. ASR models vary too: one might return plain text, while another can provide word timestamps or identify speakers. Use **Filters** to search by model name or capability. Features depend on the selected model and package, not just the engine node.\n\n## What you can try in this workflow\n\n1. **TTS Text — turn a script into speech.** Edit the sample text, choose a narrator, or use `[Character]` tags to switch voices between lines.\n2. **TTS from SRT — turn subtitles into speech.** Edit the sample SRT to hear how the Suite places generated speech on a timeline. This shares the same PocketTTS Small model as the first example.\n3. **Voice Conversion — change how a recording sounds.** The **source** provides what is said; the **target** provides the voice you want it to sound like.\n4. **ASR Transcription — turn a recording into text.** Follow the note beside **Load Audio** to enable this branch and use your own recording. It starts bypassed so you can run the other examples without uploading anything.\n5. **Timed Subtitles — turn a transcript into SRT.** When the ASR model provides usable timestamps, the SRT Builder turns them into readable subtitle cues. See the note in that group about checking timing on Audio.cpp v0.9.7.\n\n## First-time setup\n\nOn Windows, click **Setup** on any Audio.cpp engine, choose **Install with ComfyUI Manager**, and restart ComfyUI when prompted. Then refresh the browser tab. If Audio.cpp is already set up for the Suite, you can skip this step.\n\nThe runtime and the models are separate downloads. With **auto-download model** enabled, a missing package downloads the first time you run its branch. Already-installed packages are reused. This workflow uses three smaller packages—about **556 MiB total for all five examples**, not including the runtime.\n\n[Setup guide](https://github.com/diodiogod/TTS-Audio-Suite#optional-audiocpp-setup) · [Model catalog and capabilities](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/AUDIO_CPP_MODELS.md)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 19,
+      "type": "Reroute",
+      "pos": [
+        -1600,
+        1480
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 127
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "TTS_ENGINE",
+          "links": [
+            116
+          ]
+        }
+      ],
+      "title": "Shared PocketTTS engine",
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      }
+    },
+    {
+      "id": 26,
+      "type": "AudioCppEngineNode",
+      "pos": [
+        -2140,
+        360
+      ],
+      "size": [
+        360,
+        429
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            124,
+            127
+          ]
+        }
+      ],
+      "title": "Audio.cpp · PocketTTS Small (shared by 1 & 2)",
+      "properties": {
+        "Node name for S&R": "AudioCppEngineNode"
+      },
+      "widgets_values": [
+        "auto",
+        "pocket_tts_small",
+        "pocket_tts_small_english_18m_refl_f32",
+        "auto",
+        "auto",
+        0,
+        4,
+        "auto",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0,
+        -1,
+        "{}",
+        false,
+        true,
+        false,
+        "Custom Character Switching"
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 27,
+      "type": "AudioCppEngineNode",
+      "pos": [
+        -2110,
+        2330
+      ],
+      "size": [
+        360,
+        381
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            128
+          ]
+        }
+      ],
+      "title": "Audio.cpp · MioCodec Q8_0",
+      "properties": {
+        "Node name for S&R": "AudioCppEngineNode"
+      },
+      "widgets_values": [
+        "auto",
+        "miocodec",
+        "miocodec_q8_0",
+        "auto",
+        "auto",
+        0,
+        4,
+        "auto",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0,
+        -1,
+        "{}",
+        false,
+        true,
+        false,
+        "Custom Character Switching"
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 28,
+      "type": "AudioCppEngineNode",
+      "pos": [
+        -2100,
+        3210
+      ],
+      "size": [
+        370,
+        405
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            146
+          ]
+        }
+      ],
+      "title": "Audio.cpp · Kroko Community Q8_0",
+      "properties": {
+        "Node name for S&R": "AudioCppEngineNode"
+      },
+      "widgets_values": [
+        "auto",
+        "kroko_asr",
+        "kroko_asr_community_q8_0",
+        "auto",
+        "auto",
+        0,
+        4,
+        "auto",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        -1,
+        -1,
+        -1,
+        -1,
+        0,
+        0,
+        0,
+        -1,
+        "{}",
+        false,
+        true,
+        false,
+        "Custom Character Switching"
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 29,
+      "type": "UnifiedVoiceChangerNode",
+      "pos": [
+        -450,
+        2320
+      ],
+      "size": [
+        283.189453125,
+        146
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 128
+        },
+        {
+          "name": "source_audio",
+          "type": "*",
+          "link": 157
+        },
+        {
+          "name": "narrator_target",
+          "type": "*",
+          "link": 133
+        }
+      ],
+      "outputs": [
+        {
+          "name": "converted_audio",
+          "type": "AUDIO",
+          "links": [
+            134
+          ]
+        },
+        {
+          "name": "conversion_info",
+          "type": "STRING",
+          "links": [
+            135
+          ]
+        }
+      ],
+      "title": "Voice Changer",
+      "properties": {
+        "Node name for S&R": "UnifiedVoiceChangerNode"
+      },
+      "widgets_values": [
+        1,
+        30,
+        "smart"
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 30,
+      "type": "CharacterVoicesNode",
+      "pos": [
+        -1530,
+        2570
+      ],
+      "size": [
+        255.345703125,
+        204
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "opt_audio_input",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "opt_narrator",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            155
+          ]
+        },
+        {
+          "name": "character_name",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "reference_audio_only",
+          "type": "AUDIO",
+          "links": null
+        }
+      ],
+      "title": "Source speech · what is said",
+      "properties": {
+        "Node name for S&R": "CharacterVoicesNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "voices_examples/higgs_audio/belinda.wav",
+        "Twas the night before my birthday. Hooray! It's almost here! It may not be a holiday, but it's the best day of the year.",
+        0,
+        10.17,
+        false,
+        ""
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 32,
+      "type": "CharacterVoicesNode",
+      "pos": [
+        -1230,
+        2790
+      ],
+      "size": [
+        255.345703125,
+        204
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "opt_audio_input",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "opt_narrator",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            133
+          ]
+        },
+        {
+          "name": "character_name",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "reference_audio_only",
+          "type": "AUDIO",
+          "links": null
+        }
+      ],
+      "title": "Target voice · how it sounds",
+      "properties": {
+        "Node name for S&R": "CharacterVoicesNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "voices_examples/David_Attenborough CC3.wav",
+        "The first one who physical contact was with a female with her twins and she put a hand on the top of my head.",
+        0,
+        10.27,
+        false,
+        ""
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 35,
+      "type": "PreviewAudio",
+      "pos": [
+        10,
+        2400
+      ],
+      "size": [
+        270,
+        88
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 134
+        }
+      ],
+      "outputs": [],
+      "title": "Listen · converted voice",
+      "properties": {
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 36,
+      "type": "PreviewAny",
+      "pos": [
+        30,
+        2690
+      ],
+      "size": [
+        330,
+        190
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 135
+        }
+      ],
+      "outputs": [],
+      "title": "Conversion info",
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": 39,
+      "type": "LoadAudio",
+      "pos": [
+        -1580,
+        3450
+      ],
+      "size": [
+        280,
+        150
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            139
+          ]
+        }
+      ],
+      "title": "Load Audio · upload your own clip",
+      "properties": {
+        "Node name for S&R": "LoadAudio",
+        "cnr_id": "comfy-core",
+        "ver": "0.11.0"
+      },
+      "widgets_values": [
+        "",
+        null,
+        null
+      ],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 40,
+      "type": "UnifiedASRTranscribeNode",
+      "pos": [
+        -1220,
+        3210
+      ],
+      "size": [
+        310,
+        258
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "engine",
+          "type": "TTS_ENGINE",
+          "link": 146
+        },
+        {
+          "name": "audio",
+          "type": "*",
+          "link": 139
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            140,
+            144
+          ]
+        },
+        {
+          "name": "asr_timing_data",
+          "type": "STRING",
+          "links": [
+            142
+          ]
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": [
+            141
+          ]
+        }
+      ],
+      "title": "ASR Transcribe · word timing requested",
+      "properties": {
+        "Node name for S&R": "UnifiedASRTranscribeNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "5.11.4"
+      },
+      "widgets_values": [
+        "Auto",
+        "transcribe",
+        "word",
+        30,
+        0,
+        true,
+        false
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 41,
+      "type": "PreviewAny",
+      "pos": [
+        -830,
+        3150
+      ],
+      "size": [
+        414,
+        200
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 140
+        }
+      ],
+      "outputs": [],
+      "title": "Transcript",
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 42,
+      "type": "PreviewAny",
+      "pos": [
+        -850,
+        3480
+      ],
+      "size": [
+        414,
+        131
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 141
+        }
+      ],
+      "outputs": [],
+      "title": "ASR info",
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 44,
+      "type": "TextToSRTBuilderNode",
+      "pos": [
+        120,
+        3170
+      ],
+      "size": [
+        400,
+        190
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "asr_timing_data",
+          "shape": 7,
+          "type": "STRING",
+          "link": 142
+        },
+        {
+          "name": "srt_options",
+          "shape": 7,
+          "type": "SRT_OPTIONS",
+          "link": 143
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 144
+        }
+      ],
+      "outputs": [
+        {
+          "name": "srt",
+          "type": "STRING",
+          "links": [
+            145
+          ]
+        },
+        {
+          "name": "timestamps",
+          "type": "STRING",
+          "links": [
+            150
+          ]
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": [
+            151
+          ]
+        }
+      ],
+      "title": "Text to SRT Builder",
+      "properties": {
+        "Node name for S&R": "TextToSRTBuilderNode",
+        "cnr_id": "tts_audio_suite",
+        "ver": "5.11.5"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 45,
+      "type": "PreviewAny",
+      "pos": [
+        570,
+        3170
+      ],
+      "size": [
+        410,
+        840
+      ],
+      "flags": {},
+      "order": 31,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 145
+        }
+      ],
+      "outputs": [],
+      "title": "SRT Preview",
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 47,
+      "type": "SRTAdvancedOptionsNode",
+      "pos": [
+        -360,
+        3260
+      ],
+      "size": [
+        420,
+        886
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "srt_options",
+          "type": "SRT_OPTIONS",
+          "links": [
+            143
+          ]
+        }
+      ],
+      "title": "Subtitle options · Broadcast",
+      "properties": {
+        "Node name for S&R": "SRTAdvancedOptionsNode"
+      },
+      "widgets_values": [
+        "Broadcast",
+        "smart",
+        false,
+        false,
+        "Auto",
+        42,
+        2,
+        6,
+        1,
+        0.6,
+        17,
+        true,
+        1500,
+        2,
+        0.6,
+        12,
+        2,
+        0.4,
+        true,
+        1,
+        true,
+        2,
+        2,
+        true,
+        3,
+        3,
+        "a,an,the,to,of,and,or,im,i'm,you,you're,we,they,he,she,it",
+        true,
+        2,
+        1.5,
+        true,
+        1.2,
+        "what,why,how,where,who,which,when",
+        true,
+        true,
+        false,
+        ""
+      ]
+    },
+    {
+      "id": 48,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        -1570,
+        740
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            147
+          ]
+        }
+      ],
+      "title": "Text · character and parameter tags",
+      "properties": {
+        "Node name for S&R": "StringMultilineTagEditor",
+        "ttsTagEditorInlineEngine": "higgs_audio_v3",
+        "ttsTagEditorSegmentEngine": "",
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24"
+      },
+      "widgets_values": [
+        "On Tuesdays, the pigeons held parliament.\n[female_01|seed:42] They debated the ethics of breadcrumbs and the metaphysics of flight.\n[male_01] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n[narrator] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 51,
+      "type": "PreviewAny",
+      "pos": [
+        1410,
+        3180
+      ],
+      "size": [
+        410,
+        840
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 151
+        }
+      ],
+      "outputs": [],
+      "title": "Subtitle builder info",
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 52,
+      "type": "PreviewAny",
+      "pos": [
+        990,
+        3170
+      ],
+      "size": [
+        410,
+        840
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 150
+        }
+      ],
+      "outputs": [],
+      "title": "Word timestamps",
+      "properties": {
+        "Node name for S&R": "PreviewAny",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.59"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 53,
+      "type": "MarkdownNote",
+      "pos": [
+        -2150,
+        1590
+      ],
+      "size": [
+        475,
+        250
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "SRT · put speech on a timeline",
+      "properties": {},
+      "widgets_values": [
+        "### SRT → speech\n\nThis group uses the **same PocketTTS model** as TTS Text. Edit the supplied cue text or paste your own SRT. Put a character tag at the start of a cue to choose its voice.\n\nThis is the reverse of **Timed Subtitles** below: here the SRT is the input, and the output is audio. The Suite handles cue timing and silence between cues."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 54,
+      "type": "MarkdownNote",
+      "pos": [
+        -2690,
+        2460
+      ],
+      "size": [
+        500,
+        200
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Voice conversion · choose two recordings",
+      "properties": {},
+      "widgets_values": [
+        "### Source + target → converted speech\n\nThe two **Character Voices** nodes use bundled voices so you can try conversion immediately. Swap either for **Load Audio**: connect the recording you want to convert to `source_audio`, and the voice whose sound you want to match to `narrator_target`. Start with one pass."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 55,
+      "type": "MarkdownNote",
+      "pos": [
+        -2670,
+        3280
+      ],
+      "size": [
+        380,
+        210
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "ASR · start here after loading audio",
+      "properties": {},
+      "widgets_values": [
+        "### Bring your own audio\n\nSet **Load Audio** and **Transcript** to **Always** (right-click → Mode), then pick a recording and queue. No ASR audio is included. For timed subtitles, also set **SRT Preview** to **Always** and leave `timestamps` set to **word**."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 56,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        3550
+      ],
+      "size": [
+        475,
+        270
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Timing caveat · Audio.cpp v0.9.7",
+      "properties": {},
+      "widgets_values": [
+        "### Check the timing before exporting\n\nOn **Audio.cpp v0.9.7**, some ASR models can return timestamps that end too early even when the text is correct. This was reproduced with Fluid Speech Pro on 48 kHz audio; other models may be affected. [Upstream issue #1562](https://github.com/0xShug0/audio.cpp/issues/1562)\n\nCompare the last cue with the last spoken line in your file. If it ends too early, use the **Transcript** output for now. Changing the subtitle profile does not fix wrong model timestamps."
+      ],
+      "color": "#633",
+      "bgcolor": "#844"
+    },
+    {
+      "id": 57,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        3880
+      ],
+      "size": [
+        475,
+        250
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "SRT formatting · optional",
+      "properties": {},
+      "widgets_values": [
+        "### Format timed text\n\nThe builder combines the transcript and `asr_timing_data`. **Subtitle options** controls line lengths and cue splitting. Try a TTS-ready profile if you plan to feed the subtitles into **TTS SRT** above.\n\nAdjusting the layout does not need fresh transcription while the ASR cache is enabled and the ASR inputs stay the same."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 58,
+      "type": "LoadAudio",
+      "pos": [
+        -1530,
+        2390
+      ],
+      "size": [
+        270,
+        136
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            153
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadAudio"
+      },
+      "widgets_values": [
+        "",
+        null,
+        ""
+      ]
+    },
+    {
+      "id": 59,
+      "type": "Reroute",
+      "pos": [
+        -1170,
+        2390
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 153
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "AUDIO",
+          "links": null
+        }
+      ],
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      }
+    },
+    {
+      "id": 60,
+      "type": "Reroute",
+      "pos": [
+        -1170,
+        2460
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 155
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            156
+          ]
+        }
+      ],
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      }
+    },
+    {
+      "id": 61,
+      "type": "Reroute",
+      "pos": [
+        -1040,
+        2420
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 156
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            157
+          ]
+        }
+      ],
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      }
+    }
+  ],
+  "links": [
+    [
+      106,
+      5,
+      0,
+      8,
+      2,
+      "STRING"
+    ],
+    [
+      109,
+      7,
+      0,
+      9,
+      0,
+      "AUDIO"
+    ],
+    [
+      110,
+      8,
+      0,
+      10,
+      0,
+      "AUDIO"
+    ],
+    [
+      116,
+      19,
+      0,
+      8,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      124,
+      26,
+      0,
+      7,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      126,
+      3,
+      0,
+      7,
+      1,
+      "NARRATOR_VOICE"
+    ],
+    [
+      127,
+      26,
+      0,
+      19,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      128,
+      27,
+      0,
+      29,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      133,
+      32,
+      0,
+      29,
+      2,
+      "NARRATOR_VOICE"
+    ],
+    [
+      134,
+      29,
+      0,
+      35,
+      0,
+      "AUDIO"
+    ],
+    [
+      135,
+      29,
+      1,
+      36,
+      0,
+      "STRING"
+    ],
+    [
+      139,
+      39,
+      0,
+      40,
+      1,
+      "AUDIO"
+    ],
+    [
+      140,
+      40,
+      0,
+      41,
+      0,
+      "STRING"
+    ],
+    [
+      141,
+      40,
+      2,
+      42,
+      0,
+      "STRING"
+    ],
+    [
+      142,
+      40,
+      1,
+      44,
+      0,
+      "STRING"
+    ],
+    [
+      143,
+      47,
+      0,
+      44,
+      1,
+      "SRT_OPTIONS"
+    ],
+    [
+      144,
+      40,
+      0,
+      44,
+      2,
+      "STRING"
+    ],
+    [
+      145,
+      44,
+      0,
+      45,
+      0,
+      "STRING"
+    ],
+    [
+      146,
+      28,
+      0,
+      40,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      147,
+      48,
+      0,
+      7,
+      2,
+      "STRING"
+    ],
+    [
+      150,
+      44,
+      1,
+      52,
+      0,
+      "STRING"
+    ],
+    [
+      151,
+      44,
+      2,
+      51,
+      0,
+      "STRING"
+    ],
+    [
+      153,
+      58,
+      0,
+      59,
+      0,
+      "AUDIO"
+    ],
+    [
+      155,
+      30,
+      0,
+      60,
+      0,
+      "NARRATOR_VOICE"
+    ],
+    [
+      156,
+      60,
+      0,
+      61,
+      0,
+      "NARRATOR_VOICE"
+    ],
+    [
+      157,
+      61,
+      0,
+      29,
+      1,
+      "NARRATOR_VOICE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 2,
+      "title": "1 · TTS Text",
+      "bounding": [
+        -1620,
+        160,
+        2260,
+        1230
+      ],
+      "color": "#8A8",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "2 · TTS from SRT",
+      "bounding": [
+        -1620,
+        1430,
+        2250,
+        780
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "3 · Voice Conversion",
+      "bounding": [
+        -1620,
+        2250,
+        2250,
+        780
+      ],
+      "color": "#88A",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "4 · ASR Transcription",
+      "bounding": [
+        -1620,
+        3080,
+        1220,
+        1110
+      ],
+      "color": "#8AA",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 7,
+      "title": "5 · Timed Subtitles",
+      "bounding": [
+        -370,
+        3080,
+        2200,
+        1120
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.38.13",
+    "workflowRendererVersion": "LG",
+    "ds": {
+      "scale": 0.19487171000000125,
+      "offset": [
+        5168.475331575188,
+        1200.3525104992657
+      ]
+    }
+  },
+  "version": 0.4
+}

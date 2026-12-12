@@ -5,6 +5,499 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.11] - 2026-12-11
+
+### Fixed
+
+- Corrected the package ID in 19 bundled example workflows so ComfyUI Manager can find TTS Audio Suite when their nodes are missing. (#403)
+
+## [6.0.10] - 2026-12-11
+
+### Fixed
+
+- The Multiline TTS Tag Editor displays its full controls in ComfyUI Vue Nodes and restores the saved script when reopening a workflow. (#399)
+
+## [6.0.9] - 2026-12-11
+
+### Fixed
+
+- Higgs Audio v3 preserves decoded waveform peaks in its float output, including samples above full scale. (#402)
+- Higgs Audio v3 skips incomplete end-of-stream codec frames and preserves the preceding complete audio.
+
+## [6.0.8] - 2026-12-10
+
+### Fixed
+
+- Unified ASR Transcribe now requests word timestamps automatically from Audio.cpp models that declare the option, including Cohere Transcribe 2. Word timings are kept when diarization is requested but the model returns no speaker turns.
+
+## [6.0.7] - 2026-12-09
+
+### Fixed
+
+- ChatterBox Classic and Official 23-Lang TTS Text now honor pause tags when switching characters or languages. Leading, middle, trailing, and consecutive pauses are preserved, and pause-only prompts render silence.
+
+## [6.0.6] - 2026-12-08
+
+### Fixed
+
+- Audio.cpp no longer gets stuck on the bundled model list when its runtime is busy. The Suite retries, so installed families such as CosyVoice3 can reappear in the model filters without reinstalling or downloading anything.
+
+## [6.0.5] - 2026-12-08
+
+### Added
+
+- Audio.cpp Setup can check official stable releases for the selected build and update the runtime independently of Suite releases. Use **Update with Manager** when permitted, or copy the `install.py --audio-cpp-only` command to update just Audio.cpp without reinstalling Suite dependencies.
+
+### Changed
+
+- The updater verifies the official archives before replacing the managed program, keeps no spare runtime, and leaves model files and separately installed executables untouched. If unpacking fails, a retry can reuse the verified archives.
+- After a ComfyUI restart, the Audio.cpp picker reads the installed runtime’s catalog. New model packages for tasks the Suite already supports can appear without a Suite update or new documentation.
+
+## [6.0.4] - 2026-12-08
+
+### Changed
+
+- Audio.cpp Setup shows color-coded status messages and puts **Install without Manager** next to the Manager option. Manual setup now gives users a copyable Windows PowerShell or Linux command that uses ComfyUI’s Python environment without needing to activate it.
+
+### Fixed
+
+- Audio.cpp Setup distinguishes confirmed Manager security refusals from other failures, links to the official security settings guide, and opens the manual steps when Manager can’t complete setup. No security settings need to change for manual setup.
+
+## [6.0.3] - 2026-12-08
+
+### Fixed
+
+- Audio.cpp Setup can now use both standalone and built-in ComfyUI Manager, including the built-in Manager’s legacy UI mode. If Manager is unavailable or can’t complete setup, the dialog shows how to opt in and run the Suite installer manually without creating a config file.
+
+## [6.0.2] - 2026-12-08
+
+### Fixed
+
+- Prevent ComfyUI startup failures caused by Gradio downgrading Hugging Face Hub. The Suite installer skips Gradio and repairs Hub when its version conflicts with Transformers.
+- Remove the false missing-package warning for bundled F5-TTS.
+- Verify Chinese and English text normalization for IndexTTS and use wetext on Linux when WeTextProcessing cannot initialize.
+- Protect stable ONNX and installed NumPy, PyTorch, and rotary embedding versions during optional audio-separator setup. Bundled Vocal Removal provides a fallback, including fixes for the KaraFan import and NumPy boolean compatibility.
+
+### Changed
+
+- Report missing librosa as an expected step on fresh installs and clarify that system eSpeak enables IPA mode in the Phoneme Text Normalizer node.
+
+## [6.0.1] - 2026-12-08
+
+### Added
+
+- Add experimental Audio.cpp setup for Linux x86-64 through ComfyUI Manager. It is opt-in and installs the CPU Portable build only. End-to-end setup in ComfyUI on Linux is not yet verified; for Linux GPU use, configure an existing Audio.cpp executable or server.
+
+### Changed
+
+- Clarify the Audio.cpp connection-mode tooltip and setup guide, including how to reuse model folders and when the Suite can download models or show the **On disk** badge.
+
+## [6.0.0] - 2026-12-07
+
+### Added
+
+- Added the optional **Audio.cpp Multi-TTS Engine**. Use Audio.cpp models with the existing **TTS Text**, **TTS SRT**, **ASR Transcribe**, and **Voice Changer** nodes. Native Suite engines and their existing workflows do not require Audio.cpp or any migration.
+- Browse the installed runtime's catalog with task and capability filters, model details, estimated downloads, and an **On disk** indicator. The documented snapshot covers 105 model families and 368 selectable packages, not all of which have been tested in the Suite. Compatible weights already in configured model folders are reused.
+- On Windows, use **Setup** on the Audio.cpp engine to opt in through ComfyUI Manager, then restart ComfyUI. Advanced users can configure an existing executable or external server. Runtime setup is separate from model downloads.
+- Use native multi-speaker dialogue in TTS Text and compatible SRT cues on supported models. A backslash before a model-native bracket cue passes it through without interpreting it as a Suite character or pause tag.
+- Added an **Audio.cpp Integration** example workflow with small packages for TTS, SRT-to-speech, voice conversion, transcription, and timed subtitles. The workflow notes a known timestamp caveat for some ASR models on the managed Audio.cpp v0.9.7.
+
+## [5.12.2] - 2026-12-04
+
+### Fixed
+
+- Fix a ComfyUI Portable installation failure caused by the FFmpeg helper import (#397).
+
+## [5.12.1] - 2026-12-03
+
+### Fixed
+
+- Fixed a ComfyUI sampler crash that could occur when starting image generation while a TTS Audio Suite model was still loaded. [PR #395](https://github.com/diodiogod/TTS-Audio-Suite/pull/395)
+
+### Changed
+
+- Clarified the README listing for the GigaAM ASR integration example and marked it as introduced in v5.12.0.
+
+## [5.12.0] - 2026-12-01
+
+### Added
+
+- Add GigaAM to **ASR Transcribe**, with Multilingual-v2 (21 languages) and v4 CTC (Russian and English). Thanks @ai-babai for the integration (#389).
+  - Auto uses PyTorch on CUDA and ONNX for text-only CPU runs. Word timestamps use PyTorch on either device. PyTorch also provides raw and formatted transcripts and detects speech in long recordings.
+  - Suite setup installs the GigaAM runtime. Model weights download on first use, the engine shows which weights are installed, and the ComfyUI terminal reports live progress and iteration rates.
+  - The GigaAM example workflow shows the transcript and timed subtitles through **Text to SRT Builder** and **SRT Advanced Options**.
+
+### Changed
+
+- Suite setup uses working system FFmpeg or installs a bundled fallback. GigaAM and SRT stretching share the fallback. SRT stretching can still use the phase vocoder if FFmpeg is unavailable.
+
+## [5.11.5] - 2026-11-29
+
+### Fixed
+
+- Model downloads show a consistent banner in the ComfyUI log with the model name, repository, and destination. Hugging Face CLI downloads also report when each file starts and finishes (#390).
+
+## [5.11.4] - 2026-11-27
+
+### Fixed
+
+- Dots TTS now starts with TorchAudio 2.11 and newer PyTorch versions. Rerun the Suite installer after updating to pick up the patched Dots runtime (#384).
+
+## [5.11.3] - 2026-11-26
+
+### Fixed
+
+- Adapter fallbacks now report the original import error when an engine adapter fails to load. Thanks @sarankumar1325 (#388).
+
+## [5.11.2] - 2026-11-26
+
+### Fixed
+
+- Fix a Qwen3-ASR Shared Runtime startup crash when OpenSeeFace has been loaded (#387).
+
+## [5.11.1] - 2026-11-24
+
+### Added
+
+- ZONOS3-Mini can emphasize selected words in TTS Text and TTS SRT. Choose **Emphasize Text** in the multiline TTS Tag Editor or type `{words:strength}`. The ComfyUI console shows the words and strength for each chunk.
+
+## [5.11.0] - 2026-11-19
+
+### Added
+
+- Add ZONOS3-Mini to TTS Text and TTS SRT with 44.1 kHz output, 44 languages, 30 built-in voices, and voice cloning from reference audio. Thanks @Ryu1845 for the integration (#386).
+  - Choose Fast CUDA-graph inference or the Reference backend. Fast uses Triton and requires launching ComfyUI with `--disable-cuda-malloc`. Auto uses Reference when Fast is unavailable.
+  - Shape voice characteristics, delivery, and emotion with sliders, a six-axis radar, and an effect timing graph. Apply steering to individual segments with absolute or signed emotion tags.
+
+### Changed
+
+- Organize the Multiline TTS Tag Editor into Character, Parameters, and Inline Tags tabs. Character includes language selection and presets. Parameters includes IndexTTS-2 and ZONOS3-Mini steering, and Inline Tags contains engine-specific speech cues.
+- Allow up to 20,000 characters per TTS Text chunk, with a default of 400.
+
+### Fixed
+
+- Keep explicit pauses at the requested duration when combining chunks. Split long sentences and oversized words at the configured chunk limit.
+- Resolve `uk` to Ukrainian. Use `en-gb` for British English in ZONOS3-Mini.
+
+## [5.10.9] - 2026-11-14
+
+### Fixed
+
+- Fix Shared Runtime installation failing with `No module named 'utils.runtimes'` on Windows Portable Python (#382).
+- Fix MOSS-TTS 1.7B generation failures with newer Transformers releases (#381).
+
+## [5.10.8] - 2026-11-05
+
+### Changed
+
+- Update IndexTTS streaming and low-VRAM tooltips
+
+### Fixed
+
+- Fix IndexTTS streaming generation failures
+- Fix IndexTTS crashes when stream_return is enabled
+
+### Removed
+
+- Remove the unused more_segment_before control while preserving saved workflows
+## [5.10.7] - 2026-10-31
+
+### Changed
+
+- Improve Silent Speech Analyzer phrase grouping across brief mouth closures
+- Update MediaPipe installation to preserve existing NumPy and OpenCV packages
+- Update viseme and word-prediction descriptions to clarify experimental limitations
+
+### Fixed
+
+- Fix Silent Speech Analyzer compatibility with current MediaPipe releases
+- Fix OpenSeeFace video previews and crashes when word prediction is enabled
+- Fix Silent Speech Analyzer cached timing and movement outputs when filter settings change
+## [5.10.6] - 2026-10-31
+
+### Fixed
+
+- Fix TTS Audio Suite installation unnecessarily downgrading compatible NumPy 2.3+ environments
+- Fix TTS Audio Suite audio dependency checks while retaining the NumPy major-version compatibility boundary
+- Fix Step Audio EditX and OpenSeeFace use of removed NumPy aliases
+- Fix VoiceFixer startup and model downloads when ComfyUI launches without activating its Python environment
+- Fix ChatterBox, F5-TTS, Higgs Audio 2, RVC and VibeVoice bundled imports and preserve ComfyUI utility modules
+## [5.10.5] - 2026-10-24
+
+### Fixed
+
+- Fix TTS Text narrator dropdown showing only none when another extension registers nonstandard model-folder metadata (#375)
+- Fix shared model-path validation failing during OmniVoice loading in affected installations while preserving file-access restrictions
+## [5.10.4] - 2026-10-17
+
+### Fixed
+
+- Fix IndexTTS-2 and IndexTTS-2.5 retaining GPU memory after unloading (PR #373, thanks @wandermyz)
+- Fix IndexTTS-2 low-VRAM mode loading all model components onto the GPU after a reload
+- Fix IndexTTS accelerated generation keeping extra GPU memory occupied after unloading
+## [5.10.3] - 2026-10-15
+
+### Added
+
+- Add MOSS-TTS live INT8 and 4-bit NF4 quantization to reduce GPU memory use with existing checkpoints
+- Add MOSS-TTS quantization options for speech, TTSD dialogue, Voice Designer, and Sound Effects v1
+
+### Changed
+
+- Improve MOSS-TTS quantized model unloading and reloading while preserving existing workflow settings
+## [5.10.2] - 2026-10-10
+
+### Added
+
+- Add Voice Capture playback, waveform preview, and start/end trimming controls
+
+### Changed
+
+- Improve Voice Capture so recording saves a clip without running the workflow
+- Update Voice Capture workflows to use the saved clip only when the user clicks Run; existing workflows need an initial recording
+
+### Fixed
+
+- Fix Voice Capture unused bottom space and allow resizing down to the preview controls
+## [5.10.1] - 2026-10-10
+
+### Fixed
+
+- Fix Voice Capture reusing an old recording when running an unchanged workflow
+- Fix Voice Capture requiring a setting change before recording again
+## [5.10.0] - 2026-10-09
+
+### Added
+
+- Shared Runtime installation controls and suite security improvements
+- Add automatic Shared Runtime setup during TTS Audio Suite installation and updates, with a ComfyUI setting and file option to skip it.
+
+### Changed
+
+- Improve runtime behavior so workflows use prepared environments without installing Python packages.
+- Improve file access and model loading across TTS, voice conversion, audio tools, and training to reject unsafe paths and executable checkpoint objects while keeping supported weight formats.
+
+### Fixed
+
+- Fix Registry packages missing guides and workflows with Unicode filenames, and exclude development-only files from published packages.
+
+### Removed
+
+- Remove Dedicated Runtime choices from Qwen3-TTS and Step Audio EditX; existing workflows migrate to Shared Runtime without moving other settings.
+## [5.9.3] - 2026-10-08
+
+### Fixed
+
+- Fix isolated TTS worker startup failures from conflicting Python modules
+- Fix Qwen3-TTS and Voice Design failing on first use or after Step Audio EditX with utils is not a package
+- Fix conflicting module paths affecting all isolated TTS and ASR workers
+- Fix isolated workers losing ComfyUI imports when their working directory changes
+- Fix Step Audio EditX importing bundled modules during model discovery
+- Fix Step Audio EditX CPU and MPS device patch not targeting the bundled encoder
+## [5.9.2] - 2026-10-04
+
+### Fixed
+
+- Fix Classic ChatterBox crashing during short or consecutive speech segments (PR #368, thanks @melayyoub)
+- Fix Classic ChatterBox short segments being replaced with silence by the old workaround
+- Fix ChatterBox Classic and Official 23-Lang unclear failures when generation produces no usable speech; report a clear error instead
+
+### Removed
+
+- Remove Classic ChatterBox's old protection template and automatic short-text padding from Text and SRT; existing workflows remain compatible
+## [5.9.1] - 2026-10-04
+
+### Fixed
+
+- Fix ChatterBox Classic SRT cache reuse during character and language switching
+- Fix unnecessary language model loading when ChatterBox Classic SRT speech is already cached
+- Fix ChatterBox Classic pause processing ignoring the disabled audio-cache setting
+## [5.9.0] - 2026-10-03
+
+### Added
+
+- Add Step Audio EditX checkpoint selection and expanded sound editing
+- Add dated 2026-01-23 and 2025-11-28 Step Audio EditX model choices with separate downloads
+- Add expanded Step Audio EditX sound tags, including giggle, chuckle, clears throat, and new vocal reactions
+- Add new Step Audio EditX sounds plus fear and humour emotions to the Multiline TTS Tag Editor
+
+### Changed
+
+- Improve Step Audio EditX model documentation and editor help while preserving existing workflow widget order and installed weights
+
+### Fixed
+
+- Fix Step Audio EditX Audio Editor ignoring the connected engine's selected model
+- Fix stale Step Audio EditX edits when changing models or generation settings
+- Fix ChatterBox v2/v3 native sound tags being treated as Step Audio EditX edits
+## [5.8.11] - 2026-09-19
+
+### Added
+
+- Add Multiline TTS Tag Editor globe language picker
+- Add an animated globe for choosing and swapping languages
+- Add realistic simplified continent outlines and smooth travel between language locations
+- Add square language buttons with a resizable layout that remembers its size
+
+### Changed
+
+- Improve language selection from the node's left panel
+## [5.8.10] - 2026-09-04
+
+### Fixed
+
+- Fix Step Audio EditX failing when its speech recognition model is missing
+- Remove unused dependency constraints that could break installation on newer Python versions
+- Improve Echo-TTS and FAISS dependency handling through the extension installer
+## [5.8.9] - 2026-09-03
+
+### Fixed
+
+- Fix TTS model discovery when extra_model_paths.yaml defines a shared TTS directory
+- Fix local ComfyUI models/TTS installations being hidden by shared storage configuration.
+- Fix download path ordering so the configured default directory remains preferred.
+## [5.8.8] - 2026-08-31
+
+### Added
+
+- Clarify that parallel workers are available only for ChatterBox Classic
+- Prevent unsupported TTS engines from entering experimental parallel processing
+
+### Changed
+
+- Improve legacy ChatterBox parallel-worker guidance
+- Explain that the option is not true model batching and may not improve speed
+## [5.8.7] - 2026-08-28
+
+### Added
+
+- Add native Transformers 5 support for VibeVoice and KugelAudio
+- Run VibeVoice and KugelAudio directly in the main ComfyUI environment
+
+### Fixed
+
+- Fix VibeVoice 1.5B and KugelAudio model loading and generation on current ComfyUI installations
+- Remove misleading compatibility warnings during VibeVoice loading and generation
+
+### Removed
+
+- Remove the VibeVoice runtime isolation setting
+## [5.8.6] - 2026-08-28
+
+### Changed
+
+- Improve Vocal Removal cache hashing without temporary WAV encoding
+
+### Fixed
+
+- Fix Vocal Removal crashing before audio separation on systems with incompatible SoundFile virtual I/O
+## [5.8.5] - 2026-08-26
+
+### Added
+
+- Add support for loading RVC models from nested folders
+- Add automatic matching for index files stored beside nested RVC models
+- Preserve support for the existing shared RVC index folder
+
+### Changed
+
+- Improve RVC character model organization
+## [5.8.4] - 2026-08-21
+
+### Added
+
+- Keep the example workflow reliable by disabling DeepSpeed by default
+- Automatically use standard inference when the optional DeepSpeed path is unsupported
+
+### Fixed
+
+- Fix IndexTTS DeepSpeed failures
+## [5.8.3] - 2026-08-18
+
+### Changed
+
+- Improve long-running ChatterBox session stability
+
+### Fixed
+
+- Fix ChatterBox generations degrading after extended use
+- Fix English ChatterBox returning very short audio after many generations
+- Fix Official 23-Lang v1/v2 accumulating background processing hooks
+## [5.8.2] - 2026-08-18
+
+### Added
+
+- Keep trained adapters visible and selectable with the matching community model
+
+### Fixed
+
+- Fix MOSS Voice Acting LoRA selection
+- Fix LoRA controls appearing unavailable when the LAION Voice Acting 8B model is selected
+## [5.8.1] - 2026-08-11
+
+### Added
+
+- Add MOSS-TTS community voice-acting model support
+- Add the clearly labeled LAION Voice Acting 8B community model with automatic download
+- Add compatible local full-checkpoint discovery from the MOSS model folder
+- Support experimental LoRA training with the LAION community checkpoint
+
+### Changed
+
+- Improve errors for unsupported local MOSS model layouts
+## [5.8.0] - 2026-08-11
+
+### Added
+
+- Add IndexTTS 2.5 as a new version of the existing IndexTTS engine
+- Add Chinese, English, Japanese, Spanish, and Arabic generation
+- Add explicit per-segment language switching for IndexTTS 2.5
+- Add official duration-factor and text-normalization controls
+- Keep IndexTTS 2.0 available for workflows that prefer its voice resemblance
+
+### Fixed
+
+- Fix stale audio or models when switching between IndexTTS 2.0 and 2.5
+## [5.7.0] - 2026-08-10
+
+### Added
+
+- Add integrated DramaBox LoRA model training
+- Add dataset preparation and training controls for DramaBox voice adapters
+- Add live training progress and loss reporting in the Model Training panel
+- Add DramaBox LoRA loading and adjustable adapter strength for inference
+- Add a ready-to-use DramaBox LoRA training workflow and guide
+
+### Changed
+
+- Improve shared speech-clip dataset staging for model training
+## [5.6.5] - 2026-08-03
+
+### Fixed
+
+- Fix MOSS-TTS training settings in saved workflows
+- Fix existing MOSS Dataset Prep workflows loading values into the wrong fields
+- Fix invalid validation split and preparation batch size errors after updating
+- Fix MOSS training tensor shape errors caused by shifted codec settings
+## [5.6.4] - 2026-08-03
+
+### Added
+
+- Add MOSS-TTS training dataset folder support
+- Add direct loading of matching audio and transcript files from a folder
+- Support WAV, FLAC, MP3, OGG, and M4A training clips
+- Add optional recursive scanning for datasets organized into subfolders
+- Preserve existing JSONL manifest workflows
+## [5.6.3] - 2026-08-01
+
+### Changed
+
+- Improve runtime availability checks so package startup code is not executed during installation
+
+### Fixed
+
+- Fix TTS Audio Suite installer validation failures
+- Fix ComfyUI Desktop installation failing on supported PyTorch and TorchAudio combinations
 ## [5.6.2] - 2026-07-30
 
 ### Changed

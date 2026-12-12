@@ -32,7 +32,7 @@ base_spec.loader.exec_module(base_module)
 # Import the base class
 BaseTTSNode = base_module.BaseTTSNode
 
-from utils.text.chunking import ImprovedChatterBoxChunker
+from utils.text.chunking import ImprovedChatterBoxChunker, MAX_CHARS_PER_CHUNK
 from utils.audio.processing import AudioProcessingUtils
 from utils.voice.discovery import (
     get_available_voices,
@@ -85,7 +85,12 @@ class UnifiedTTSTextNode(BaseTTSNode):
 [Alice] Hi there! I'm Alice speaking with the selected TTS engine.
 [Bob] And I'm Bob! This works with any TTS engine.
 Back to the main narrator voice for the conclusion.""",
-                    "tooltip": "Text to convert to speech. Use [Character] tags for voice switching. Characters not found in voice folders will use the narrator voice."
+                    "tooltip": (
+                        "Text to convert to speech. Use [Character] tags for voice switching. "
+                        "Characters not found in voice folders will use the narrator voice.\n\n"
+                        r"Audio.cpp only: Type \[laughs] to send [laughs] to the model instead of switching characters. "
+                        "Use cues supported by the selected model."
+                    ),
                 }),
                 "narrator_voice": (reference_files, {
                     "default": "none",
@@ -105,8 +110,8 @@ Back to the main narrator voice for the conclusion.""",
                     "tooltip": "Enable text chunking for long texts. When enabled, long texts are split into smaller chunks for more stable generation."
                 }),
                 "max_chars_per_chunk": ("INT", {
-                    "default": 400, "min": 100, "max": 1000, "step": 50,
-                    "tooltip": "Maximum characters per chunk when chunking is enabled. Smaller chunks = more stable but potentially less coherent speech."
+                    "default": 400, "min": 100, "max": MAX_CHARS_PER_CHUNK, "step": 50,
+                    "tooltip": "Maximum characters per chunk when chunking is enabled. Default: 400. Increase for engines that support long-form generation; smaller chunks can improve stability. Character counts do not set an audio duration, and the engine's own context and generation limits still apply. Character, parameter and pause tags can create shorter segments. Engines using their own chunking settings may ignore this value."
                 }),
                 "chunk_combination_method": (["auto", "concatenate", "silence_padding", "crossfade"], {
                     "default": "auto",
@@ -122,7 +127,7 @@ Back to the main narrator voice for the conclusion.""",
                 }),
                 "batch_size": ("INT", {
                     "default": 0, "min": 0, "max": 32, "step": 1,
-                    "tooltip": "Parallel processing workers. 0-1 = sequential (recommended for most cases), 2+ = streaming mode. Note: Streaming may be slower than sequential for small texts. F5-TTS doesn't support streaming yet."
+                    "tooltip": "Legacy parallel workers for ChatterBox Classic only. 0-1 = sequential (recommended). Values above 1 process separate text segments concurrently; this is not true model batching, usually provides little or no speed benefit, and may use more VRAM. Unsupported for other TTS engines."
                 }),
             }
         }
@@ -244,6 +249,11 @@ Back to the main narrator voice for the conclusion.""",
                 stable_params['model_variant'] = config.get('model_variant', 'OmniVoice')
                 stable_params['dtype'] = config.get('dtype', 'auto')
 
+            if engine_type == "zonos3_mini":
+                stable_params['model_variant'] = config.get('model_variant', 'ZONOS3-Mini')
+                stable_params['dtype'] = config.get('dtype', 'auto')
+                stable_params['engine'] = config.get('engine', 'auto')
+
             # For MOSS-TTS, include model identity and load-time options.
             if engine_type == "moss_tts":
                 stable_params['model_variant'] = config.get('model_variant', 'MOSS-TTS-Local-Transformer')
@@ -257,8 +267,29 @@ Back to the main narrator voice for the conclusion.""",
                 stable_params['dtype'] = config.get('dtype', 'auto')
                 stable_params['attention'] = config.get('attention', 'auto')
 
-            # For IndexTTS-2, include low_vram in cache key since it requires model reload
+            if engine_type == "audio_cpp":
+                # audio.cpp owns a persistent native server. Everything that changes
+                # that server/model session belongs in the instance cache identity;
+                # request-time sampling controls deliberately do not.
+                for key in (
+                    'connection_mode', 'server_url', 'server_model_id', 'model_id',
+                    'binary_path', 'model_path', 'model_roots', 'family',
+                    'package_id', 'task', 'backend', 'device', 'device_index',
+                    'threads', 'model_spec_override', 'load_options',
+                    'session_options', 'show_server_console',
+                ):
+                    stable_params[key] = config.get(key)
+
+            # IndexTTS 2.0 and 2.5 are distinct checkpoints/backends. Every
+            # load-time option must participate in the processor cache key or
+            # changing the engine node can silently keep the old adapter alive.
             if engine_type == "index_tts":
+                stable_params['model_path'] = config.get('model_path', 'IndexTTS-2')
+                stable_params['use_fp16'] = config.get('use_fp16', True)
+                stable_params['use_cuda_kernel'] = config.get('use_cuda_kernel')
+                stable_params['use_deepspeed'] = config.get('use_deepspeed', False)
+                stable_params['use_torch_compile'] = config.get('use_torch_compile', False)
+                stable_params['use_accel'] = config.get('use_accel', False)
                 stable_params['low_vram'] = config.get('low_vram', False)
 
             # For CosyVoice, include actual model identity and load options in cache key.
@@ -708,6 +739,40 @@ Back to the main narrator voice for the conclusion.""",
 
                 return engine_instance
 
+            elif engine_type == "zonos3_mini":
+                from engines.adapters.zonos3_mini_adapter import Zonos3MiniEngineAdapter
+                zonos3_mini_processor_path = os.path.join(nodes_dir, "zonos3_mini", "zonos3_mini_processor.py")
+                zonos3_mini_processor_spec = importlib.util.spec_from_file_location("zonos3_mini_processor_module", zonos3_mini_processor_path)
+                zonos3_mini_processor_module = importlib.util.module_from_spec(zonos3_mini_processor_spec)
+                zonos3_mini_processor_spec.loader.exec_module(zonos3_mini_processor_module)
+
+                Zonos3MiniProcessor = zonos3_mini_processor_module.Zonos3MiniProcessor
+
+                class Zonos3MiniWrapper:
+                    def __init__(self, cfg):
+                        self.config = cfg.copy()
+                        self.adapter = Zonos3MiniEngineAdapter(self.config)
+                        self.processor = Zonos3MiniProcessor(self.adapter, self.config)
+
+                    def update_config(self, new_config):
+                        self.config = new_config.copy()
+                        self.adapter.update_config(new_config)
+                        self.processor.update_config(new_config)
+
+                    def check_interrupt(self):
+                        if model_management.interrupt_processing:
+                            raise InterruptedError("ZONOS3-Mini processing interrupted by user")
+
+                engine_instance = Zonos3MiniWrapper(config)
+
+                import time
+                self._cached_engine_instances[cache_key] = {
+                    'instance': engine_instance,
+                    'timestamp': time.time()
+                }
+
+                return engine_instance
+
             elif engine_type == "qwen3_tts":
                 # Create Qwen3-TTS processor instance
                 # Use global nodes_dir (already defined at module level)
@@ -774,6 +839,48 @@ Back to the main narrator voice for the conclusion.""",
                     'timestamp': time.time()
                 }
 
+                return engine_instance
+
+            elif engine_type == "audio_cpp":
+                adapter_path = os.path.join(project_root, "engines", "adapters", "audio_cpp_adapter.py")
+                adapter_spec = importlib.util.spec_from_file_location(
+                    "audio_cpp_adapter_module", adapter_path
+                )
+                if adapter_spec is None or adapter_spec.loader is None:
+                    raise ImportError(f"Cannot load audio.cpp adapter from {adapter_path}")
+                adapter_module = importlib.util.module_from_spec(adapter_spec)
+                adapter_spec.loader.exec_module(adapter_module)
+                AudioCppEngineAdapter = adapter_module.AudioCppEngineAdapter
+                processor_path = os.path.join(nodes_dir, "audio_cpp", "audio_cpp_processor.py")
+                processor_spec = importlib.util.spec_from_file_location(
+                    "audio_cpp_processor_module", processor_path
+                )
+                if processor_spec is None or processor_spec.loader is None:
+                    raise ImportError(f"Cannot load audio.cpp processor from {processor_path}")
+                processor_module = importlib.util.module_from_spec(processor_spec)
+                processor_spec.loader.exec_module(processor_module)
+                AudioCppProcessor = processor_module.AudioCppProcessor
+
+                class AudioCppWrapper:
+                    def __init__(self, cfg):
+                        self.config = cfg.copy()
+                        self.adapter = AudioCppEngineAdapter(self.config)
+                        self.processor = AudioCppProcessor(self.adapter, self.config)
+
+                    def update_config(self, new_config):
+                        self.config = new_config.copy()
+                        self.processor.update_config(self.config)
+
+                    def check_interrupt(self):
+                        if model_management.interrupt_processing:
+                            raise InterruptedError("audio.cpp processing interrupted by user")
+
+                engine_instance = AudioCppWrapper(config)
+                import time
+                self._cached_engine_instances[cache_key] = {
+                    'instance': engine_instance,
+                    'timestamp': time.time(),
+                }
                 return engine_instance
 
             elif engine_type == "step_audio_editx":
@@ -1040,6 +1147,14 @@ Back to the main narrator voice for the conclusion.""",
             
             if not engine_type:
                 raise ValueError("TTS engine missing engine_type")
+            capabilities = TTS_engine.get("capabilities", [])
+            if capabilities and "tts" not in capabilities:
+                raise ValueError(
+                    f"Engine '{engine_type}' does not support TTS. Connect it to its compatible unified node."
+                )
+
+            from utils.streaming.streaming_coordinator import StreamingCoordinator
+            batch_size = StreamingCoordinator.normalize_legacy_batch_size(engine_type, batch_size)
 
             if config.get("model_role") == "voice_design":
                 selected_model = config.get("model_variant") or config.get("model_name") or "selected model"
@@ -1108,9 +1223,6 @@ Back to the main narrator voice for the conclusion.""",
             if not engine_instance:
                 raise RuntimeError("Failed to create engine node instance")
             
-            # IMPORTANT: Add crash protection template to config if missing (for ChatterBox)
-            if engine_type == "chatterbox" and "crash_protection_template" not in config:
-                config["crash_protection_template"] = "hmm ,, {seg} hmm ,,"
             
             # ChatterBox will automatically determine streaming vs sequential based on batch_size
             
@@ -1131,7 +1243,6 @@ Back to the main narrator voice for the conclusion.""",
                     max_chars_per_chunk=max_chars_per_chunk,
                     chunk_combination_method=chunk_combination_method,
                     silence_between_chunks_ms=silence_between_chunks_ms,
-                    crash_protection_template=config.get("crash_protection_template", "hmm ,, {seg} hmm ,,"),
                     enable_audio_cache=enable_audio_cache,
                     batch_size=batch_size
                 )
@@ -1161,11 +1272,6 @@ Back to the main narrator voice for the conclusion.""",
                 )
                 
             elif engine_type == "f5tts":
-                # F5-TTS streaming warning and fallback
-                if batch_size > 1:
-                    print(f"⚠️ F5-TTS doesn't support streaming mode yet. Falling back to sequential processing (batch_size=0)")
-                    batch_size = 0
-                
                 # F5-TTS parameters
                 # For F5-TTS we need to handle reference_audio_file vs opt_reference_audio differently
                 if opt_narrator:
@@ -1763,6 +1869,46 @@ Back to the main narrator voice for the conclusion.""",
                 formatted_audio = AudioProcessingUtils.format_for_comfyui(combined_audio, 24000)
                 result = (formatted_audio, generation_info)
 
+            elif engine_type == "zonos3_mini":
+                import re
+                from utils.audio.chunk_timing import ChunkTimingHelper
+
+                voice_mapping = {}
+                if audio_tensor is not None or audio_path:
+                    voice_mapping['narrator'] = {
+                        'audio': audio_tensor,
+                        'audio_path': audio_path,
+                    }
+
+                segment_records = engine_instance.processor.process_text(
+                    text=text,
+                    voice_mapping=voice_mapping,
+                    seed=seed,
+                    enable_chunking=enable_chunking,
+                    max_chars_per_chunk=max_chars_per_chunk,
+                    chunk_combination_method=chunk_combination_method,
+                    silence_between_chunks_ms=silence_between_chunks_ms,
+                    enable_audio_cache=enable_audio_cache
+                )
+
+                combined_audio, chunk_info = engine_instance.processor.combine_audio_segments(
+                    segments=segment_records,
+                    method=chunk_combination_method,
+                    silence_ms=silence_between_chunks_ms,
+                    original_text=text,
+                    return_info=True
+                )
+
+                total_duration = combined_audio.shape[-1] / 44100.0 if combined_audio.numel() else 0.0
+                clean_text = re.sub(r'\[.*?\]', '', text)
+
+                base_info = f"Generated {total_duration:.1f}s audio from {len(clean_text)} characters (ZONOS3-Mini, narrator: {char_display})"
+                base_info += "\n🎭 Character switching, language switching, pause tags, and native steering enabled"
+                generation_info = ChunkTimingHelper.enhance_generation_info(f"✅ {base_info}", chunk_info)
+
+                formatted_audio = AudioProcessingUtils.format_for_comfyui(combined_audio, 44100)
+                result = (formatted_audio, generation_info)
+
             elif engine_type == "moss_tts":
                 import re
                 from utils.audio.chunk_timing import ChunkTimingHelper
@@ -2133,6 +2279,52 @@ Back to the main narrator voice for the conclusion.""",
                     seed=seed
                 )
 
+            elif engine_type == "audio_cpp":
+                import re
+
+                voice_mapping = {}
+                if audio_tensor is not None or audio_path:
+                    voice_mapping['narrator'] = {
+                        'audio': audio_tensor,
+                        'audio_path': audio_path,
+                        'reference_text': reference_text or '',
+                    }
+
+                audio_segments = engine_instance.processor.process_text(
+                    text=text,
+                    voice_mapping=voice_mapping,
+                    seed=seed,
+                    enable_chunking=enable_chunking,
+                    max_chars_per_chunk=max_chars_per_chunk,
+                    enable_audio_cache=enable_audio_cache,
+                )
+                audio_result, chunk_info = engine_instance.processor.combine_audio_segments(
+                    segments=audio_segments,
+                    method=chunk_combination_method,
+                    silence_ms=silence_between_chunks_ms,
+                    original_text=text,
+                    return_info=True,
+                )
+                sample_rate = engine_instance.processor.sample_rate
+                if not sample_rate:
+                    raise RuntimeError("audio.cpp returned no sample rate")
+                clean_text = re.sub(r'\[.*?\]', '', text)
+                duration = audio_result.shape[-1] / sample_rate if audio_result.numel() else 0.0
+                family = config.get('family') or config.get('server_model_id') or 'external model'
+                base_info = (
+                    f"Generated {duration:.1f}s audio from {len(clean_text)} characters "
+                    f"(audio.cpp {family}, {sample_rate} Hz, narrator: {char_display})"
+                )
+                base_info += "\n🎭 Character switching, pause tags, and per-segment parameters supported"
+                from utils.audio.chunk_timing import ChunkTimingHelper
+                generation_info = ChunkTimingHelper.enhance_generation_info(
+                    f"✅ {base_info}", chunk_info
+                )
+                result = (
+                    AudioProcessingUtils.format_for_comfyui(audio_result, sample_rate),
+                    generation_info,
+                )
+
             else:
                 raise ValueError(f"Unknown engine type: {engine_type}")
             
@@ -2168,7 +2360,7 @@ Back to the main narrator voice for the conclusion.""",
                 raise
             if "MOSS LoRA/base model mismatch" in str(e):
                 raise
-            if engine_type == "index_tts":
+            if engine_type in {"index_tts", "audio_cpp"}:
                 raise
             if engine_type == "tada":
                 raise

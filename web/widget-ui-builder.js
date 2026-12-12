@@ -208,15 +208,30 @@ export function buildLanguageSection(state, storageKey) {
     langLabel.style.marginBottom = "5px";
     langLabel.style.fontSize = "11px";
 
+    const langRow = document.createElement("div");
+    Object.assign(langRow.style, { display: "flex", gap: "4px", marginBottom: "4px" });
+
     const langSelect = document.createElement("select");
-    langSelect.style.width = "100%";
-    langSelect.style.marginBottom = "4px";
+    langSelect.setAttribute("aria-label", "Language");
+    langSelect.style.flex = "1";
+    langSelect.style.minWidth = "0";
     langSelect.style.padding = "3px";
     langSelect.style.fontSize = "10px";
     langSelect.style.background = "#2a2a2a";
     langSelect.style.color = "#eee";
     langSelect.style.border = "1px solid #444";
     langSelect.innerHTML = "<option value=''>Select...</option>";
+
+    const langPickerBtn = document.createElement("button");
+    langPickerBtn.type = "button";
+    langPickerBtn.className = "tts-language-picker-trigger";
+    langPickerBtn.setAttribute("aria-label", "Open language globe picker");
+    langPickerBtn.title = "Choose a language on the globe";
+    langPickerBtn.textContent = "🌐";
+    Object.assign(langPickerBtn.style, {
+        flex: "0 0 auto", width: "28px", boxSizing: "border-box", padding: "0",
+        display: "grid", placeItems: "center", fontSize: "13px", cursor: "pointer",
+    });
 
     const populateLanguages = async () => {
         try {
@@ -259,6 +274,19 @@ export function buildLanguageSection(state, storageKey) {
         state.saveToLocalStorage(storageKey);
     });
 
+    langPickerBtn.addEventListener("click", async () => {
+        const { openLanguagePicker } = await import("./tag_swap_popup.js");
+        openLanguagePicker({
+            languageOptions: Array.from(langSelect.options).filter(option=>option.value).map(option=>({value:option.value,label:option.textContent})),
+            current: langSelect.value,
+            anchorRect: langPickerBtn.getBoundingClientRect(),
+            onSelect: value => {
+                langSelect.value=value;
+                langSelect.dispatchEvent(new Event("change",{bubbles:true}));
+            },
+        });
+    });
+
     const addLangBtn = document.createElement("button");
     addLangBtn.textContent = "Add Language Tag";
     addLangBtn.title = "Insert language tag [lang:] or [lang:Character] at cursor";
@@ -271,9 +299,8 @@ export function buildLanguageSection(state, storageKey) {
     addLangBtn.style.border = "1px solid #555";
     addLangBtn.style.borderRadius = "2px";
 
-    langSection.appendChild(langLabel);
-    langSection.appendChild(langSelect);
-    langSection.appendChild(addLangBtn);
+    langRow.append(langSelect, langPickerBtn);
+    langSection.append(langLabel, langRow, addLangBtn);
 
     return { langSection, langSelect, addLangBtn };
 }

@@ -65,11 +65,12 @@ Use this as the canonical list of model repositories/links for offline setup.
 |---|---|---|---|---|
 | higgs-audio-v3-tts-4b | [bosonai/higgs-audio-v3-tts-4b](https://huggingface.co/bosonai/higgs-audio-v3-tts-4b) | ~8GB | ✅ | Official 4B multilingual controllable TTS model |
 
-## IndexTTS-2
+## IndexTTS 2 / 2.5
 
 | Component | Source | Size | Auto-Download | Notes |
 |---|---|---|---|---|
 | IndexTTS-2 | [IndexTeam/IndexTTS-2](https://huggingface.co/IndexTeam/IndexTTS-2) | Multiple files | ✅ | Main TTS engine |
+| IndexTTS-2.5 | [IndexTeam/IndexTTS-2.5](https://huggingface.co/IndexTeam/IndexTTS-2.5) | ~5.49GB | ✅ | Multilingual backend with bundled codec and official feature-duration scaling |
 | w2v-bert-2.0 | [facebook/w2v-bert-2.0](https://huggingface.co/facebook/w2v-bert-2.0) | ~2GB | ✅ | Semantic feature extractor |
 | qwen0.6bemo4-merge | Included with IndexTTS-2 | Included | ✅ | Text emotion model bundle |
 
@@ -100,11 +101,28 @@ Use this as the canonical list of model repositories/links for offline setup.
 | granite-speech-4.1-2b-plus | [ibm-granite/granite-speech-4.1-2b-plus](https://huggingface.co/ibm-granite/granite-speech-4.1-2b-plus) | ~4.6GB | ✅ | Plus variant supporting native speaker diarization and word-level timestamps |
 | Qwen3-ForcedAligner-0.6B | [Qwen/Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) | N/A | ✅ | Optional custom word-level timestamps/SRT path; reused from Qwen folder |
 
+## GigaAM ASR
+
+| Component | Source | Size | Auto-Download | Notes |
+|---|---|---|---|---|
+| GigaAM Multilingual-v2 PyTorch | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/multilingual_v2_rnnt.ckpt) | ~1.58GB | ✅ | CPU or CUDA with the raw and formatted-text tokenizers |
+| GigaAM v4 CTC PyTorch | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/v4_ctc.ckpt) | ~472MB | ✅ | CPU or CUDA with both decoding heads |
+| GigaAM long-form VAD | [Official GigaAM checkpoint](https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/vad.ckpt) | ~5.4MB | ✅ | Shared by the PyTorch models and downloaded on the first long-form request |
+| GigaAM Multilingual-v2 INT8 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef) | ~811MB | ✅ | CPU RNN-T with the formatted-text tokenizer |
+| GigaAM Multilingual-v2 INT4 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / int4](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/int4) | ~519MB | ✅ | Smallest variant |
+| GigaAM Multilingual-v2 FP16 storage | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp16](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp16) | ~1.60GB | ✅ | External weights can expand to FP32 in memory |
+| GigaAM Multilingual-v2 FP32 | [ai-babai/gigaam-multilingual-v2-onnx v0.3.1 / fp32](https://huggingface.co/ai-babai/gigaam-multilingual-v2-onnx/tree/2ba2f3882940b11703320abcbf3163b0247a57ef/fp32) | ~3.12GB | ✅ | FP32 encoder with external weights |
+| GigaAM v4 CTC INT8 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int8.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~243MB | ✅ | Default v4 CTC format |
+| GigaAM v4 CTC INT4 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.int4.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~152MB | ✅ | Smallest v4 CTC format |
+| GigaAM v4 CTC FP16 storage | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.fp16.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~488MB | ✅ | FP16 storage |
+| GigaAM v4 CTC FP32 | [ai-babai/gigaam-v4-onnx / ctc-e2e/model.onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e) | ~952MB | ✅ | FP32 weights |
+
 ## Step Audio EditX
 
 | Component | Source | Size | Auto-Download | Notes |
 |---|---|---|---|---|
-| Step-Audio-EditX | [stepfun-ai/Step-Audio-EditX](https://huggingface.co/stepfun-ai/Step-Audio-EditX) | ~7GB | ✅ | Main 3B audio editing model |
+| Step-Audio-EditX-2026-01-23 | [stepfun-ai/Step-Audio-EditX](https://huggingface.co/stepfun-ai/Step-Audio-EditX) | ~7GB | ✅ | Default 3B checkpoint; pinned to 5fe2f8a05c2353301ad47d3c1747b262115da138 |
+| Step-Audio-EditX-2025-11-28 | [stepfun-ai/Step-Audio-EditX](https://huggingface.co/stepfun-ai/Step-Audio-EditX/tree/7f3de603ae46c96dff6f06f47b1d5a45aabd34fe) | ~7GB | ✅ | Legacy checkpoint; pinned November weights in a separate folder |
 | Step-Audio-Tokenizer | [stepfun-ai/Step-Audio-Tokenizer](https://huggingface.co/stepfun-ai/Step-Audio-Tokenizer) | Included | ✅ | Tokenizer bundle used by Step EditX |
 
 ## Echo-TTS
@@ -152,6 +170,12 @@ Use this as the canonical list of model repositories/links for offline setup.
 |---|---|---|---|---|
 | OmniVoice | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | ~3.7GB | ✅ | Official main model including bundled audio_tokenizer assets |
 
+## ZONOS3-Mini
+
+| Component | Source | Size | Auto-Download | Notes |
+|---|---|---|---|---|
+| ZONOS3-Mini | [Zyphra/ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) | ~10.3GB | ✅ | Language model, shared autoencoder, speaker encoder and keep2_plain decoder; full_mr decoder (+4GB) and reference-mode encoder (+0.8GB) download on first use |
+
 ## MOSS-TTS
 
 | Component | Source | Size | Auto-Download | Notes |
@@ -159,6 +183,7 @@ Use this as the canonical list of model repositories/links for offline setup.
 | MOSS-TTS-Local-Transformer | [OpenMOSS-Team/MOSS-TTS-Local-Transformer](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer) | ~6.1GB | ✅ | Official 1.7B local-transformer model |
 | MOSS-TTS | [OpenMOSS-Team/MOSS-TTS](https://huggingface.co/OpenMOSS-Team/MOSS-TTS) | ~17GB | ✅ | Official 8B delay model |
 | MOSS-TTS-v1.5 | [OpenMOSS-Team/MOSS-TTS-v1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5) | ~17GB | ✅ | Current official 8B delay model with 31 languages and more stable voice cloning |
+| MOSS-TTS v1.5 Voice Acting 8B (Community - LAION) | [laion/moss-tts-v1.5-8b-voice-acting](https://huggingface.co/laion/moss-tts-v1.5-8b-voice-acting) | ~17GB | ✅ | Third-party full MOSS-TTS v1.5 fine-tune for expressive voice acting; not an official OpenMOSS model |
 | MOSS-VoiceGenerator | [OpenMOSS-Team/MOSS-VoiceGenerator](https://huggingface.co/OpenMOSS-Team/MOSS-VoiceGenerator) | ~4.2GB | ✅ | Official 1.7B reference-free voice-design model |
 | MOSS-TTSD-v1.0 | [OpenMOSS-Team/MOSS-TTSD-v1.0](https://huggingface.co/OpenMOSS-Team/MOSS-TTSD-v1.0) | ~18GB | ✅ | Official 8B native multi-speaker dialogue model |
 | MOSS-SoundEffect | [OpenMOSS-Team/MOSS-SoundEffect](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect) | ~17GB | ✅ | Official MOSS v1 prompt-only sound-effect checkpoint; uses the shared MOSS audio tokenizer |

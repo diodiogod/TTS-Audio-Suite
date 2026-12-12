@@ -23,6 +23,8 @@ base_spec.loader.exec_module(base_module)
 
 BaseChatterBoxNode = base_module.BaseChatterBoxNode
 
+from engines.gigaam_asr import DEFAULT_PRECISION as GIGAAM_DEFAULT_PRECISION
+from engines.gigaam_asr import MULTILINGUAL_MODEL_NAME as GIGAAM_DEFAULT_MODEL
 from utils.asr.types import ASRRequest, asr_result_to_json
 from utils.asr.pipeline import run_asr, format_asr_info, append_info_items
 from utils.audio.audio_hash import generate_stable_audio_component
@@ -38,6 +40,24 @@ any_typ = AnyType("*")
 # Global cache for ASR results (audio hash + engine config + ASR params)
 GLOBAL_ASR_CACHE = {}
 
+
+def _add_gigaam_cache_options(cache_data, engine_cfg, waveform):
+    from engines.adapters.asr_gigaam_adapter import resolve_backend_options
+
+    cache_data["audio_layout"] = (tuple(waveform.shape), str(waveform.dtype))
+    backend, precision, device = resolve_backend_options(engine_cfg, cache_data["timestamps"])
+    cache_data["device"] = device
+    if backend == "pytorch":
+        cache_data.update(
+            backend=backend,
+            model_name=engine_cfg.get("model_name", GIGAAM_DEFAULT_MODEL),
+            precision=precision,
+        )
+        del cache_data["chunk_size"], cache_data["overlap"]
+    elif precision != GIGAAM_DEFAULT_PRECISION:
+        cache_data["precision"] = precision
+
+
 class UnifiedASRTranscribeNode(BaseChatterBoxNode):
     @classmethod
     def NAME(cls):
@@ -48,7 +68,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
         return {
             "required": {
                 "engine": ("TTS_ENGINE", {
-                    "tooltip": "ASR-capable engine configuration (for example Qwen3-TTS Engine or Granite ASR Engine). This node auto-routes to the correct ASR adapter based on the engine type."
+                    "tooltip": "Connect an ASR-capable engine: Qwen3-TTS, Granite ASR, GigaAM ASR, or an Audio.cpp family marked ASR. The node routes to the right adapter and preserves available timing and speaker data."
                 }),
                 "audio": (any_typ, {
                     "tooltip": "Audio to transcribe. Accepts AUDIO, Character Voices output, or VideoHelper audio."
@@ -85,26 +105,37 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                     "Greek",
                     "Romanian",
                     "Hungarian",
-                    "Macedonian"
+                    "Macedonian",
+                    "Armenian",
+                    "Azerbaijani",
+                    "Bashkir",
+                    "Belarusian",
+                    "Georgian",
+                    "Kazakh",
+                    "Kyrgyz",
+                    "Tajik",
+                    "Tatar",
+                    "Turkmen",
+                    "Uzbek",
                 ], {
                     "default": "Auto",
-                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
+                    "tooltip": "Language hint for ASR.\n• Auto: Let the engine handle language itself when possible\n• Explicit language: Better when you know the spoken language and want more predictable results\n\nEngine caveat:\n• Qwen ASR has native Auto language detection\n• GigaAM Multilingual-v2 supports Auto and 21 language hints. GigaAM v4 CTC accepts Auto, Russian, or English.\n• Granite currently supports English, French, German, Spanish, Portuguese, and Japanese\n• Granite 4.1 plus drops Japanese, but adds native speaker diarization and native word timestamps\n• Granite + forced aligner on Auto uses a truthful heuristic for timestamps: Japanese script -> Japanese mode, otherwise the generic space-delimited aligner path"
                 }),
                 "task": (["transcribe", "translate"], {
                     "default": "transcribe",
-                    "tooltip": "Task mode:\n• transcribe: Same-language transcription\n• translate: Experimental speech translation to the engine's configured ASR translation target\n\nImportant:\n• Translation support varies a lot by engine and backend\n• In this repo, current ASR translation paths are prompt-driven rather than fully native task APIs\n• Expect uneven quality depending on language pair and model\n• Translation target is configured on the engine node, not here"
+                    "tooltip": "Task mode:\n• transcribe: Same-language transcription\n• translate: Experimental speech translation to the engine's configured ASR translation target\n\nImportant:\n• GigaAM supports transcribe only\n• Translation support varies a lot by engine and backend\n• In this repo, current ASR translation paths are prompt-driven rather than fully native task APIs\n• Expect uneven quality depending on language pair and model\n• Translation target is configured on the engine node, not here"
                 }),
                 "timestamps": (["none", "word"], {
                     "default": "none",
-                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, no reusable timed words/segments\n• word: Word-level timings for timestamp-capable ASR paths\n\nUse word timings if you plan to feed this into the Text to SRT Builder.\n\nGranite note: word timestamps are native on the plus model variant when diarization is off. Other Granite timestamp paths use the separate Qwen forced aligner."
+                    "tooltip": "Timing detail for the ASR timing output:\n• none: Text only, except native speaker turns may still carry segment timing\n• word: Request word timings when supported for use with Text to SRT Builder\n\nGigaAM: PyTorch provides native word timings; ONNX requires none.\nGranite: plus provides native word timings with diarization off. Other timing paths use the Qwen forced aligner.\nAudio.cpp: requests word timings when the selected model declares the option, and uses timings returned by default. Qwen3-ASR needs its optional forced aligner for word timings."
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
-                    "tooltip": "Chunk size in seconds. 0 = no chunking (use for short audio only)."
+                    "tooltip": "Chunk size in seconds. 0 = no chunking (use for short audio only). GigaAM PyTorch splits long recordings using its native voice activity detector."
                 }),
                 "overlap": ("INT", {
                     "default": 2, "min": 0, "max": 30, "step": 1,
-                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries."
+                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries where supported. GigaAM does not use this setting."
                 }),
                 "enable_asr_cache": ("BOOLEAN", {
                     "default": True,
@@ -112,7 +143,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "diarization": ("BOOLEAN", {
                     "default": False,
-                    "tooltip": "Speaker Diarization (Speaker Attribution):\n• True: Attribute speech to speakers if supported (for example [Speaker 1] hello)\n• False: Plain transcription without speaker turns\n\nGranite note: Native speaker attribution is supported on the 'plus' model variant. If combined with word-level timestamps, the system automatically uses the Qwen forced aligner to time-align the speakers' words."
+                    "tooltip": "Speaker attribution:\n• True: Preserve speaker turns when supported\n• False: Plain transcription without speaker turns\n\nKeep diarization off for GigaAM. Granite 4.1 plus provides native speaker turns and uses the Qwen forced aligner when word timings are also requested. Audio.cpp preserves speaker turns when the selected model returns them and warns otherwise."
                 }),
             }
         }
@@ -166,11 +197,24 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
         )
 
         cache_key = None
+        engine_type = engine.get("engine_type")
         if enable_asr_cache:
-            audio_component = generate_stable_audio_component(reference_audio=audio_dict)
+            hash_audio = audio_dict
+            if engine_type == "gigaam_asr":
+                waveform = audio_dict["waveform"]
+                hash_audio = {**audio_dict, "waveform": waveform.detach().float()}
+
+            audio_component = generate_stable_audio_component(reference_audio=hash_audio)
             engine_cfg = engine.get("config", engine)
             cache_data = {
-                "engine_type": engine.get("engine_type"),
+                "engine_type": engine_type,
+                "family": engine_cfg.get("family"),
+                "package_id": engine_cfg.get("package_id"),
+                "model_id": engine_cfg.get("model_id"),
+                "model_path": engine_cfg.get("model_path"),
+                "connection_mode": engine_cfg.get("connection_mode"),
+                "server_url": engine_cfg.get("server_url"),
+                "advanced_options": str(engine_cfg.get("advanced_options", {})),
                 "model_name": engine_cfg.get("model_name"),
                 "model_size": engine_cfg.get("model_size"),
                 "device": engine_cfg.get("device"),
@@ -197,6 +241,8 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "overlap": req.overlap,
                 "audio_component": audio_component,
             }
+            if engine_type == "gigaam_asr":
+                _add_gigaam_cache_options(cache_data, engine_cfg, waveform)
             cache_key = str(sorted(cache_data.items()))
             cached = GLOBAL_ASR_CACHE.get(cache_key)
             if cached is not None:
@@ -215,7 +261,7 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 "WARNINGS",
                 "Word timing data was requested, but this run returned no timed segments.",
             )
-            if not forced_aligner_enabled:
+            if engine_type != "gigaam_asr" and not forced_aligner_enabled:
                 info = append_info_items(
                     info,
                     "NOTES",

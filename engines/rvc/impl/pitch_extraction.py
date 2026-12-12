@@ -8,6 +8,8 @@ if not hasattr(np, 'float'):
     np.float = float
     np.int = int
     np.complex = complex
+# TTS Audio Suite patch: Keep NumPy 2's native bool scalar for SciPy.
+if 'bool' not in vars(np):
     np.bool = bool
 from scipy import signal
 import torch

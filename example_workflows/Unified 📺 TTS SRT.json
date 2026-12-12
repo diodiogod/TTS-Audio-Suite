@@ -371,7 +371,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {
@@ -461,7 +461,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {
@@ -654,7 +654,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {
@@ -716,7 +716,7 @@
       ],
       "title": "4 - 🎭 Character Voices",
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "CharacterVoicesNode",
         "ue_properties": {
@@ -981,7 +981,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "ChatterBoxEngineNode",
         "ue_properties": {
@@ -1032,7 +1032,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "cf82aaf31220ed6468d44d211ad3a6d6a1a7b05c",
         "Node name for S&R": "HiggsAudioEngineNode",
         "ue_properties": {
@@ -1400,7 +1400,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "F5TTSEngineNode",
         "ue_properties": {
@@ -1571,7 +1571,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8608eb97ef86e12447f1be04b67f65341ef42bea",
         "Node name for S&R": "CharacterVoicesNode",
         "ue_properties": {
@@ -1627,7 +1627,7 @@
       ],
       "title": "2, 3 - 🎭 Character Voices",
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "CharacterVoicesNode",
         "ue_properties": {
@@ -1945,7 +1945,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {
@@ -2239,7 +2239,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "a104dff15050c48645d36ca759fb84608fbc9e39",
         "Node name for S&R": "UnifiedTTSTextNode",
         "ue_properties": {
@@ -2995,7 +2995,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4971b8fd0f92c29b108c2606ab8b79b00a590adf",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {

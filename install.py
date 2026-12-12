@@ -15,11 +15,13 @@ import subprocess
 import sys
 import os
 import platform
+import importlib.machinery
 import importlib.util
 import hashlib
 import json
 import shutil
 import tempfile
+from importlib import metadata
 from pathlib import Path
 from typing import List, Optional
 
@@ -29,7 +31,11 @@ class TTSAudioInstaller:
 
     # Bump when the install procedure itself gains or changes dependencies.
     # This keeps normal ComfyUI patch updates on the fast path.
-    INSTALL_STATE_VERSION = 2
+    INSTALL_STATE_VERSION = 4
+
+    # The fork fixes TorchAudio 2.11 compatibility in the Dots import check (#384).
+    DOTS_TTS_REVISION = "434e08e1a087553909cbb25e4df83b58ed027e4f"
+    GIGAAM_REVISION = "e9bbf2e773eedd217c6f0d3b89b9728c41332b7d"
 
     CORE_MODULE_CHECKS = (
         ("torch", "PyTorch"),
@@ -48,6 +54,7 @@ class TTSAudioInstaller:
         ("Echo-TTS", ("echo_tts",)),
         ("OmniVoice", ("omnivoice",)),
         ("Dots TTS", ("dots_tts.runtime",)),
+        ("GigaAM ASR", ("gigaam", "hydra", "sentencepiece", "tqdm", "onnxruntime")),
         ("DramaBox", ("av", "einops", "yaml")),
         ("Fish Audio S2", ("fish_speech.inference_engine",)),
     )
@@ -519,7 +526,25 @@ class TTSAudioInstaller:
     def module_available(self, module_name: str) -> bool:
         """Check module presence without starting another Python process or importing it."""
         try:
-            return importlib.util.find_spec(module_name) is not None
+            parts = module_name.split(".")
+            spec = importlib.util.find_spec(parts[0])
+            if spec is None:
+                return False
+
+            # util.find_spec() imports the parent when given a dotted name.
+            # Walk the package paths directly so presence checks stay side-effect free.
+            for index in range(1, len(parts)):
+                search_locations = spec.submodule_search_locations
+                if search_locations is None:
+                    return False
+                qualified_name = ".".join(parts[: index + 1])
+                spec = importlib.machinery.PathFinder.find_spec(
+                    qualified_name,
+                    search_locations,
+                )
+                if spec is None:
+                    return False
+            return True
         except (ImportError, ModuleNotFoundError, AttributeError, ValueError):
             return False
 
@@ -560,6 +585,23 @@ class TTSAudioInstaller:
                 digest.update(b"<dependency-version-scan-unavailable>")
         return digest.hexdigest()
 
+    def _installed_source_revision_is_current(self, package, revision) -> bool:
+        try:
+            dist = metadata.distribution(package)
+            source = json.loads(dist.read_text("direct_url.json") or "{}")
+            return source.get("vcs_info", {}).get("commit_id") == revision
+        except (metadata.PackageNotFoundError, OSError, ValueError, AttributeError):
+            return False
+
+    def _missing_engine_runtime_components(self, display_name, module_names):
+        missing = [name for name in module_names if not self.module_available(name)]
+        if not missing:
+            if display_name == "Dots TTS" and not self._installed_source_revision_is_current("dots.tts", self.DOTS_TTS_REVISION):
+                missing.append("patched Dots TTS revision")
+            if display_name == "GigaAM ASR" and not self._installed_source_revision_is_current("gigaam", self.GIGAAM_REVISION):
+                missing.append("pinned GigaAM revision")
+        return missing
+
     def _quick_installation_status(self):
         """Check the small set of entry points needed to trust the install marker."""
         missing = []
@@ -569,7 +611,7 @@ class TTSAudioInstaller:
 
         self.engine_validation_results = {}
         for display_name, module_names in self.ENGINE_RUNTIME_CHECKS:
-            available = all(self.module_available(module_name) for module_name in module_names)
+            available = not self._missing_engine_runtime_components(display_name, module_names)
             self.engine_validation_results[display_name] = available
             if not available:
                 missing.append(display_name)
@@ -777,6 +819,26 @@ class TTSAudioInstaller:
             or self.check_package_installed("onnxruntime>=1.17.0")
         )
 
+    def ensure_transformers_hub_compatible(self):
+        """Repair the Hub dependency declared by the installed Transformers release."""
+        from packaging.requirements import Requirement
+        from packaging.utils import canonicalize_name
+
+        try:
+            requirements = metadata.requires("transformers") or []
+        except metadata.PackageNotFoundError:
+            return  # Core validation reports missing Transformers.
+
+        for text in requirements:
+            requirement = Requirement(text)
+            if canonicalize_name(requirement.name) != "huggingface-hub":
+                continue
+            if requirement.marker and not requirement.marker.evaluate():
+                continue
+            hub_spec = f"{requirement.name}{requirement.specifier}"
+            if not self.check_package_installed(hub_spec):
+                self.run_pip_command(["install", hub_spec], "Repairing Hugging Face Hub for Transformers")
+
     def install_macos_specific_packages(self):
         """Install packages with Mac-specific requirements"""
         if not self.is_macos:
@@ -847,8 +909,9 @@ class TTSAudioInstaller:
             "safetensors>=0.6.2",       # Required by MOSS-TTS HF checkpoints
             "orjson>=3.11.0",           # Required by MOSS-TTS remote code
             "tiktoken>=0.12.0",         # Required by MOSS-TTS tokenizer
-            # NOTE: opencv-python and pillow installed via install_problematic_packages() with --no-deps
-            # to prevent forced numpy/pillow downgrades
+            "fugashi>=1.4.0",            # IndexTTS-2.5 Japanese G2P
+            "unidic-lite>=1.0.8",        # IndexTTS-2.5 Japanese dictionary
+            # OpenCV is installed with --no-deps after resolving the NumPy stack.
 
             # SAFE packages from DEPENDENCY_TESTING_RESULTS.md
             "s3tokenizer>=0.1.7",          # SAFE - Heavy dependencies but NO conflicts
@@ -860,7 +923,7 @@ class TTSAudioInstaller:
 
             # Dependencies for --no-deps packages based on PyPI metadata
 
-            # For librosa (when installed with --no-deps)
+            # Audio-stack dependencies, including dependencies used by librosa.
             "lazy_loader>=0.1",            # Required by librosa
             "msgpack>=1.0",               # Required by librosa
             "pooch>=1.1",                 # Required by librosa
@@ -872,8 +935,6 @@ class TTSAudioInstaller:
             # For VibeVoice (when installed with --no-deps) - only safe dependencies
             "ml-collections",             # Required by VibeVoice
             "absl-py",                    # Required by VibeVoice (Google's Python utilities)
-            # NOTE: gradio installed via install_problematic_packages() with --no-deps
-            # to prevent forced pydantic/pydantic-core downgrades
             "av",                         # Required by VibeVoice (PyAV - audio/video processing)
             "scikit-learn>=1.1.0",        # Required by librosa
             
@@ -889,13 +950,10 @@ class TTSAudioInstaller:
             "argbind>=0.3.7",             # Required by descript-audio-codec
             # NOTE: descript-audiotools causes protobuf conflicts, installed via --no-deps
             
-            # For MelBandRoFormer vocal separation
-            "rotary_embedding_torch",     # Required by MelBandRoFormer architecture
-            
             # For F5-TTS engine
             "matplotlib",                  # Required by F5-TTS utils_infer.py
             
-            # Additional librosa dependencies for --no-deps installation
+            # Additional librosa dependencies.
             "audioread>=2.1.9",           # Required by librosa
             "threadpoolctl>=3.1.0",       # Required by scikit-learn for librosa
             
@@ -985,141 +1043,85 @@ class TTSAudioInstaller:
                 "WARNING",
             )
 
+    def numpy_stack_conflicts(self):
+        """Check declared compatibility without importing potentially broken binaries."""
+        from importlib.metadata import PackageNotFoundError, requires, version
+        from packaging.requirements import Requirement
+        conflicts = []
+        for package in ("numba", "scipy", "librosa"):
+            try:
+                version(package)
+                for text in requires(package) or []:
+                    requirement = Requirement(text)
+                    if requirement.name.lower() not in ("numpy", "numba", "llvmlite", "scipy"):
+                        continue
+                    if requirement.marker and not requirement.marker.evaluate():
+                        continue
+                    installed = version(requirement.name)
+                    if installed not in requirement.specifier:
+                        conflicts.append(f"{package} requires {requirement}; installed {installed}")
+            except PackageNotFoundError as exc:
+                conflicts.append(f"{exc.name} is missing from the audio stack")
+        return conflicts
+
     def install_numpy_with_constraints(self):
-        """Install numpy with version constraints for compatibility"""
-        self.log("Checking numpy compatibility", "INFO")
-        
-        # Python 3.13+ requires numpy 2.1.0 or newer (no wheels for 1.26.x)
-        if self.python_version >= (3, 13):
-            minimum_numpy = "numpy>=2.1.0,<2.3.0"
-            self.log("Python 3.13+ detected - requires NumPy 2.1.0 or newer", "INFO")
-        else:
-            minimum_numpy = "numpy>=1.26.4,<2.3.0"
-        
-        # Check if numpy is already installed and what version
+        """Preserve supported NumPy and resolve its actual audio-stack requirements."""
+        from importlib.metadata import PackageNotFoundError, version
+        from packaging.specifiers import SpecifierSet
+        numpy_range = ">=2.1.0,<3" if self.python_version >= (3, 13) else ">=1.26.4,<3"
+        numpy_requirement = f"numpy{numpy_range}"
         try:
-            import numpy
-            numpy_version = numpy.__version__
-            self.log(f"Current numpy version: {numpy_version}", "INFO")
-            
-            # Parse numpy version
-            import re
-            version_match = re.match(r'(\d+)\.(\d+)', numpy_version)
-            if version_match:
-                major, minor = int(version_match.group(1)), int(version_match.group(2))
-                
-                # Python 3.13+ specific check
-                if self.python_version >= (3, 13) and major < 2:
-                    self.log(f"NumPy {numpy_version} is incompatible with Python 3.13+", "ERROR")
-                    self.log("Python 3.13 requires NumPy 2.1.0 or newer (no wheels for 1.26.x)", "WARNING")
-                    numpy_constraint = minimum_numpy
-                # Accept both numpy 1.26.x and 2.x.x (but not 2.3.x) for older Python
-                elif major == 1 and minor >= 26 and self.python_version < (3, 13):
-                    self.log(f"NumPy {numpy_version} is compatible - keeping current version", "INFO")
-                    return  # NumPy 1.26.x is fine for Python < 3.13
-                elif major == 2 and minor < 3:
-                    self.log(f"NumPy {numpy_version} is compatible - keeping current version", "INFO")
-                    return  # NumPy 2.0.x, 2.1.x, 2.2.x are fine
-                elif major >= 2 and minor >= 3:
-                    # Only numpy 2.3+ needs downgrading
-                    self.log(f"NumPy {numpy_version} may cause issues - constraining to <2.3.0", "WARNING")
-                    numpy_constraint = minimum_numpy
-                else:
-                    # Very old numpy needs updating
-                    self.log(f"NumPy {numpy_version} is too old", "WARNING")
-                    numpy_constraint = minimum_numpy
-            else:
-                # Can't parse version - install safe range
-                numpy_constraint = minimum_numpy
-                
-        except ImportError:
-            # No numpy installed - install with appropriate constraints
-            self.log("NumPy not found - installing with appropriate constraints", "INFO")
-            numpy_constraint = minimum_numpy
-        except Exception as e:
-            # NumPy import failed
-            self.log(f"NumPy check failed ({e}) - installing safe version", "WARNING")
-            numpy_constraint = minimum_numpy
-        
-        # Only install/upgrade numpy if needed
-        if 'numpy_constraint' in locals():
-            self.run_pip_command(["install", numpy_constraint], "Installing numpy with version constraints")
-        
-        # Note: We're not forcing numba installation anymore since we disable JIT anyway
-        self.log("NumPy compatibility check complete", "INFO")
-    
+            installed = version("numpy")
+            if installed in SpecifierSet(numpy_range):
+                numpy_requirement = f"numpy=={installed}"
+                conflicts = self.numpy_stack_conflicts()
+                if not conflicts:
+                    self.log(f"NumPy {installed}: installed audio-stack requirements satisfied", "SUCCESS")
+                    return
+                for conflict in conflicts:
+                    self.log(conflict, "INFO")
+        except PackageNotFoundError:
+            pass
+        # Resolve together; pin an already supported NumPy to avoid silent downgrades.
+        self.run_pip_command(
+            ["install", numpy_requirement, "numba", "scipy", "librosa"],
+            "Resolving compatible NumPy/Numba audio dependencies",
+        )
+
     def install_audio_separator_if_compatible(self):
-        """Install audio-separator only if numpy version supports it"""
-        try:
-            import numpy
-            numpy_version = numpy.__version__
-            
-            # Parse numpy version
-            import re
-            version_match = re.match(r'(\d+)\.(\d+)', numpy_version)
-            if version_match:
-                major, minor = int(version_match.group(1)), int(version_match.group(2))
-                
-                if major >= 2:
-                    # NumPy 2.x can use audio-separator
-                    if self.check_package_installed("audio-separator>=0.35.2"):
-                        self.log("audio-separator already satisfied - skipping", "SUCCESS")
-                    else:
-                        self.log(f"NumPy {numpy_version} supports audio-separator - installing", "INFO")
-                        self.run_pip_command(
-                            ["install", "audio-separator>=0.35.2"],
-                            "Installing audio-separator for enhanced vocal removal",
-                            ignore_errors=True  # It's optional, so don't fail if it doesn't install
-                        )
-                else:
-                    # NumPy 1.x - skip audio-separator, will use bundled implementations
-                    self.log(f"NumPy {numpy_version} detected - skipping audio-separator (will use bundled vocal removal)", "INFO")
-                    self.log("Vocal removal will use bundled RVC/MelBand/MDX23C implementations", "INFO")
-            else:
-                # Can't determine version - skip to be safe
-                self.log("Could not determine NumPy version - skipping audio-separator", "WARNING")
-                
-        except ImportError:
-            # NumPy not installed? This shouldn't happen at this point
-            self.log("NumPy not found - skipping audio-separator installation", "WARNING")
-        except Exception as e:
-            # Any other error - skip audio-separator
-            self.log(f"Error checking NumPy compatibility for audio-separator: {e}", "WARNING")
-            self.log("Skipping audio-separator - vocal removal will use bundled implementations", "INFO")
-
-    def install_gradio_and_opencv_dependencies(self):
-        """Pre-install safe dependencies for gradio and opencv-python"""
-        self.log("Pre-installing safe dependencies for gradio and opencv-python", "INFO")
-
-        # Only pre-install packages that won't be downgraded
-        # pydantic and pydantic-core MUST be installed by gradio itself (they have version requirements)
-        # pillow is safe to pre-install with flexible version range
-        gradio_safe_deps = [
-            "fastapi<1.0,>=0.115.2",      # FastAPI for gradio server
-            "starlette<0.50.0,>=0.40.0",  # Web framework (starlette 0.50.x+)
-            "gradio-client==1.13.3",      # Specific version for gradio compatibility
-            "websockets<16.0,>=13.0",     # WebSocket support
-            "python-multipart>=0.0.18",   # Form parsing
-            "uvicorn>=0.14.0",            # ASGI server
-            "annotated-doc>=0.0.2",       # FastAPI dependency
-        ]
-
-        # Install safe dependencies - these won't cause downgrades
-        for dep in gradio_safe_deps:
-            if self.check_package_installed(dep):
-                self.log(f"Pre-installing: {dep} (already satisfied)", "SUCCESS")
-                continue
-            self.run_pip_command(
-                ["install", dep],
-                f"Pre-installing: {dep}",
-                ignore_errors=True
+        """Install the optional vocal separator without replacing shared packages."""
+        if self.check_package_installed("audio-separator>=0.35.2"):
+            self.log("audio-separator already satisfied - skipping", "SUCCESS")
+            return
+        if not self.check_package_installed("numpy>=2"):
+            self.log("audio-separator requires NumPy 2. Bundled vocal removal remains available.", "INFO")
+            return
+        # Both packages provide the same onnx module. Installing a nightly over
+        # stable ONNX can overwrite files owned by the stable distribution.
+        if self.check_package_installed("onnx") and not self.check_package_installed("onnx-weekly"):
+            warning = (
+                "audio-separator requires onnx-weekly, which shares files with the installed ONNX package. "
+                "Bundled vocal removal remains available."
             )
+            self.add_install_warning("audio-separator (optional)", warning)
+            self.log(warning, "WARNING")
+            return
 
-        # NOTE: pydantic and pydantic-core are NOT pre-installed here
-        # Gradio requires specific versions (pydantic<2.12, pydantic-core==2.33.2)
-        # These will be installed when gradio installs with --no-deps
-        # This is the trade-off: some packages will be downgraded, but only to versions
-        # that are compatible with the software that needs them
+        pins = [
+            f"{package}=={metadata.version(package)}"
+            for package in ("numpy", "torch", "rotary-embedding-torch")
+            if self.check_package_installed(package)
+        ]
+        with tempfile.TemporaryDirectory(prefix="tts_audio_separator_") as temp_dir:
+            constraints = Path(temp_dir) / "constraints.txt"
+            constraints.write_text("\n".join(pins) + "\n", encoding="utf-8")
+            installed = self.run_pip_command(
+                ["install", "audio-separator>=0.35.2", "-c", str(constraints)],
+                "Installing optional audio-separator with shared package versions preserved",
+                ignore_errors=True,
+            )
+        if not installed:
+            self.log("audio-separator setup failed. Bundled vocal removal remains available.", "WARNING")
 
     def install_onnxruntime_with_gpu_support(self):
         """Install ONNX Runtime with GPU acceleration if CUDA is available"""
@@ -1176,15 +1178,13 @@ class TTSAudioInstaller:
         self.log("Installing problematic packages with --no-deps to prevent conflicts", "WARNING")
 
         problematic_packages = [
-            "librosa",              # Forces numpy downgrade - compatibility handled by runtime numba disabling for Python 3.13
             "descript-audio-codec", # Pulls unnecessary deps, conflicts with protobuf
             "descript-audiotools",  # Forces protobuf downgrade from 6.x to 3.19.x
             "cached-path",          # Forces package downgrades
             "omnivoice",            # Keep shared dependency resolution under our control
             "torchcrepe",          # Conflicts via librosa dependency
             # NOTE: onnxruntime moved to install_onnxruntime_with_gpu_support() for smart GPU detection
-            "opencv-python",       # Forces numpy downgrade from 2.x to 1.26.x - dependencies pre-installed
-            "gradio",              # Forces pydantic, pillow, pydantic-core downgrades - dependencies pre-installed
+            "opencv-python",       # NumPy compatibility handled by the audio stack resolver
         ]
 
         for package in problematic_packages:
@@ -1254,43 +1254,31 @@ class TTSAudioInstaller:
             )
 
     def install_dots_tts(self):
-        """Install official Dots TTS with minimal dependency impact."""
+        """Install the pinned Dots TTS runtime without changing its dependencies."""
         self.log("Installing Dots TTS engine", "INFO")
 
         dependency_probes = [
             ("lingua", ["install", "lingua-language-detector"], "Installing lingua-language-detector"),
             ("langcodes", ["install", "langcodes"], "Installing langcodes"),
             ("loguru", ["install", "loguru"], "Installing loguru"),
-            ("tn.chinese.normalizer", ["install", "WeTextProcessing"], "Installing WeTextProcessing"),
         ]
 
         for module_name, pip_args, description in dependency_probes:
             if self.module_available(module_name):
                 self.log(f"{module_name} import already satisfied - skipping", "SUCCESS")
                 continue
-            if module_name == "tn.chinese.normalizer" and self.is_windows:
-                self.log(
-                    "WeTextProcessing/tn is unavailable on Windows; skipping the known pynini source build",
-                    "WARNING",
-                )
-                continue
             self.run_pip_command(pip_args, description, ignore_errors=True)
 
-        if self.module_available("dots_tts.runtime") and self.module_available("tn.chinese.normalizer"):
-            self.log("dots_tts.runtime already satisfied - skipping", "SUCCESS")
+        if self.module_available("dots_tts.runtime") and self._installed_source_revision_is_current("dots.tts", self.DOTS_TTS_REVISION):
+            self.log("Patched Dots TTS runtime already installed - skipping", "SUCCESS")
             return
 
-        if self.check_package_installed("dots.tts") and self.module_available("dots_tts.runtime"):
-            self.log(
-                "Dots package is installed but its tn/WeTextProcessing prerequisite is unavailable; skipping rebuild",
-                "WARNING",
-            )
-            return
-
+        # The patched commit may have the same package version as an existing install.
         dots_install_args = [
             "install",
-            "git+https://github.com/rednote-hilab/dots.tts.git",
             "--no-deps",
+            "--force-reinstall",
+            f"git+https://github.com/diodiogod/dots.tts.git@{self.DOTS_TTS_REVISION}",
         ]
         if self.is_python_313:
             # Dots currently declares <3.13, although its source works in the
@@ -1304,8 +1292,55 @@ class TTSAudioInstaller:
 
         self.run_pip_command(
             dots_install_args,
-            "Installing official dots.tts from GitHub (--no-deps)",
+            "Installing patched Dots TTS from GitHub (--no-deps)",
             ignore_errors=True
+        )
+
+    def install_ffmpeg(self):
+        """Provide a shared FFmpeg binary when the environment has no working one."""
+        # Portable Python can omit this directory or resolve a different "utils" package.
+        helper_path = Path(os.path.abspath(__file__)).parent / "utils" / "ffmpeg_utils.py"
+        spec = importlib.util.spec_from_file_location("_tts_audio_suite_installer_ffmpeg", helper_path)
+        helpers = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helpers)
+        FFmpegUtils = helpers.FFmpegUtils
+
+        if FFmpegUtils.get_path(refresh=True) is not None:
+            return
+
+        installed = self.run_pip_command(
+            ["install", "--only-binary=:all:", "--force-reinstall", "imageio-ffmpeg>=0.6.0"],
+            "Installing bundled FFmpeg for audio processing",
+            ignore_errors=True,
+        )
+        if installed:
+            importlib.invalidate_caches()
+            if FFmpegUtils.get_path(refresh=True) is not None:
+                return
+
+        message = "FFmpeg is unavailable. SRT stretching will use the phase vocoder, and GigaAM PyTorch requires a working FFmpeg."
+        self.add_install_warning("FFmpeg audio processing", message)
+        self.log(message, "WARNING")
+
+    def install_gigaam(self):
+        """Install GigaAM inference without replacing the Suite's shared ML dependencies."""
+        self.log("Installing GigaAM ASR engine", "INFO")
+        if not self.module_available("tqdm"):
+            self.run_pip_command(["install", "tqdm"], "Installing tqdm for GigaAM", ignore_errors=True)
+
+        if self.module_available("gigaam") and self._installed_source_revision_is_current("gigaam", self.GIGAAM_REVISION):
+            self.log("Pinned GigaAM runtime already installed - skipping", "SUCCESS")
+            return
+
+        # Let Suite setup provide shared inference dependencies. The upstream
+        # ONNX export dependency and ONNX Runtime pin are unnecessary here.
+        self.run_pip_command(
+            [
+                "install", "--no-deps", "--force-reinstall",
+                f"git+https://github.com/salute-developers/GigaAM.git@{self.GIGAAM_REVISION}",
+            ],
+            "Installing pinned GigaAM ASR runtime (--no-deps)",
+            ignore_errors=True,
         )
 
     def install_fish_audio_s2(self):
@@ -1504,86 +1539,76 @@ class TTSAudioInstaller:
                     import subprocess
                     result = subprocess.run([
                         sys.executable, "-c",
-                        "from phonemizer import phonemize; phonemize('test', language='en', backend='espeak')"
+                        "from phonemizer import phonemize; phonemize('test', language='en-us', backend='espeak')"
                     ], capture_output=True, timeout=10)
                     
                     if result.returncode == 0:
-                        self.log("phonemizer + system espeak working - multilingual F5-TTS models will work properly", "SUCCESS")
+                        self.log("IPA phonemization with system eSpeak is ready", "SUCCESS")
                     else:
-                        self.log("phonemizer installed but system espeak dependency missing", "WARNING")
-                        self.log("To enable multilingual F5-TTS support, install system espeak:", "INFO")
+                        self.log("IPA phonemization is unavailable. The Phoneme Text Normalizer node needs system eSpeak.", "WARNING")
                         if self.is_macos:
-                            print("   brew install espeak")
+                            print("   brew install espeak-ng")
                         else:  # Linux
-                            print("   sudo apt-get install espeak espeak-data  # Ubuntu/Debian")
-                            print("   sudo dnf install espeak espeak-devel     # Fedora/RHEL")
-                        self.log("Non-English F5-TTS models will fall back to character-based processing", "WARNING")
+                            print("   sudo apt-get install espeak-ng  # Ubuntu/Debian")
+                            print("   sudo dnf install espeak-ng      # Fedora/RHEL")
                         
                 except Exception as e:
                     self.log(f"Could not test phonemizer installation: {e}", "WARNING")
             else:
-                self.log("phonemizer installation failed - non-English F5-TTS models will use fallback processing", "WARNING")
+                self.log("The Phoneme Text Normalizer node's IPA mode is unavailable because phonemizer setup failed.", "WARNING")
 
-    def install_indexts_text_processing(self):
-        """Install IndexTTS-2 text processing with smart fallback handling"""
-        self.log("Installing IndexTTS-2 text normalization support", "INFO")
+    def install_text_normalization(self):
+        """Set up the normalization backends used by Dots and IndexTTS."""
+        self.log("Checking Dots and IndexTTS text normalization support", "INFO")
 
-        # WeTextProcessing requires manual wheel installation on Windows (build tools needed)
-        # Skip it on Windows and use fallback instead to avoid confusing error messages
-        if self.is_windows:
-            self.log("Windows detected - WeTextProcessing requires manual build, using fallback approach", "INFO")
-            wetextprocessing_success = False
-        else:
-            # Try WeTextProcessing first (newer, preferred package) - only on Linux/Mac
-            wetextprocessing_success = self.run_pip_command(
-                ["install", "WeTextProcessing"],
-                "Installing WeTextProcessing (Chinese/English normalization)",
-                ignore_errors=True
-            )
+        # Pynini, required by WeTextProcessing, has no Windows wheels on PyPI.
+        # Skip the source build on Windows and use wetext for IndexTTS.
+        if not self.is_windows and not all(
+            self.module_available(module)
+            for module in ("tn.chinese.normalizer", "tn.english.normalizer")
+        ):
+            self.run_pip_command(["install", "WeTextProcessing"], "Installing WeTextProcessing", ignore_errors=True)
 
-        if wetextprocessing_success:
-            # Test if WeTextProcessing actually works
+        if platform.system() == "Linux":
             try:
-                result = subprocess.run([
-                    sys.executable, "-c",
-                    "from WeTextProcessing import Normalizer; n=Normalizer(lang='en', operator='tn'); print('OK')"
-                ], capture_output=True, timeout=10)
+                result = subprocess.run(
+                    [
+                        sys.executable, "-c",
+                        "from tn.chinese.normalizer import Normalizer as Chinese; "
+                        "from tn.english.normalizer import Normalizer as English; "
+                        "Chinese().normalize('今天12点'); English().normalize('12 dollars')",
+                    ],
+                    capture_output=True, timeout=30,
+                )
                 if result.returncode == 0:
-                    self.log("WeTextProcessing installed and working - IndexTTS-2 will have full text normalization", "SUCCESS")
+                    self.log("WeTextProcessing Chinese and English normalization is ready", "SUCCESS")
                     return
-                else:
-                    self.log("WeTextProcessing installed but not working - trying fallback", "WARNING")
-            except Exception:
-                self.log("Could not test WeTextProcessing - trying fallback", "WARNING")
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            self.log("WeTextProcessing could not initialize. Trying wetext for IndexTTS.", "INFO")
 
-        # Fallback to wetext (older package, more compatible)
-        if self.check_package_installed("wetext"):
-            wetext_success = True
-            self.log("wetext already satisfied - skipping", "SUCCESS")
-        else:
-            wetext_success = self.run_pip_command(
-                ["install", "wetext"],
-                "Installing wetext (fallback text normalization)",
-                ignore_errors=True
-            )
-
-        if wetext_success:
+        if self.check_package_installed("wetext") or self.run_pip_command(
+            ["install", "wetext"], "Installing wetext for IndexTTS", ignore_errors=True
+        ):
             try:
-                result = subprocess.run([
-                    sys.executable, "-c",
-                    "from wetext import Normalizer; n=Normalizer(lang='en', operator='tn'); print('OK')"
-                ], capture_output=True, timeout=10)
+                result = subprocess.run(
+                    [
+                        sys.executable, "-c",
+                        "from wetext import Normalizer; "
+                        "Normalizer(lang='zh', operator='tn', remove_erhua=False).normalize('今天12点'); "
+                        "Normalizer(lang='en', operator='tn').normalize('12 dollars')",
+                    ],
+                    capture_output=True, timeout=30,
+                )
                 if result.returncode == 0:
-                    self.log("wetext fallback working - IndexTTS-2 will have basic text normalization", "SUCCESS")
+                    self.log("wetext Chinese and English normalization is ready for IndexTTS", "SUCCESS")
                     return
-                else:
-                    self.log("wetext installed but not working", "WARNING")
-            except Exception:
-                self.log("Could not test wetext installation", "WARNING")
+            except (OSError, subprocess.TimeoutExpired):
+                pass
 
-        # Both failed - IndexTTS-2 will use basic processing
-        self.log("Text normalization packages failed to install - IndexTTS-2 will use basic text processing", "WARNING")
-        self.log("This may affect quality for Chinese text and complex English patterns", "INFO")
+        warning = "IndexTTS text normalization is unavailable. Basic punctuation cleanup will be used."
+        self.add_install_warning("IndexTTS text normalization (optional)", warning)
+        self.log(warning, "WARNING")
 
     def install_russian_text_stresser_support(self):
         """Install lightweight Russian stress support for Official 23-Lang."""
@@ -1721,35 +1746,37 @@ class TTSAudioInstaller:
                 self.log(f"wandb reinstallation still has issues: {retry_error}", "ERROR")
                 self.log("Some F5-TTS and Higgs features may not work properly", "WARNING")
 
-    def handle_python_313_specific(self):
-        """Handle Python 3.13 specific compatibility issues"""
-        if not self.is_python_313:
-            self.log("Python < 3.13 detected, skipping 3.13-specific workarounds", "INFO")
-            return
-            
-        self.log("Python 3.13 detected - applying compatibility measures", "WARNING")
-        
-        # MediaPipe is incompatible - inform user about OpenSeeFace alternative
-        self.log("MediaPipe is incompatible with Python 3.13", "WARNING")
-        self.log("OpenSeeFace will be used automatically for mouth movement analysis", "INFO")
-        self.log("Note: OpenSeeFace is experimental and may be less accurate than MediaPipe", "WARNING")
-        
-        # OpenSeeFace only needs an ONNX Runtime provider. Do not replace a working GPU install.
-        if self.has_onnxruntime_provider():
-            if self.check_package_installed("onnxruntime-gpu>=1.19.0"):
-                self.log("Python 3.13: onnxruntime-gpu already available - skipping CPU reinstall", "SUCCESS")
-            else:
-                self.log("Python 3.13: onnxruntime already available - skipping reinstall", "SUCCESS")
-            return
-
-        self.run_pip_command(
-            ["install", "onnxruntime", "--no-deps"],
-            "Installing onnxruntime for OpenSeeFace (Python 3.13)",
-            ignore_errors=True
-        )
+    def install_mediapipe(self, upgrade=False):
+        """Optional face tracking; preserve existing MediaPipe and NumPy/OpenCV."""
+        if not upgrade and self.check_package_installed("mediapipe"):
+            self.log("Keeping installed MediaPipe (legacy and Tasks APIs supported)", "INFO")
+            return True
+        from importlib.metadata import version
+        # Tasks uses standard cv2 operations. Installing upstream's contrib
+        # distribution over an existing cv2 provider can overwrite its binaries.
+        if not self.module_available("cv2"):
+            if not self.run_pip_command(["install", "opencv-python<5", "--no-deps"],
+                                        "Installing OpenCV for face tracking", ignore_errors=True):
+                return False
+        with tempfile.TemporaryDirectory(prefix="tts_mediapipe_") as temp_dir:
+            constraints = Path(temp_dir) / "constraints.txt"
+            constraints.write_text(f"numpy=={version('numpy')}\n", encoding="utf-8")
+            deps = ["absl-py~=2.3", "certifi", "sounddevice~=0.5",
+                    "flatbuffers~=25.9", "matplotlib"]
+            ready = self.run_pip_command(
+                ["install", *deps, "-c", str(constraints)],
+                "Installing MediaPipe Tasks dependencies", ignore_errors=True)
+            if ready:
+                ready = self.run_pip_command(
+                    ["install", "mediapipe==1.2.0", "--no-deps"],
+                    "Installing MediaPipe Tasks without replacing NumPy/OpenCV", ignore_errors=True)
+        if not ready:
+            self.add_install_warning("MediaPipe (optional)",
+                                     "MediaPipe installation failed; OpenSeeFace remains available.")
+        return ready
 
     def validate_installation(self):
-        """Validate package presence without importing heavyweight runtimes."""
+        """Validate packages without importing heavyweight runtimes."""
         self.log("Validating installation...", "INFO")
 
         validation_errors = []
@@ -1761,24 +1788,19 @@ class TTSAudioInstaller:
                 validation_errors.append(f"{display_name}: module is unavailable")
                 self.log(f"{display_name}: FAILED - module is unavailable", "ERROR")
 
-        # Validate actual runtime entry points instead of relying on package
-        # distribution metadata. This is intentionally presence-only.
+        # Check runtime entry points without importing them.
         for display_name, module_names in self.ENGINE_RUNTIME_CHECKS:
-            missing_modules = [
-                module_name
-                for module_name in module_names
-                if not self.module_available(module_name)
-            ]
-            available = not missing_modules
+            missing = self._missing_engine_runtime_components(display_name, module_names)
+            available = not missing
             self.engine_validation_results[display_name] = available
             if available:
                 self.log(f"{display_name} runtime: OK", "SUCCESS")
             else:
                 validation_errors.append(
-                    f"{display_name} runtime is unavailable ({', '.join(missing_modules)})"
+                    f"{display_name} runtime is unavailable ({', '.join(missing)})"
                 )
                 self.log(
-                    f"{display_name} runtime: FAILED ({', '.join(missing_modules)})",
+                    f"{display_name} runtime: FAILED ({', '.join(missing)})",
                     "ERROR",
                 )
 
@@ -1791,14 +1813,19 @@ class TTSAudioInstaller:
                 warning,
             )
             self.log(warning, "WARNING")
-        
-        # Check Python 3.13 specific validations
-        if self.is_python_313:
-            if self.module_available("onnxruntime"):
-                self.log("ONNXRuntime (OpenSeeFace): OK", "SUCCESS")
-            else:
-                validation_errors.append("ONNXRuntime required for OpenSeeFace on Python 3.13")
-                self.log("ONNXRuntime (OpenSeeFace): FAILED", "ERROR")
+
+        # ZONOS3-Mini falls back to its reference implementation without Triton;
+        # this affects speed, not engine availability.
+        if not self.module_available("triton"):
+            warning = (
+                "ZONOS3-Mini fast engine unavailable (Triton missing; triton-windows on Windows); "
+                "ZONOS3-Mini will use its slower reference implementation"
+            )
+            self.add_install_warning(
+                "ZONOS3-Mini fast engine (optional)",
+                warning,
+            )
+            self.log(warning, "WARNING")
         
         # Check RVC dependencies
         rvc_modules = [("monotonic_alignment_search", "Monotonic Alignment Search")]
@@ -1812,22 +1839,40 @@ class TTSAudioInstaller:
         return len(validation_errors) == 0
 
     def check_version_conflicts(self):
-        """Check for known version conflicts"""
-        self.log("Checking for version conflicts...", "INFO")
-
+        """Report actual audio-stack conflicts instead of a fixed NumPy minor cap."""
+        from importlib.metadata import PackageNotFoundError, version
+        from packaging.specifiers import SpecifierSet
+        numpy_range = ">=2.1.0,<3" if self.python_version >= (3, 13) else ">=1.26.4,<3"
         try:
-            from importlib.metadata import version, PackageNotFoundError
-            numpy_version_text = version("numpy")
-            numpy_version = tuple(map(int, numpy_version_text.split('.')[:2]))
-
-            if numpy_version >= (2, 3):
-                self.log(f"WARNING: NumPy {numpy_version_text} detected - may cause numba conflicts", "WARNING")
-                self.log("Consider downgrading: pip install 'numpy>=2.2.0,<2.3.0'", "WARNING")
-            else:
-                self.log(f"NumPy {numpy_version_text}: Version OK for compatibility", "SUCCESS")
-
-        except (PackageNotFoundError, ImportError, ValueError):
+            installed = version("numpy")
+            conflicts = self.numpy_stack_conflicts()
+            if installed not in SpecifierSet(numpy_range):
+                conflicts.append(f"NumPy {installed} is outside supported range {numpy_range}")
+            for conflict in conflicts:
+                self.log(conflict, "WARNING")
+            if not conflicts:
+                self.log(f"NumPy {installed}: audio-stack dependency metadata compatible", "SUCCESS")
+        except PackageNotFoundError:
             self.log("NumPy not found - this will cause issues", "ERROR")
+
+    def prepare_shared_runtime(self):
+        # Portable Python may omit this script's directory from sys.path, and
+        # ComfyUI/dependencies can already own the generic "utils" name. Load
+        # only installation helpers, without the runtime package's engine imports.
+        package_name = "_tts_audio_suite_installer_runtimes"
+        if package_name not in sys.modules:
+            spec = importlib.machinery.ModuleSpec(package_name, loader=None, is_package=True)
+            spec.submodule_search_locations = [str(Path(os.path.abspath(__file__)).parent / "utils" / "runtimes")]
+            sys.modules[package_name] = importlib.util.module_from_spec(spec)
+
+        settings = importlib.import_module(f"{package_name}.settings")
+        installation = importlib.import_module(f"{package_name}.installation")
+        profiles = importlib.import_module(f"{package_name}.profiles")
+        if settings.read_settings()["install_shared_runtime"]:
+            self.log("Preparing Shared Runtime (existing compatible installations are reused)", "INFO")
+            installation.install_runtime(profiles.get_runtime_profile("vibevoice_transformers4_shared"))
+        else:
+            self.log(f"Shared Runtime installation skipped by {settings.settings_path()}; existing files are kept", "INFO")
 
     def print_installation_summary(self, installation_valid: bool):
         """Print installation summary and next steps"""
@@ -1849,23 +1894,8 @@ class TTSAudioInstaller:
         if self.is_macos:
             print(f">>> Platform: macOS ({platform.machine()})")
         
-        if self.is_python_313:
-            print("\n" + "-"*50)
-            print("   PYTHON 3.13 COMPATIBILITY STATUS")
-            print("-"*50)
-            print("  [+] Python 3.13 compatibility workarounds applied")
-            print("  [+] OpenSeeFace mouth movement: WORKING (experimental)")
-            print("  [+] Numba/Librosa compatibility: FIXED")
-            print("      -> Automatic JIT disabling for Python 3.13")
-            print("  [X] MediaPipe mouth movement: INCOMPATIBLE")
-            print("      -> Use OpenSeeFace alternative")
-            print("\n>> Want MediaPipe Python 3.13 support? Vote at:")
-            print("   https://github.com/google-ai-edge/mediapipe/issues/5708")
-        else:
-            print("\n" + "-"*50)
-            print("   CORE COMPATIBILITY STATUS")
-            print("-"*50)
-            print("  [+] Core compatibility checks completed")
+        print("\n  Mouth analysis supports MediaPipe Tasks and legacy FaceMesh.")
+        print("  OpenSeeFace remains an alternative; availability depends on installed packages.")
 
         print("\n" + "-"*50)
         print("   EXTERNAL ENGINE RUNTIME CHECKS")
@@ -1890,24 +1920,26 @@ class TTSAudioInstaller:
             print(" "*12 + "INSTALLATION NEEDS ATTENTION BEFORE USE")
         print("="*70)
 
-        # Windows-specific note about text normalization
-        if self.is_windows:
-            print("\n" + "-"*50)
-            print("   WINDOWS NOTES")
-            print("-"*50)
-            print("  WeTextProcessing was skipped (requires manual wheel build).")
-            print("  IndexTTS-2 will use fallback text processing instead - this")
-            print("  means slightly lower quality for Chinese text, but all TTS")
-            print("  generation will work fine.")
-            print("\n  This is normal and expected on Windows!")
-
         print()
+
+def _prepare_audio_cpp(*, update=False):
+    # Embedded Python may omit this script's directory from sys.path.
+    suite_root = str(Path(__file__).resolve().parent)
+    if suite_root not in sys.path:
+        sys.path.insert(0, suite_root)
+    from utils.audio_cpp.setup import prepare_runtime
+
+    return prepare_runtime(update=update)
+
 
 def main():
     """Main installation entry point"""
     installer = TTSAudioInstaller()
     
     try:
+        if "--audio-cpp-only" in sys.argv[1:]:
+            _prepare_audio_cpp(update=True)
+            return
         installer.log("Starting TTS Audio Suite installation", "INFO")
         installer.log(f"Python {installer.python_version.major}.{installer.python_version.minor}.{installer.python_version.micro} detected", "INFO")
         
@@ -1927,21 +1959,37 @@ def main():
             installer.install_core_dependencies()
             installer.install_macos_specific_packages()  # Mac-specific package fixes
             installer.install_numpy_with_constraints()
-            installer.install_audio_separator_if_compatible()  # Install audio-separator only if numpy>=2
+            installer.install_audio_separator_if_compatible()
+            # Let the optional separator select a compatible rotary wheel when none is installed.
+            if not installer.check_package_installed("rotary-embedding-torch"):
+                installer.run_pip_command(
+                    ["install", "rotary-embedding-torch", f"torch=={metadata.version('torch')}"],
+                    "Installing rotary embeddings for bundled MelBandRoFormer",
+                )
             installer.install_rvc_dependencies()
-            installer.install_gradio_and_opencv_dependencies()  # Pre-install deps before --no-deps
             installer.install_problematic_packages()
             installer.install_onnxruntime_with_gpu_support()  # Install ONNX with GPU acceleration if available
+            installer.install_gigaam()
             installer.install_vibevoice()  # Install VibeVoice with careful dependency management
             installer.install_echo_tts()  # Install Echo-TTS with minimal dependency impact
-            installer.install_dots_tts()  # Install official Dots TTS in the main environment first
+            installer.install_dots_tts()  # Install Dots TTS in the main environment
             installer.install_fish_audio_s2()  # Install Fish S2 without changing Torch/Transformers
             installer.install_f5tts_multilingual_support()  # Install phonemization for Polish/multilingual F5-TTS
-            installer.install_indexts_text_processing()  # Install IndexTTS-2 text normalization with fallback
+            installer.install_text_normalization()
             installer.install_russian_text_stresser_support()  # Install lightweight Russian stress package for Official 23-Lang
             installer.handle_wandb_issues()  # Fix wandb circular import
-            installer.handle_python_313_specific()
+            installer.install_mediapipe()
         
+        # Check after all main-environment installs, including on the fast path.
+        installer.ensure_transformers_hub_compatible()
+
+        # Recheck external tools and the shared profile even on the fast path.
+        installer.install_ffmpeg()
+        installer.prepare_shared_runtime()
+        # Native executable preparation belongs to Manager's installation hook,
+        # independently of the main dependency fast path; it is opt-in.
+        _prepare_audio_cpp()
+
         # Validation and summary
         installer.check_version_conflicts()
         success = installer.validate_installation()

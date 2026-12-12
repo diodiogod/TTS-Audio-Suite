@@ -94,7 +94,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "Node name for S&R": "QwenEmotionNode"
       },
@@ -783,7 +783,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "Node name for S&R": "IndexTTSEmotionOptionsNode"
       },
@@ -900,7 +900,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "Node name for S&R": "UnifiedTTSSRTNode"
       },
@@ -953,7 +953,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "Node name for S&R": "IndexTTSEngineNode"
       },
@@ -973,7 +973,7 @@
         9.5,
         1500,
         true,
-        true,
+        false,
         "auto"
       ],
       "color": "#222",

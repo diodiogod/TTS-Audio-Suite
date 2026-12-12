@@ -29,6 +29,7 @@ class StepAudioEditXIsolatedProxy:
         self.offload_device = "cpu"
         self.currently_used = True
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.engine = self
         self.parent = None
         self.model_options = {}
@@ -38,7 +39,9 @@ class StepAudioEditXIsolatedProxy:
         self._comfy_model_management = None
         self._initialized = False
 
-        self.model_path = StepAudioEditXDownloader().resolve_model_path(config.model_path)
+        downloader = StepAudioEditXDownloader()
+        self.model_path = downloader.resolve_model_path(config.model_path)
+        downloader.ensure_companion_models(self.model_path)
         launcher = IsolatedRuntimeLauncher(runtime_root=str(PROJECT_ROOT))
         python_path = ensure_runtime(profile)
         worker_script = PROJECT_ROOT / "utils/runtimes/workers/step_audio_editx_worker.py"
@@ -80,7 +83,7 @@ class StepAudioEditXIsolatedProxy:
             self._request(action, payload)
             if not output_path.exists():
                 raise RuntimeError("Step Audio EditX isolated worker returned no output")
-            result = torch.load(output_path, map_location="cpu")
+            result = torch.load(output_path, map_location="cpu", weights_only=True)
             return result["audio"], int(result["sample_rate"])
 
     def clone(self, prompt_wav_path, prompt_text, target_text, temperature=0.7,

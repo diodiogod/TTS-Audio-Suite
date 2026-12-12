@@ -104,17 +104,11 @@ ComfyUI/models/voices/
 
 Requirements:
 
-- WAV, clean speech, 5-30s (24kHz recommended).
+- Clean speech, shorter than 12 seconds, with a little trailing silence.
 - Text must match spoken audio.
 - Naming: `name.wav` + `name.reference.txt` (preferred) or `name.txt`.
 
-Inference guidelines:
-
-1. Keep reference audio under ~12s with a little trailing silence.
-2. Use uppercase letter-by-letter only when desired.
-3. Use spaces/punctuation for explicit pauses.
-4. Keep a space after sentence-ending punctuation.
-5. For Chinese output, preprocess numbers if needed.
+See [F5-TTS Reference and Inference Guidelines](F5_TTS_REFERENCE_GUIDE.md) for sample rates, reference clipping, pacing, and text preparation.
 
 ## Higgs Audio 2
 
@@ -194,14 +188,20 @@ Notes:
 
 ```text
 ComfyUI/models/TTS/step_audio_editx/
-├── Step-Audio-EditX/
+├── Step-Audio-EditX-2026-01-23/
+│   └── CosyVoice-300M-25Hz/
+├── Step-Audio-EditX-2025-11-28/  # downloaded only when selected
+│   └── CosyVoice-300M-25Hz/
+├── Step-Audio-EditX/             # existing unversioned installations
 │   └── CosyVoice-300M-25Hz/
 └── FunASR-Paraformer/
 ```
 
 Notes:
 
-- Main model, tokenizer assets, and speech stack auto-download.
+- Selected checkpoints and tokenizer assets auto-download at pinned revisions.
+- Existing unversioned/local weights are retained and folders are not relabeled; known config compatibility fields may be normalized.
+- See [Step Audio EditX checkpoints](STEP_AUDIO_EDITX_CHECKPOINTS.md) for selection and expanded tags.
 
 ## Higgs Audio v3
 
@@ -227,7 +227,7 @@ Notes:
 
 ```text
 ComfyUI/models/TTS/dramabox/
-└── DramaBox/
+├── DramaBox/
     ├── dramabox-dit-v1.safetensors
     ├── dramabox-audio-components.safetensors
     ├── assets/
@@ -238,6 +238,10 @@ ComfyUI/models/TTS/dramabox/
         ├── model-00002-of-00002.safetensors
         ├── model.safetensors.index.json
         └── tokenizer and processor files...
+└── loras/
+    └── <adapter_name>/
+        ├── adapter_config.json
+        └── adapter_model.safetensors
 ```
 
 Notes:
@@ -245,6 +249,8 @@ Notes:
 - Both repositories download directly into the organized suite folder.
 - Transformers is forced into local-only loading after download.
 - Requires NVIDIA CUDA. Fast mode targets approximately 24GB VRAM; experimental staged/sequential modes can run with less.
+- Integrated training exports LoRA adapters into `dramabox/loras/<adapter_name>/`.
+- Training jobs, normalized datasets, preprocessing caches, checkpoints, and logs are stored under `ComfyUI/output/tts_audio_suite_training/dramabox/`.
 - The LTX-2 Community License requires a paid license for entities with at
   least USD 10 million in annual revenue.
 
@@ -289,6 +295,7 @@ Notes:
 ComfyUI/models/TTS/moss_tts/
 ├── MOSS-TTS-Local-Transformer/
 ├── MOSS-TTS-v1.5/
+├── moss-tts-v1.5-8b-voice-acting/  # Community - LAION
 ├── MOSS-TTS/
 ├── MOSS-VoiceGenerator/
 ├── MOSS-SoundEffect/
@@ -305,6 +312,8 @@ Notes:
 - `MOSS-Audio-Tokenizer` is required by the official TTS and TTSD variants.
 - `MOSS-TTS-Local-Transformer` is the smaller 1.7B model.
 - `MOSS-TTS-v1.5` is the current 8B delay model with 31-language support.
+- `moss-tts-v1.5-8b-voice-acting` is an optional third-party LAION full fine-tune for expressive speech, not an official OpenMOSS model.
+- Other compatible full checkpoints placed here are discovered from their `config.json`; unsupported MOSS architectures are rejected explicitly.
 - `MOSS-TTS` is the legacy official 8B delay model.
 - `MOSS-VoiceGenerator` is the 1.7B voice-design provider used by Voice Designer.
 - `MOSS-SoundEffect` is the v1 sound-effect checkpoint used through the MOSS-TTS engine and 🌩️ Sound Effects.
@@ -349,6 +358,57 @@ Notes:
 - Granite downloads into its own `granite_asr` folder.
 - `granite-speech-4.1-2b-plus` adds native speaker diarization and native word-level timestamps, but drops Japanese.
 - If Granite word timestamps are enabled, it lazily reuses `Qwen3-ForcedAligner-0.6B` from the Qwen ASR folder instead of duplicating that model.
+
+## GigaAM ASR
+
+### Multilingual-v2
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-multilingual-v2/
+├── config.json
+├── manifest.json
+├── multilingual_v2_rnnt_encoder.int8.onnx
+├── multilingual_v2_rnnt_advance.onnx
+├── multilingual_v2_rnnt_mel.npz
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+├── LICENSE
+├── LICENSE-APACHE-2.0
+└── NOTICE
+```
+
+INT8 uses the model root shown above. In the same root, add an `int4/`, `fp16/` or `fp32/` subdirectory for each additional format you install. Each subdirectory has its own config, manifest, advance graph, mel filters, e2e tokenizer, and license files.
+
+| Subdirectory | Encoder files from that package |
+| --- | --- |
+| `int4/` | `multilingual_v2_rnnt_encoder.int4.onnx` |
+| `fp16/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+| `fp32/` | `multilingual_v2_rnnt_encoder.onnx`, `multilingual_v2_rnnt_encoder.weights.bin` |
+
+For manual offline setup, keep the encoder and its `.weights.bin` sidecar together as regular files if ONNX Runtime rejects a linked sidecar.
+
+### v4 CTC
+
+```text
+ComfyUI/models/TTS/gigaam_asr/gigaam-v4-ctc/ctc-e2e/
+├── preprocessor.onnx
+├── tokens.txt
+└── model.int8.onnx
+```
+
+Keep the preprocessor and tokens alongside the graph for the selected format. Use `model.int4.onnx` for INT4, `model.fp16.onnx` for FP16 storage, or `model.onnx` for FP32.
+
+### Official PyTorch checkpoints
+
+```text
+ComfyUI/models/TTS/gigaam_asr/pytorch/
+├── v4_ctc.ckpt
+├── multilingual_v2_rnnt.ckpt
+├── multilingual_v2_rnnt_raw_tokenizer.model
+├── multilingual_v2_rnnt_e2e_tokenizer.model
+└── vad.ckpt
+```
+
+The Suite fetches the selected model files from the official GigaAM CDN. The VAD checkpoint is shared by the two models and is fetched for long-form transcription.
 
 ## Echo-TTS
 
@@ -477,3 +537,41 @@ Notes:
 - Native sample rate is 24kHz.
 - The main OmniVoice model stays in the main Transformers 5 environment.
 - Voice cloning requires reference audio plus explicit reference text in this suite.
+
+## ZONOS3-Mini
+
+```text
+ComfyUI/models/TTS/zonos3_mini/
+└── ZONOS3-Mini/
+```
+
+Model contents (the layout of the `Zyphra/ZONOS3-Mini` repository):
+
+```text
+ComfyUI/models/TTS/zonos3_mini/ZONOS3-Mini/
+├── lm/zonos3_mini/
+│   ├── model.pth                                   (1.77 GB)
+│   ├── params.json
+│   ├── tokenizer/superbpe8192.json
+│   └── text_rows/pause_tokens_s5000.pt
+├── autoencoder/
+│   ├── generator.pt                                (7.96 GB)
+│   ├── heads/keep2_plain/
+│   │   ├── config_full_unfreezeall_mr_drop30_4x10.json
+│   │   └── step_0050000.pt                         (0.52 GB)
+│   ├── heads/full_mr/                              (optional, decoder = full_mr)
+│   │   ├── config_full_unfreezeall_mr.json
+│   │   └── step_0050000.pt                         (4.01 GB)
+│   └── teacher/                                    (optional, voice_mode = reference)
+│       ├── config.json
+│       └── model.safetensors                       (0.77 GB)
+└── speaker_encoders/ownmect_s2/ckpt_0037.pth       (50 MB)
+```
+
+Notes:
+
+- Downloads into a dedicated `zonos3_mini/` folder; optional parts are fetched the first time they are selected.
+- Other complete model folders placed under `zonos3_mini/` appear in the engine node as `local:<folder>`.
+- Native sample rate is 44.1kHz.
+- Runs in the main environment with Zyphra's bundled inference code. Fast requires `cuda:0`, bfloat16, and Triton (`triton-windows` on Windows). Start ComfyUI with `--disable-cuda-malloc` for Fast. Auto falls back to Reference when Fast is unavailable. Reference runs on CPU or CUDA.
+- Voice cloning needs reference audio only; no reference transcript is used.

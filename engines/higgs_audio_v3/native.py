@@ -469,6 +469,15 @@ class HiggsAudioCodec:
 
     @torch.no_grad()
     def decode(self, codes_t_n: torch.Tensor) -> torch.Tensor:
+        # Keep only complete frames after de-delay, as in vLLM-Omni #7942.
+        # The codec expects audio indices and cannot decode BOC, EOC, or pad tokens.
+        codebook_size = self.model.config.codebook_size
+        invalid = ((codes_t_n < 0) | (codes_t_n >= codebook_size)).any(dim=1)
+        invalid_frames = invalid.nonzero(as_tuple=True)[0]
+        if invalid_frames.numel():
+            codes_t_n = codes_t_n[:int(invalid_frames[0])]
+        if codes_t_n.shape[0] == 0:
+            raise RuntimeError("Higgs generated no complete audio codec frames.")
         codes_b_n_t = codes_t_n.transpose(0, 1).unsqueeze(0).to(device=self.device, dtype=torch.long)
         return self.model.decode(codes_b_n_t).audio_values.squeeze(0).squeeze(0).detach().float().cpu()
 
@@ -586,7 +595,7 @@ def comfy_audio_to_tensor(audio: dict) -> tuple[torch.Tensor, int]:
 
 
 def tensor_audio_to_comfy(audio: torch.Tensor, sample_rate: int = SAMPLE_RATE) -> dict:
-    audio = audio.detach().float().cpu().clamp(-1.0, 1.0)
+    audio = audio.detach().float().cpu()
     return {"waveform": audio.view(1, 1, -1).contiguous(), "sample_rate": int(sample_rate)}
 
 
