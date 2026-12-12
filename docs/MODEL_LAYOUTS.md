@@ -491,8 +491,8 @@ Notes:
 
 ```text
 ComfyUI/models/TTS/tada/
-├── TADA-1B/                  # downloaded only if selected
-├── TADA-3B-ML/               # downloaded only if selected
+├── TADA-1B/                  # fixed 1B or English in Auto
+├── TADA-3B-ML/               # fixed 3B-ML or other languages in Auto
 ├── tada-codec/
 │   ├── encoder/
 │   ├── decoder/

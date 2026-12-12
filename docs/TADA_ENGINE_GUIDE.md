@@ -91,7 +91,7 @@ Choose the model variant, device, language, and dtype on the engine node. `auto`
 
 Defaults follow the official implementation. Change one parameter at a time: CFG, noise, flow steps, and transition handling interact, and higher values are not automatically better. `speed_up_factor` is not a cheap playback-rate effect; it reruns generation with scaled predicted durations.
 
-Per-segment tags can override supported parameters and language in Text or SRT. Select English on the engine node when using 1B. A character requesting a different supported language automatically uses 3B-ML for that segment.
+Per-segment tags can override supported parameters and language in Text or SRT. Select English on the engine node when using 1B. Fixed 1B reports an error for a non-English segment. Fixed 3B-ML handles every supported language, including English. Choose **Auto by language** to use 1B for English and 3B-ML for other supported languages per segment. Auto may download both checkpoints.
 
 ## Long text and SRT
 
@@ -103,8 +103,8 @@ The official model was trained on short clips (up to roughly 30 seconds), so lon
 
 ```text
 ComfyUI/models/TTS/tada/
-├── TADA-1B/                  # downloaded only if selected
-├── TADA-3B-ML/               # downloaded only if selected
+├── TADA-1B/                  # fixed 1B or English in Auto
+├── TADA-3B-ML/               # fixed 3B-ML or other languages in Auto
 ├── tada-codec/
 │   ├── encoder/
 │   ├── decoder/

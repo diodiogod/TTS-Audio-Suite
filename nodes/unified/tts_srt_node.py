@@ -229,6 +229,8 @@ Hello! This is unified SRT TTS with character switching.
                 stable_params['max_generate_length'] = config.get('max_generate_length', 500)
 
             if engine_type == "tada":
+                # Earlier caches could contain 3B audio under a fixed 1B selection.
+                stable_params['model_routing_version'] = 2
                 stable_params['model_variant'] = config.get('model_variant', 'TADA-1B')
                 stable_params['dtype'] = config.get('dtype', 'auto')
                 stable_params['attn_implementation'] = config.get('attn_implementation', 'sdpa')

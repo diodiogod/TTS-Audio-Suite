@@ -17,7 +17,7 @@ sys.modules["base_node_module"] = base_module
 base_spec.loader.exec_module(base_module)
 BaseTTSNode = base_module.BaseTTSNode
 
-from engines.tada.languages import TADA_LANGUAGE_OPTIONS, validate_tada_model_language
+from engines.tada.languages import TADA_AUTO_MODEL, TADA_LANGUAGE_OPTIONS, validate_tada_model_language
 from engines.tada.tada_downloader import TadaDownloader
 from utils.models.factory_config import (
     RUNTIME_MODE_SHARED,
@@ -47,12 +47,12 @@ class TadaEngineNode(BaseTTSNode):
 
         return {
             "required": {
-                "model_variant": (model_options, {
+                "model_variant": ([*model_options, TADA_AUTO_MODEL], {
                     "default": "TADA-1B",
                     "tooltip": "Choose the TADA model.\n"
                     "• TADA-1B: faster, English only (about 3.9 GB).\n"
                     "• TADA-3B-ML: multilingual (about 8.9 GB).\n"
-                    "Non-English characters automatically use 3B-ML. Missing files download on first use.",
+                    "• Auto by language: 1B for English, 3B-ML for other languages. May download both.",
                 }),
                 "device": (["auto", "cuda", "cpu"], {
                     "default": "auto",

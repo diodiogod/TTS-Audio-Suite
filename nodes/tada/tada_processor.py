@@ -14,7 +14,7 @@ project_root = os.path.dirname(nodes_dir)
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from engines.tada.languages import format_tada_language_display, normalize_tada_language
+from engines.tada.languages import format_tada_language_display, normalize_tada_language, resolve_tada_model
 from utils.audio.chunk_timing import ChunkTimingHelper
 from utils.audio.edit_post_processor import process_segments as apply_edit_post_processing
 from utils.text.character_parser import character_parser
@@ -111,6 +111,9 @@ class TadaProcessor:
         if should_switch_language:
             current["language"] = format_tada_language_display(segment_language)
             print(f"  🌍 TADA language switched to: {current['language']}")
+        selected = base_config.get("model_variant") or base_config.get("model_name") or "TADA-1B"
+        model = resolve_tada_model(selected, current.get("language", "English"))
+        current.update(model_variant=model, model_name=model, model_path=model)
         return current, current_seed, filtered
 
     @staticmethod
@@ -161,30 +164,6 @@ class TadaProcessor:
         if not segments:
             segments = character_parser.parse_text_segments("narrator " + text)
 
-        execution_config = base_config.copy()
-        selected_model = str(
-            execution_config.get("model_variant")
-            or execution_config.get("model_name")
-            or "TADA-1B"
-        )
-        segment_languages = {
-            format_tada_language_display(segment.language)
-            for segment in segments
-            if getattr(segment, "language", None)
-            and normalize_tada_language(segment.language) is not None
-        }
-        if "tada-1b" in selected_model.lower().replace("_", "-") and segment_languages:
-            execution_config.update(
-                {
-                    "model_variant": "TADA-3B-ML",
-                    "model_name": "TADA-3B-ML",
-                    "model_path": "TADA-3B-ML",
-                }
-            )
-            languages = ", ".join(sorted(segment_languages))
-            print(f"🌍 Non-English character language detected ({languages})")
-            print("🔄 Switching TADA-1B → TADA-3B-ML for this generation")
-
         characters = list({segment.character for segment in segments if segment.character})
         discovered_voices = get_character_mapping(characters, engine_type="tada")
         records: List[Dict[str, Any]] = []
@@ -197,7 +176,7 @@ class TadaProcessor:
                     continue
 
                 current_config, current_seed, filtered = self._segment_config(
-                    segment, execution_config, seed
+                    segment, base_config, seed
                 )
                 self.adapter.update_config(current_config)
                 character = segment.character or "narrator"

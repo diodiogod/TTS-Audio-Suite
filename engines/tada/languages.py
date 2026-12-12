@@ -19,6 +19,7 @@ _LANGUAGE_DISPLAY_TO_CODE = {
 }
 
 TADA_LANGUAGE_OPTIONS = tuple(_LANGUAGE_DISPLAY_TO_CODE)
+TADA_AUTO_MODEL = "Auto by language"
 
 _LANGUAGE_ALIASES = {
     "": None,
@@ -78,9 +79,17 @@ def validate_tada_model_language(model_name: str, language: object) -> Optional[
     normalized_model = str(model_name or "").lower().replace("_", "-")
     if code is not None and ("tada-1b" in normalized_model or normalized_model == "1b"):
         raise ValueError(
-            "TADA-1B is English-only. Select TADA-3B-ML for multilingual synthesis."
+            f"TADA-1B is English-only. For {format_tada_language_display(language)}, "
+            "select TADA-3B-ML or Auto by language. For English, use an English character tag."
         )
     return code
+
+
+def resolve_tada_model(model: str, language: object) -> str:
+    code = validate_tada_model_language(model, language)
+    if model == TADA_AUTO_MODEL:
+        return "TADA-3B-ML" if code else "TADA-1B"
+    return model
 
 
 __all__ = [

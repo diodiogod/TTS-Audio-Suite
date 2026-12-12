@@ -1485,10 +1485,11 @@ engines:
     special_features:
       - "Zero-shot voice cloning"
       - "Reference-conditioned expression transfer"
+      - "Optional per-segment model switching by language"
 
     readme_key_features:
       - "Voice cloning"
-      - "Reference-conditioned expression transfer"
+      - "Optional model switching by language"
 
     runtime_isolation:
       default_mode: "shared_runtime"
@@ -1504,13 +1505,13 @@ engines:
         source_url: "https://huggingface.co/HumeAI/tada-1b"
         size: "~3.9GB"
         auto_download: true
-        notes: "English-only model; downloaded only when selected"
+        notes: "English only. Auto by language uses this model for English segments."
       - component: "TADA 3B-ML"
         source_name: "HumeAI/tada-3b-ml"
         source_url: "https://huggingface.co/HumeAI/tada-3b-ml"
         size: "~8.9GB"
         auto_download: true
-        notes: "Multilingual model; downloaded only when selected"
+        notes: "Supports ten languages including English. Auto by language uses this model for non-English segments."
       - component: "TADA codec"
         source_name: "HumeAI/tada-codec"
         source_url: "https://huggingface.co/HumeAI/tada-codec"
@@ -2822,8 +2823,8 @@ model_layouts_markdown: |
 
   ```text
   ComfyUI/models/TTS/tada/
-  ├── TADA-1B/                  # downloaded only if selected
-  ├── TADA-3B-ML/               # downloaded only if selected
+  ├── TADA-1B/                  # fixed 1B or English in Auto
+  ├── TADA-3B-ML/               # fixed 3B-ML or other languages in Auto
   ├── tada-codec/
   │   ├── encoder/
   │   ├── decoder/
