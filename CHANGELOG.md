@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.1.0] - 2026-12-12
+
+### Added
+
+- Hume AI TADA voice cloning for Text and SRT. Supply a reference recording and its exact transcript. Choose TADA-1B for English or TADA-3B-ML for ten languages including English. (#269)
+  - **Auto by language** uses 1B for English segments and 3B-ML for other supported languages. Enabling it can download both models.
+- The [TADA example workflow](example_workflows/TADA%20Engine%20Integration.json) demonstrates character switching, voice parameter overrides and pauses in dialogue and timed subtitles. See the [TADA guide](docs/TADA_ENGINE_GUIDE.md) for setup.
+
 ## [6.0.11] - 2026-12-11
 
 ### Fixed
