@@ -310,15 +310,6 @@ This matters because the suite now has a clearer split:
 </details>
 
 <details>
-<summary><h3>TADA voice cloning in Text and SRT</h3></summary>
-
-Hume AI’s TADA uses a voice recording and its **exact transcript** to reproduce the speaker’s delivery. Use **TADA-1B** for English or **TADA-3B-ML** for all ten supported languages, including English. **Auto by language** follows character language tags and defaults, and can download both models.
-
-The [example workflow](example_workflows/TADA%20Engine%20Integration.json) reads the same pigeon story as dialogue and timed subtitles. It demonstrates character switching, a half-second pause and a voice parameter override. See the [TADA guide](docs/TADA_ENGINE_GUIDE.md) for shared runtime setup, reference files and manual downloads.
-
-</details>
-
-<details>
 <summary><h3>DramaBox Expressive TTS and Native Duration Targeting</h3></summary>
 
 **NEW**: DramaBox is integrated as an English expressive TTS engine for both
