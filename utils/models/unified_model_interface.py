@@ -19,6 +19,7 @@ from utils.runtimes import (
     build_qwen3_asr_isolated_proxy,
     build_qwen3_tts_isolated_proxy,
     build_step_audio_editx_isolated_proxy,
+    build_tada_isolated_proxy,
     build_vibevoice_isolated_proxy,
 )
 from utils.models.comfyui_model_wrapper.cache_utils import invalidate_all_caches
@@ -148,7 +149,7 @@ class UnifiedModelInterface:
         # check if a DIFFERENT variant is already loaded and unload it to prevent device conflicts
         # Only applies to engines where model variants are mutually exclusive
         if config.engine_name in (
-            "qwen3_tts", "moss_tts", "higgs_audio_v3", "dramabox"
+            "qwen3_tts", "moss_tts", "higgs_audio_v3", "dramabox", "tada"
         ):
             # Check for any cached mutually-exclusive model variant for this engine
             cached_prefix = f"{config.engine_name}_tts_"
@@ -241,6 +242,11 @@ class UnifiedModelInterface:
 
         if config.engine_name == "qwen3_tts" and config.model_type == "tts":
             proxy = build_qwen3_tts_isolated_proxy(config)
+            self._isolated_model_cache[cache_key] = proxy
+            return proxy
+
+        if config.engine_name == "tada" and config.model_type == "tts":
+            proxy = build_tada_isolated_proxy(config)
             self._isolated_model_cache[cache_key] = proxy
             return proxy
 
@@ -1728,6 +1734,27 @@ def register_fish_audio_s2_factory():
     unified_model_interface.register_model_factory("fish_audio_s2", "tts", fish_audio_s2_factory)
 
 
+def register_tada_factory():
+    """Register TADA for explicit Main Environment routing."""
+    def tada_factory(config: ModelLoadConfig):
+        from engines.tada.tada_engine import TadaEngine
+
+        params = config.additional_params or {}
+        return TadaEngine(
+            model_name=config.model_name or "TADA-1B",
+            model_path=config.model_path,
+            codec_path=params.get("codec_path"),
+            tokenizer_path=params.get("tokenizer_path"),
+            device=config.device or "auto",
+            dtype=params.get("dtype", "auto"),
+            attn_implementation=params.get("attn_implementation", "sdpa"),
+            use_torch_compile=bool(params.get("use_torch_compile", False)),
+            prompt_cache_size=int(params.get("prompt_cache_size", 8)),
+        )
+
+    unified_model_interface.register_model_factory("tada", "tts", tada_factory)
+
+
 def register_dots_tts_factory():
     """Register Dots TTS model factory."""
     def dots_tts_factory(config: ModelLoadConfig):
@@ -2088,6 +2115,7 @@ def initialize_all_factories():
     register_moss_soundeffect_v2_factory()
     register_qwen3_tts_factory()
     register_fish_audio_s2_factory()
+    register_tada_factory()
     register_dots_tts_factory()
     register_dramabox_factory()
     register_omnivoice_factory()

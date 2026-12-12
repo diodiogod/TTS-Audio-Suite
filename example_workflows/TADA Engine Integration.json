@@ -1,0 +1,509 @@
+{
+  "id": "7ffcdce8-279a-4735-ae31-a2f7dd615ec0",
+  "revision": 0,
+  "last_node_id": 24,
+  "last_link_id": 123,
+  "nodes": [
+    {
+      "id": 4,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        -1560,
+        570
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            105
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
+        "Node name for S&R": "StringMultilineTagEditor"
+      },
+      "widgets_values": [
+        "On Tuesdays, the pigeons held parliament.\n[en:Alice|noise_temp:0.75] They debated the ethics of breadcrumbs [pause:0.5s] and the metaphysics of flight.\n[en:Bob] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n[Cowboy] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 5,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        -1570,
+        1570
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            106
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
+        "Node name for S&R": "StringMultilineTagEditor"
+      },
+      "widgets_values": [
+        "1\n00:00:01,000 --> 00:00:04,000\nOn Tuesdays, the pigeons held parliament.\n\n2\n00:00:04,500 --> 00:00:09,500\n[en:Alice|noise_temp:0.75] They debated the ethics of breadcrumbs [pause:0.5s] and the metaphysics of flight.\n\n3\n00:00:10,000 --> 00:00:14,000\n[en:Bob] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n\n4\n00:00:14,500 --> 00:00:20,000\n[Cowboy] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 6,
+      "type": "TadaEngineNode",
+      "pos": [
+        -2220,
+        390
+      ],
+      "size": [
+        475,
+        525
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            122,
+            116
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TadaEngineNode"
+      },
+      "widgets_values": [
+        "TADA-1B",
+        "auto",
+        "English",
+        1.6,
+        1,
+        10,
+        0.9,
+        "auto",
+        "cosine",
+        "logsnr",
+        "negative_step_output",
+        0,
+        5,
+        false,
+        "⚠️ Shared Runtime"
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 7,
+      "type": "UnifiedTTSTextNode",
+      "pos": [
+        -570,
+        360
+      ],
+      "size": [
+        420,
+        390
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 122
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 105
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            109
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
+        "Node name for S&R": "UnifiedTTSTextNode"
+      },
+      "widgets_values": [
+        "",
+        "voices_examples/David_Attenborough CC3.wav",
+        1552347960,
+        "fixed",
+        true,
+        400,
+        "auto",
+        100,
+        true,
+        0
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 8,
+      "type": "UnifiedTTSSRTNode",
+      "pos": [
+        -570,
+        1490
+      ],
+      "size": [
+        440,
+        560
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 116
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "name": "srt_content",
+          "type": "STRING",
+          "widget": {
+            "name": "srt_content"
+          },
+          "link": 106
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            110
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "timing_report",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Adjusted_SRT",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "ver": "26fa2ddf92b4e9d16fbcd585858401b509fa9c24",
+        "Node name for S&R": "UnifiedTTSSRTNode"
+      },
+      "widgets_values": [
+        "",
+        "voices_examples/David_Attenborough CC3.wav",
+        2286528432,
+        "fixed",
+        "pad_with_silence",
+        true,
+        0.01,
+        1,
+        0.5,
+        2,
+        0,
+        false
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAudio",
+      "pos": [
+        20,
+        430
+      ],
+      "size": [
+        440,
+        88
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 109
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.39",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 10,
+      "type": "PreviewAudio",
+      "pos": [
+        20,
+        1730
+      ],
+      "size": [
+        440,
+        88
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 110
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.39",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 14,
+      "type": "MarkdownNote",
+      "pos": [
+        -1550,
+        290
+      ],
+      "size": [
+        820,
+        185
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## Text • listen for Alice\nAfter the narrator, Alice takes over with a lower noise temperature for her line. Listen for the half-second pause after “breadcrumbs”. Bob and Cowboy use the engine defaults."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 15,
+      "type": "MarkdownNote",
+      "pos": [
+        -1550,
+        2200
+      ],
+      "size": [
+        850,
+        180
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## SRT • timing and pauses\nEach numbered cue keeps its own speaker tag and time window. The pause inside Alice’s cue uses part of that window. Listen to the lower preview and compare it with the untimed Text reading."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 16,
+      "type": "MarkdownNote",
+      "pos": [
+        -2880,
+        220
+      ],
+      "size": [
+        585,
+        1080
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "# TADA • The pigeon parliament\n\nHume’s TADA clones a speaker from recorded speech and its transcript. The rhythm and delivery of the recording help shape the new line. Choose a lively reading for a lively character.\n\n## First run\nStart with TADA-1B and English. The shared Transformers 4 runtime loads the engine and downloads the selected weights, codec, tokenizer and language aligner on first use. For Portuguese or another supported language choose TADA-3B-ML. A non-English character can also trigger that model download.\n\n## Cast the voices\nThe opening line uses the narrator selected in each output node. The bundled aliases supply Alice, Bob and Cowboy. The en: prefix keeps the English story in English even when an alias has a different default language. Each recording needs its own exact transcript alongside the audio as a .reference.txt or .txt file. Include only the words actually spoken.\n\n## Listen two ways\nThe upper preview reads continuous dialogue. The lower preview follows four subtitle cues. Queue an individual preview to audition one at a time. Both use the same engine settings.\n\n[Character switching](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/CHARACTER_SWITCHING_GUIDE.md) · [Parameter switching](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/PARAMETER_SWITCHING_GUIDE.md)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      105,
+      4,
+      0,
+      7,
+      2,
+      "STRING"
+    ],
+    [
+      106,
+      5,
+      0,
+      8,
+      2,
+      "STRING"
+    ],
+    [
+      109,
+      7,
+      0,
+      9,
+      0,
+      "AUDIO"
+    ],
+    [
+      110,
+      8,
+      0,
+      10,
+      0,
+      "AUDIO"
+    ],
+    [
+      116,
+      6,
+      0,
+      8,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      122,
+      6,
+      0,
+      7,
+      0,
+      "TTS_ENGINE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "TADA • model and voice setup",
+      "bounding": [
+        -2920,
+        150,
+        1230,
+        1240
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "TTS TEXT",
+      "bounding": [
+        -1620,
+        160,
+        2260,
+        1230
+      ],
+      "color": "#8A8",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "SRT",
+      "bounding": [
+        -1610,
+        1430,
+        2250,
+        1000
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.38.13",
+    "ue_links": [],
+    "links_added_by_ue": [],
+    "VHS_latentpreview": true,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true,
+    "workflowRendererVersion": "LG",
+    "ds": {
+      "scale": 0.33591950066247567,
+      "offset": [
+        4389.719106665517,
+        640.6871718697881
+      ]
+    }
+  },
+  "version": 0.4
+}
