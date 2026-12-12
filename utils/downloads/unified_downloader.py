@@ -5,8 +5,8 @@ Centralized downloading for all models (F5-TTS, ChatterBox, RVC, etc.) without c
 
 import os
 import requests
-import subprocess
 import shutil
+import subprocess
 import sys
 from typing import Optional, Dict, Any, List
 from pathlib import Path
@@ -37,6 +37,28 @@ class UnifiedDownloader:
         if not self.verify_ssl:
             print("⚠️ SSL certificate verification is DISABLED")
             print("   Set environment variable TTS_DISABLE_SSL_VERIFY=0 to re-enable")
+
+    @staticmethod
+    def _resolve_cli_executable(command: str) -> str:
+        """Resolve console scripts installed beside the active Python executable."""
+        discovered = shutil.which(command)
+        if discovered:
+            return discovered
+
+        suffix = ".exe" if os.name == "nt" else ""
+        executable_name = command if command.endswith(suffix) else f"{command}{suffix}"
+        python_dir = Path(sys.executable).resolve().parent
+        candidates = (
+            python_dir / executable_name,
+            python_dir / "Scripts" / executable_name,
+            python_dir.parent / "Scripts" / executable_name,
+            python_dir / "bin" / executable_name,
+            python_dir.parent / "bin" / executable_name,
+        )
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
+        return command
     
     def download_from_hf_cli(
         self,
@@ -67,6 +89,7 @@ class UnifiedDownloader:
 
         try:
             os.makedirs(target_dir, exist_ok=True)
+            print(f"📥 Downloading {filename} from {repo_id}")
 
             if force_download and os.path.exists(target_path):
                 try:
