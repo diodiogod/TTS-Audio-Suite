@@ -487,6 +487,21 @@ Notes:
 - Native sample rate is 48kHz.
 - Main-environment support works on Transformers 5; on Windows, `normalize_text` falls back to no-op if `WeTextProcessing` is unavailable.
 
+## Audio8 TTS
+
+```text
+ComfyUI/models/TTS/audio8_tts/
+└── Audio8-TTS-Preview-0.6b/
+    └── (13 required official runtime files, including codec weights)
+```
+
+Notes:
+
+- The official `Audio8/Audio8-TTS-Preview-0.6b` checkpoint is about 2.39 GiB and includes the 44.1kHz neural codec.
+- The 0.6B model plus codec use about 1.75 GiB for parameters at fp16/bf16 or about 3.5 GiB at float32/CPU, before KV cache, activations, and framework overhead.
+- Shared Runtime uses Transformers 4.57.3 by default. Main Environment uses ComfyUI’s packages directly. Transformers 5 can truncate cloned speech.
+- The engine has unified TTS and SRT support only: no Voice Designer support, special node, training integration, native streaming/timestamps/dialogue, or built-in presets.
+
 ## TADA
 
 ```text

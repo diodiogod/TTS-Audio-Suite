@@ -19,6 +19,26 @@ import json
 from typing import Dict, List, Tuple, Optional, Any
 
 
+def audio8_parameters():
+    """Use the parser's aliases and limit sliders to Audio8 node ranges."""
+    from utils.text.segment_parameters import PARAMETER_ALIASES, PARAMETER_VALIDATION
+
+    controls = []
+    for tag, default in (("seed", 0), ("temperature", 0.8), ("top_p", 0.95),
+                         ("top_k", 50), ("max_new_tokens", 1024)):
+        kind, low, high, description = PARAMETER_VALIDATION[tag]
+        controls.append({
+            "tag": tag, "group": "Generation",
+            "aliases": [alias for alias, key in PARAMETER_ALIASES.items() if key == tag],
+            "label": tag.replace("_", " ").capitalize(), "description": description,
+            "min": 0.01 if tag == "top_p" else low,
+            "max": {"top_k": 100, "max_new_tokens": 2048}.get(tag, high),
+            "step": 1 if kind is int else 0.01, "default": default,
+            "integer": kind is int, "slider": tag != "seed", "relative": False,
+        })
+    return controls
+
+
 class StringMultilineTagEditor:
     """Multiline string editor with full TTS tag support and state management"""
 
@@ -30,6 +50,7 @@ class StringMultilineTagEditor:
             "required": {
                 "text": ("STRING", {
                     "default": "",
+                    "audio8_parameters": audio8_parameters(),
                     "zonos3_parameters": tag_editor_parameters(),
                     "zonos3_vector": {"tag": VECTOR_TAG, "axes": EMOTION_AXES},
                 }),

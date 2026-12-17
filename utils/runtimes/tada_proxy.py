@@ -12,7 +12,6 @@ from typing import Any, Dict, Optional, Tuple
 import torch
 
 from engines.tada.languages import validate_tada_model_language
-from engines.tada.tada_downloader import TadaDownloader
 from utils.device import resolve_torch_device
 from .bootstrap import PROJECT_ROOT, ensure_runtime
 from .launcher import IsolatedRuntimeLauncher
@@ -58,6 +57,9 @@ class TadaIsolatedProxy:
         self.prompt_cache_size = int(params.get("prompt_cache_size", 8))
 
         if not self.model_path or not self.codec_path or not self.tokenizer_path:
+            # Worker bootstrap imports the proxy package without ComfyUI folder_paths.
+            from engines.tada.tada_downloader import TadaDownloader
+
             assets = TadaDownloader().resolve_model_assets(self.current_model_name, language=None)
             self.current_model_name = assets["model_name"]
             self.model_path = assets["model_path"]
@@ -235,6 +237,8 @@ class TadaIsolatedProxy:
 
         # A segment may switch language without reloading the base model. Ensure
         # just its aligner exists before the worker enters enforced offline mode.
+        from engines.tada.tada_downloader import TadaDownloader
+
         codec_parent = str(Path(self.codec_path).resolve().parent)
         TadaDownloader(base_path=codec_parent).ensure_codec_assets(
             language=language,

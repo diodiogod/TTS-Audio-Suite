@@ -11,9 +11,13 @@ from typing import Any, Dict, Optional, Callable, Union
 from pathlib import Path
 
 from utils.models.comfyui_model_wrapper import tts_model_manager, ModelInfo
-from utils.models.factory_config import ModelLoadConfig, runtime_uses_isolation
+from utils.models.factory_config import (
+    ModelLoadConfig,
+    runtime_uses_isolation,
+)
 from utils.models.engine_registry import get_default_runtime_profile
 from utils.runtimes import (
+    build_audio8_tts_isolated_proxy,
     build_fish_audio_s2_proxy,
     build_higgs_audio_isolated_proxy,
     build_qwen3_asr_isolated_proxy,
@@ -149,7 +153,7 @@ class UnifiedModelInterface:
         # check if a DIFFERENT variant is already loaded and unload it to prevent device conflicts
         # Only applies to engines where model variants are mutually exclusive
         if config.engine_name in (
-            "qwen3_tts", "moss_tts", "higgs_audio_v3", "dramabox", "tada"
+            "qwen3_tts", "moss_tts", "higgs_audio_v3", "dramabox", "tada", "audio8_tts"
         ):
             # Check for any cached mutually-exclusive model variant for this engine
             cached_prefix = f"{config.engine_name}_tts_"
@@ -225,6 +229,13 @@ class UnifiedModelInterface:
 
         cached = self._isolated_model_cache.get(cache_key)
         if cached is not None:
+            ensure_registration = getattr(
+                cached,
+                "_ensure_comfy_model_registration",
+                None,
+            )
+            if callable(ensure_registration):
+                ensure_registration()
             return cached
 
         profile_name = config.runtime_profile or get_default_runtime_profile(config.engine_name or "")
@@ -252,6 +263,11 @@ class UnifiedModelInterface:
 
         if config.engine_name == "fish_audio_s2" and config.model_type == "tts":
             proxy = build_fish_audio_s2_proxy(config)
+            self._isolated_model_cache[cache_key] = proxy
+            return proxy
+
+        if config.engine_name == "audio8_tts" and config.model_type == "tts":
+            proxy = build_audio8_tts_isolated_proxy(config)
             self._isolated_model_cache[cache_key] = proxy
             return proxy
 
@@ -398,6 +414,10 @@ class UnifiedModelInterface:
             config.model_name,
             config.device,
         ]
+
+        # Distinguish Audio8's worker and embedded model when evicting the old runtime.
+        if config.engine_name == "audio8_tts":
+            components.append(config.runtime_mode)
 
         # CRITICAL FIX: ChatterBox Official 23-Lang is multilingual - language shouldn't affect cache
         # Only single-language models should include language in the key
@@ -1783,6 +1803,22 @@ def register_dots_tts_factory():
     unified_model_interface.register_model_factory("dots_tts", "tts", dots_tts_factory)
 
 
+def register_audio8_tts_factory():
+    """Load Audio8 directly in ComfyUI when Main Environment is selected."""
+    def audio8_tts_factory(config: ModelLoadConfig):
+        from engines.audio8_tts.audio8_tts_engine import Audio8TTSEngine
+
+        engine = Audio8TTSEngine(
+            model_name=config.model_name,
+            model_dir=config.model_path,
+            device=config.device,
+            dtype=config.additional_params.get("dtype", "auto"),
+        )
+        return engine._ensure_model_loaded()
+
+    unified_model_interface.register_model_factory("audio8_tts", "tts", audio8_tts_factory)
+
+
 def register_dramabox_factory():
     """Register official DramaBox in the main Transformers 5 environment."""
     def dramabox_factory(config: ModelLoadConfig):
@@ -2117,6 +2153,7 @@ def initialize_all_factories():
     register_fish_audio_s2_factory()
     register_tada_factory()
     register_dots_tts_factory()
+    register_audio8_tts_factory()
     register_dramabox_factory()
     register_omnivoice_factory()
     register_zonos3_mini_factory()
