@@ -84,6 +84,7 @@ function addStringMultilineTagEditorWidget(node, schema) {
     const zonos3Parameters = schema.zonos3_parameters ?? [];
     const zonos3Vector = createZonos3VectorProfile(schema.zonos3_vector, zonos3Parameters);
     const numericEngines = {
+        audio8_tts: { label: "Audio8 TTS", parameters: schema.audio8_parameters ?? [] },
         zonos3_mini: { label: "ZONOS3-Mini", parameters: zonos3Parameters, vector: zonos3Vector, sections: ZONOS3_TAG_SECTIONS },
     };
     const vectors = new Map(Object.values(numericEngines).filter(engine => engine.vector).map(({ vector }) => [vector.tag, vector]));

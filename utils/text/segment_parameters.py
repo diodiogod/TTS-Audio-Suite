@@ -139,12 +139,14 @@ PARAMETER_ALIASES = {
 # Parameter compatibility matrix: canonical_name -> set of engine_types
 PARAMETER_ENGINES = {
     'seed': {
+        'audio8_tts',
         'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio',
         'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'cosyvoice', 'qwen3_tts',
         'dots_tts', 'fish_audio_s2', 'omnivoice', 'zonos3_mini',
         'echo_tts', 'moss_tts', 'moss_soundeffect_v2', 'dramabox', 'audio_cpp', 'tada'
     },
     'temperature': {
+        'audio8_tts',
         'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio', 'zonos3_mini',
         'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'qwen3_tts', 'moss_tts', 'fish_audio_s2', 'audio_cpp'
     },
@@ -252,10 +254,12 @@ PARAMETER_ENGINES = {
         'f5tts', 'cosyvoice', 'omnivoice', 'audio_cpp', 'tada'
     },
     'top_p': {
+        'audio8_tts',
         'higgs_audio', 'higgs_audio_v3', 'vibevoice', 'index_tts', 'qwen3_tts', 'moss_tts', 'fish_audio_s2',
         'zonos3_mini', 'audio_cpp'
     },
     'top_k': {
+        'audio8_tts',
         'higgs_audio', 'higgs_audio_v3', 'index_tts', 'qwen3_tts', 'moss_tts', 'zonos3_mini', 'audio_cpp'
     },
     'min_p': {
@@ -292,6 +296,7 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'max_new_tokens': {
+        'audio8_tts',
         'higgs_audio_v3', 'moss_tts', 'fish_audio_s2', 'audio_cpp'
     },
     'max_generate_length': {
