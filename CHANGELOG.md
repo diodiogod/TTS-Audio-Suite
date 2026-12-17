@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0] - 2026-12-17
+
+### Added
+
+- Audio8 TTS Preview 0.6B for Text and SRT. Generate 44.1 kHz speech without a reference, or clone a voice from a recording and its exact transcript. Audio8 infers the language from the text and recommends 11 languages. ([#336](https://github.com/diodiogod/TTS-Audio-Suite/pull/336))
+  - The [Audio8 example workflow](example_workflows/Audio8%20TTS%20Engine%20Integration.json) demonstrates character voices, pauses and per-segment sampling controls in dialogue and timed subtitles.
+  - **Shared Runtime** is the default. It uses Transformers 4.57.3 because Transformers 5 can cut cloned speech short in **Main Environment**.
+
+### Fixed
+
+- Text and SRT generation now propagate ComfyUI cancellation through their error handlers.
+- Step Audio EditX reloads its engine after ComfyUI unloads it.
+
 ## [6.1.0] - 2026-12-12
 
 ### Added
