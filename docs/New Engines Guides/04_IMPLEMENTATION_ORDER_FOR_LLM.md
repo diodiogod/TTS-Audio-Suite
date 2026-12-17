@@ -91,8 +91,11 @@ Follow this order:
 13. Add interrupt checks in long loops.
 14. Add progress feedback for long generation.
 15. Update docs/YAML metadata. Use the README **Key Features** cell for what sets the engine apart. Keep language counts, model size, and standard capabilities like voice cloning in their dedicated fields.
-16. Run automated and live ComfyUI validation. Use FL-MCP-assisted validation when it is installed and connected; otherwise perform the same checks manually. Follow `tests/FL_MCP_VALIDATION.md`.
-17. Run the required parity checklist.
+    Skip README **What's New** by default. Add a section only for a distinctive capability that needs a walkthrough, such as per-segment emotion and delivery controls. Show how to use it and link to a guide or example workflow. Routine releases belong in the changelog.
+16. Ship an integration JSON in `example_workflows/` based on a similar engine. Add a matching pencil-style cover and link the JSON in README **Example Workflows**.
+    For TTS, use the pigeon dialogue in Text and SRT to demonstrate character and parameter switching, pauses and distinctive controls. Include a Markdown setup guide, linked docs and nearby notes. Keep nodes and notes inside compact, aligned groups. Run both previews.
+17. Run automated and live ComfyUI validation. Use FL-MCP-assisted validation when it is installed and connected; otherwise perform the same checks manually. Follow `tests/FL_MCP_VALIDATION.md`.
+18. Run the required parity checklist.
 
 ## Add the Engine to the Multiline TTS Tag Editor
 

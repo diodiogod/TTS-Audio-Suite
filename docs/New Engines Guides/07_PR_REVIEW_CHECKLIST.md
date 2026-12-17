@@ -116,6 +116,8 @@ Check:
 - Model download sources are documented.
 - Model layout docs are updated if needed.
 - README or user docs mention important limitations.
+- Verify the README workflow link, bundled JSON, matching cover and grouped Markdown notes. For TTS, confirm Text and SRT previews run and demonstrate switching, pauses and distinctive controls.
+- If README **What's New** changed, does the entry teach a distinctive feature with a concrete example and a link to a guide or workflow?
 - Tooltips are honest about license, VRAM, speed, and model limits.
 
 ## Manual Test Matrix
