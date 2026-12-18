@@ -1919,7 +1919,7 @@ engines:
       asr_transcribe: { supported: false, notes: "No bundled ASR; exact legacy reference transcripts must be supplied" }
       emotion_control: { supported: true, notes: "VoxCPM2 global and per-segment voice instructions" }
       voice_instructions: { supported: true, notes: "VoxCPM2 only; engine or segment" }
-      negative_prompt: { supported: true, notes: "VoxCPM2 only; [Suite experiment](PARAMETER_SWITCHING_GUIDE.md#voxcpm2), off by default" }
+      negative_prompt: { supported: true, notes: "VoxCPM2 only; [Suite experiment](../README.md#voxcpm2-guidance), off by default" }
       native_long_form: { supported: false, notes: "Uses suite text chunking; official streaming API is not integrated" }
       community_finetunes: { supported: true, notes: "Complete local checkpoints plus official-format VoxCPM2 LoRA training and inference" }
       vram_efficient: { supported: "partial", notes: "Official estimates are roughly 8GB for V2, 6GB for 1.5, and 5GB for legacy 0.5B" }

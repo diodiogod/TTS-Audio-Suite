@@ -280,7 +280,7 @@ OpenBMB’s **VoxCPM2** generates 48 kHz speech in 30 languages. Clone a speaker
 
 You can also **train and load VoxCPM2 LoRAs** in ComfyUI. The same engine supports VoxCPM1.5 and 0.5B for older cloning workflows.
 
-[Try the four previews](example_workflows/VoxCPM2%20Engine%20Integration.json) · [Switch instructions and guidance](docs/PARAMETER_SWITCHING_GUIDE.md#voxcpm2) · [Train a LoRA](example_workflows/VoxCPM2%20LoRA%20🎓%20Model%20Training.json)
+[Try the four previews](example_workflows/VoxCPM2%20Engine%20Integration.json) · [Compare negative guidance](#voxcpm2-guidance) · [Train a LoRA](example_workflows/VoxCPM2%20LoRA%20🎓%20Model%20Training.json)
 
 </details>
 
@@ -1072,7 +1072,22 @@ The suite automatically maps the selected architecture to the correct official c
 
 In VoxCPM2 Text and SRT, use `[Alice|instruction:barely whispering] Is anyone there? [Bob] Just me.` Alice's direction replaces **voice_instruction** for her segment. Bob uses the engine default. Use `[instruction:quietly amused]` for the narrator. Instructions can share a tag with `cfg`, `num_steps` and `seed`. Keep brackets and pipes out of the direction itself. Legacy models reject instructions.
 
-**Experimental negative guidance (VoxCPM2 only)** is a TTS Audio Suite extension. Try `[Alice|negative:robotic voice|negative_strength:0.25]` with CFG 2 and **optimize** off. Active guidance uses reference audio without the transcript, takes extra time and memory, and can trade clarity for expression. A blank negative prompt or strength 0 disables it. [Compare guided and stock delivery](docs/PARAMETER_SWITCHING_GUIDE.md#voxcpm2).
+**Reuse a designed speaker.** Set a second VoxCPM2 engine to **Voice Design** and connect it to **🎨 Voice Designer**. Supply a description and a reference script. Connect its **opt_narrator** output to Text or SRT on the original **Text to Speech** engine. See previews 03 and 04 in the [integration workflow](example_workflows/VoxCPM2%20Engine%20Integration.json).
+
+#### VoxCPM2 guidance
+
+**Experimental negative guidance** is a TTS Audio Suite extension, not an official OpenBMB feature. Set `negative_prompt` to qualities you want to discourage and try `negative_strength` at 0.25. The blend changes how speech is generated; it does not filter recorded noise. Some wording can improve expression at the expense of clarity or word accuracy.
+
+Compare the same line with and without guidance in Text or SRT. Set **optimize** off, use CFG above 1 and at least two steps:
+
+```text
+[Alice|instruction:calm|negative:robotic, metallic voice|negative_strength:0.25|cfg:2|steps:10|seed:431] Did you find the tickets?
+[Alice|instruction:calm|negative_strength:0|cfg:2|steps:10|seed:431] Did you find the tickets?
+```
+
+A blank negative prompt or strength 0 (default) disables negative guidance. Active guidance costs extra time and memory. When cloning, a positive instruction or active negative guidance uses the recording without its transcript. Clear both to use Ultimate Cloning with a matching transcript. VoxCPM1.5 and 0.5B do not support these controls.
+
+#### VoxCPM2 LoRA training
 
 VoxCPM2 also supports the official LoRA workflow. Use **📦 VoxCPM2 Dataset Prep** with audio/transcript pairs, optionally connect **🎛️ VoxCPM2 LoRA Config**, then run **🎓 Model Training**. Finished adapters are stored under `models/TTS/voxcpm/loras/` and appear in the engine's LoRA selector after refreshing node definitions. Start with 1–5 steps, batch size 1, and gradient accumulation enabled to measure VRAM before a real run. Exact checkpoint resume and adapter warm-start are supported.
 
@@ -1740,7 +1755,7 @@ Your support helps maintain and improve this project for the entire community!
 | **🤐 Voice Cleaning**                  | Audio restoration & cleanup with dual tool pipeline                                                           | ✅ **New in v4.13**   | [📁 JSON](example_workflows/Voice%20Cleaning%20-%20🤐%20Noise%20or%20Vocal%20Removal%20+%20🤐%20Voice%20Fixer.json) |
 | **DramaBox LoRA 🎓 Model Training**    | DramaBox IC-LoRA training workflow from staged speech clips                                                   | ✅ **New**            | [📁 JSON](example_workflows/DramaBox%20LoRA%20🎓%20Model%20Training.json)                                           |
 | **VoxCPM2 LoRA 🎓 Model Training** | Train on a clip and transcript or JSONL, then compare the exported adapter | ✅ | [📁 JSON](example_workflows/VoxCPM2%20LoRA%20🎓%20Model%20Training.json) |
-| **⚙️ VoxCPM2 Engine Integration** | Text, SRT, Voice Designer and reuse with [segment instructions](docs/PARAMETER_SWITCHING_GUIDE.md#voxcpm2) | ✅ | [📁 JSON](example_workflows/VoxCPM2%20Engine%20Integration.json) |
+| **⚙️ VoxCPM2 Engine Integration** | Text, SRT, Voice Designer and reuse with [segment instructions](docs/PARAMETER_SWITCHING_GUIDE.md#shared-parameters) | ✅ | [📁 JSON](example_workflows/VoxCPM2%20Engine%20Integration.json) |
 | **MOSS LoRA 🎓 Model Training**        | Initial MOSS LoRA training workflow from clipped speech dataset                                               | ✅ **New in v4.27**   | [📁 JSON](example_workflows/MOSS%20LoRA%20🎓%20Model%20Training.json)                                               |
 | **RVC 🎓 Model Training**              | RVC voice model training workflow                                                                             | ✅ **New in v4.25**   | [📁 JSON](example_workflows/RVC%20🎓%20Model%20Training.json)                                                       |
 | **🎨 Step Audio EditX - Audio Editor** | Step Audio EditX audio editing with inline edit tags                                                          | ✅ **New in v4.14**   | [📁 JSON](example_workflows/🎨%20Step%20Audio%20EditX%20-%20Audio%20Editor%20+%20Inline%20Edit%20Tags.json)         |

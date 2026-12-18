@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The new [VoxCPM engine](https://github.com/diodiogod/TTS-Audio-Suite/pull/331) brings [OpenBMB’s VoxCPM](https://github.com/OpenBMB/VoxCPM) to TTS Text and TTS SRT. VoxCPM2 generates 48 kHz speech in 30 languages. The same node supports VoxCPM1.5 and VoxCPM-0.5B for English and Chinese.
   - Clone a speaker from a recording, or describe a new voice in Voice Designer and reuse it across lines. The [integration workflow](example_workflows/VoxCPM2%20Engine%20Integration.json) demonstrates both approaches and per-segment delivery instructions.
-  - Try [experimental negative guidance](docs/PARAMETER_SWITCHING_GUIDE.md#voxcpm2) in VoxCPM2 to discourage traits such as robotic delivery. This TTS Audio Suite extension is off by default. A strength of 0.25 is a starting point for more expression, but clarity or word accuracy can suffer.
+  - Try [experimental negative guidance](README.md#voxcpm2-guidance) in VoxCPM2 to discourage traits such as robotic delivery. This TTS Audio Suite extension is off by default. A strength of 0.25 is a starting point for more expression, but clarity or word accuracy can suffer.
 - [Train VoxCPM2 LoRAs in ComfyUI](example_workflows/VoxCPM2%20LoRA%20🎓%20Model%20Training.json) from audio and transcripts, resume training from checkpoints, and select exported adapters in the engine node.
 - The [feature matrix](docs/FEATURE_COMPARISON.md) now lists voice instructions and negative prompts separately, distinguishing native support from the experimental VoxCPM2 option.
 

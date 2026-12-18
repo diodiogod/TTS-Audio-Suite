@@ -4,7 +4,7 @@
 
 The TTS Audio Suite supports **per-segment parameter control** through bracket tags like `[Alice|seed:42|temp:0.5]`. This allows you to override TTS generation parameters (seed, temperature, cfg, speed, etc.) on a per-segment basis, providing fine-grained control over individual audio segments without modifying node-level defaults.
 
-Parameters are applied **only to the current segment** and automatically revert to node defaults for subsequent segments.
+Use [shared parameters](#shared-parameters) to check compatibility and [engine-specific parameters](#engine-specific-parameters) for additional controls. To make a change explicit, include the desired values in each speaker tag.
 
 ---
 
@@ -14,7 +14,7 @@ Parameters are applied **only to the current segment** and automatically revert 
 - **🔀 Order-Independent** - Specify parameters in any order: `[Alice|seed:42|temp:0.5]` or `[seed:42|Alice|temp:0.5]`
 - **📝 Alias Support** - Use shortcuts like `temp` (temperature), `cfg_weight` (cfg), `exag` (exaggeration)
 - **🔤 Case-Insensitive** - `[SEED:42]`, `[Seed:42]`, `[seed:42]` all work identically
-- **🚨 Smart Filtering** - Unsupported parameters are silently ignored with warnings (e.g., `[speed:2.0]` on ChatterBox)
+- **🚨 Smart Filtering** - The parser can warn and skip unsupported parameters (e.g., `[speed:2.0]` on ChatterBox)
 - **📺 SRT Support** - Apply parameters to individual SRT subtitle lines
 - **🔙 Backward Compatible** - Works alongside character switching: `[de:Alice|seed:42|temp:0.7]`
 
@@ -35,10 +35,10 @@ Parameters are applied **only to the current segment** and automatically revert 
 
 ### Real-World Examples
 
-#### Consistent Character Voice
+#### Comparing Takes
 ```
 [Alice|seed:42] This is the first segment of Alice.
-[Alice|seed:42] This is the second segment, sounding identical.
+[Alice|seed:42] The same seed can still sound different with new text.
 [Alice|seed:42] Third segment with same seed.
 ```
 
@@ -68,110 +68,98 @@ Parameters are applied **only to the current segment** and automatically revert 
 
 ## 📋 Supported Parameters
 
-### Universal Parameters (All Engines)
+Look up the **tag name**, not the label on the engine node. These tables list the [segment parser](../utils/text/segment_parameters.py) limits. A checkpoint or mode can impose narrower limits. For example, ChatterBox uses `cfg` from 0 to 1, while VoxCPM accepts 0.1 to 10.
 
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `seed` | — | int | 0-4294967295 | Random seed for reproducible generation |
-| `temperature` | `temp` | float | 0.1-2.0 | Randomness/creativity (lower=more deterministic) |
+### Universal Parameters
+
+`seed` (integer, 0–4294967295) is the only parameter registered for every engine in the segment parser. Use a fixed nonzero seed when comparing takes. Some engines treat zero as random.
+
+### Shared Parameters
+
+These tags work on multiple engines. An instruction field on a node does not necessarily mean the engine accepts an `instruction` tag.
+
+| Parameter | Aliases | Value | Effect | Engines |
+|---|---|---|---|---|
+| `cfg` | `cfg_weight`, `cfgweight`, `cfg_scale` | 0–20 | Classifier-free guidance strength | ChatterBox, ChatterBox 23L, DramaBox, F5-TTS, IndexTTS, MOSS-SoundEffect v2, TADA, VibeVoice, VoxCPM |
+| `duration_seconds` | `seconds` | 0.5–300 | Sound-effect duration in seconds | MOSS-SoundEffect v1 and v2 |
+| `exaggeration` | `exag` | 0–2 | Emotion exaggeration | ChatterBox, ChatterBox 23L |
+| `guidance_scale` | `guidance` | 0–10 | Classifier-free guidance scale | Audio.cpp, Dots TTS, OmniVoice |
+| `inference_steps` | `steps` | 1–150 | Number of inference steps | MOSS-SoundEffect v2, VibeVoice, VoxCPM |
+| `instruction` | — | text | Delivery direction for the whole segment | Audio.cpp (compatible models), MOSS-TTS, VoxCPM2 |
+| `max_new_tokens` | — | 64–16384 | Maximum generated tokens | Audio8 TTS, Audio.cpp, Fish Audio S2 Pro, Higgs Audio v3, MOSS-TTS |
+| `negative_prompt` | `negative`, `neg` | text | Qualities to discourage | DramaBox, MOSS-SoundEffect v2, VoxCPM2 (Suite experiment) |
+| `num_steps` | `num_step` | 1–200 | Number of inference steps | Audio.cpp, Dots TTS, Echo-TTS, OmniVoice, TADA, VoxCPM |
+| `repetition_penalty` | `rep_penalty` | 0.5–3 | Audio repetition penalty | Audio.cpp, Fish Audio S2 Pro, MOSS-TTS, ZONOS3-Mini |
+| `speed` | — | 0.25–3 | Speech speed multiplier | Audio.cpp, CosyVoice3, F5-TTS, OmniVoice, TADA |
+| `temperature` | `temp` | 0.1–2 | Sampling randomness | Audio8 TTS, Audio.cpp, ChatterBox, ChatterBox 23L, F5-TTS, Fish Audio S2 Pro, Higgs Audio 2, Higgs Audio v3, IndexTTS, MOSS-TTS, Qwen3-TTS, Step Audio EditX, VibeVoice, ZONOS3-Mini |
+| `top_k` | `topk` | 1–4096 | Top-k sampling | Audio8 TTS, Audio.cpp, Higgs Audio 2, Higgs Audio v3, IndexTTS, MOSS-TTS, Qwen3-TTS, ZONOS3-Mini |
+| `top_p` | `topp` | 0–1 | Nucleus sampling probability | Audio8 TTS, Audio.cpp, Fish Audio S2 Pro, Higgs Audio 2, Higgs Audio v3, IndexTTS, MOSS-TTS, Qwen3-TTS, VibeVoice, ZONOS3-Mini |
+
+**Step counts:** `steps` is short for `inference_steps`, not `num_steps`. Use the row that lists your engine. VoxCPM accepts either name for the same setting (1–100); use only one per tag.
+
+**Text prompts:** Use plain text without `|` or square brackets inside values. For example, `[Alice|instruction:quietly amused]` directs the whole segment. A negative prompt describes what to avoid, not what to say. See the [feature matrix](FEATURE_COMPARISON.md) for native and experimental support.
 
 ### Engine-Specific Parameters
 
-#### VoxCPM2
+These controls are unique to one engine in the segment parser. Engines with only shared controls appear in the tables above. MOSS-SoundEffect v1 uses the MOSS-TTS backend; see the [Sound Effects Guide](SOUND_EFFECTS_GUIDE.md) for applicable settings.
 
-Use the same directions in TTS Text and SRT. The engine's `voice_instruction` is the default. A segment's `instruction` replaces it, including through pauses within that segment.
-
-```text
-[Alice|instruction:whispering with excitement|cfg:2.4|num_steps:12] Listen [pause:0.5s] carefully.
-[Bob|instruction:slow and skeptical] Are you sure?
-[instruction:quietly amused] The narrator knew better.
-```
-
-Use plain words without pipes or brackets. A new bare speaker tag restores the default direction. Set `seed` to compare takes. VoxCPM1.5 and 0.5B reject instructions.
-
-**Experimental negative guidance (TTS Audio Suite, not an official OpenBMB feature).**
-On VoxCPM2, describe what to discourage in `negative_prompt` (also `negative` or `neg`) and set `negative_strength` from 0 to 1. Try 0.25 first. This blends conditioning during generation, not finished audio. Depending on the wording it can make delivery more expressive, but it can also reduce clarity, alter words and cost extra time and memory. It is not a noise filter.
-
-```text
-[Alice|instruction:calm|negative:robotic, metallic voice|negative_strength:0.25|cfg:2|steps:10|seed:431] Did you find the tickets?
-[Alice|instruction:calm|negative_strength:0|cfg:2|steps:10|seed:431] Did you find the tickets?
-```
-
-Both Text and SRT accept these overrides. Blank prompt or zero strength (default) uses stock generation. Active guidance needs **optimize off**, CFG above 1 and at least two steps. As with positive instructions, cloning then uses audio alone, not the transcript. Earlier VoxCPM models do not support guidance.
-
-For a consistent invented speaker, set a second VoxCPM2 engine to **Voice Design**. Connect it to **Voice Designer**, enter a description and a reference script, then feed its **opt_narrator** to Text or SRT on the original **Text to Speech** engine. See [VoxCPM2 Engine Integration](../example_workflows/VoxCPM2%20Engine%20Integration.json), previews 03 and 04.
-
-#### MOSS-TTS
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `top_p` | `topp` | float | 0.0-1.0 | Nucleus sampling probability |
-| `top_k` | `topk` | int | 1-100 | Top-k sampling |
-| `audio_temperature` | `audio_temp` | float | 0.1-2.5 | MOSS audio sampling temperature |
-| `audio_top_p` | — | float | 0.0-1.0 | MOSS audio nucleus sampling |
-| `audio_top_k` | — | int | 1-200 | MOSS audio top-k sampling |
-| `repetition_penalty` | `rep_penalty` | float | 0.5-3.0 | MOSS repetition penalty |
-| `audio_repetition_penalty` | `audio_rep_penalty` | float | 0.5-3.0 | MOSS audio repetition penalty |
-| `duration_tokens` | `tokens` | int | 0-8192 | MOSS target output length hint in audio tokens |
-| `max_new_tokens` | — | int | 64-16384 | Hard generation token limit |
-| `n_vq_for_inference` | `n_vq` | int | 0-32 | Local 1.7B only: RVQ layers/codebooks for inference |
-| `instruction` | — | string | text | Whole-segment speaking instruction |
-| `quality` | — | string | text | Whole-segment recording/presentation quality hint |
-| `sound_event` | — | string | text | Whole-segment sound event hint |
-| `ambient_sound` | — | string | text | Whole-segment ambient sound hint |
-
-#### MOSS Sound Effects
-
-MOSS-SoundEffect v1 uses the applicable MOSS-TTS parameters above. Both sound-effect engines also support a duration override:
-
-| Parameter | Alias | Engines | Type | Range | Description |
-|-----------|-------|---------|------|-------|-------------|
-| `duration_seconds` | `seconds` | v1, v2 | float | 0.5-300 | Duration of the sound segment |
-| `inference_steps` | `steps` | v2 | int | 1-150 | Diffusion steps |
-| `cfg` | — | v2 | float | 0.0-20.0 | Prompt guidance strength |
-| `sigma_shift` | — | v2 | float | 0.0-10.0 | Flow-matching schedule shift |
-| `negative_prompt` | `negative`, `neg` | v2 | string | text | Sounds or qualities to discourage |
-
-See the [Sound Effects Guide](SOUND_EFFECTS_GUIDE.md) for pauses, crossfades, long-duration chunking, and complete examples.
-
-#### ChatterBox & ChatterBox Official 23-Lang
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `cfg` | `cfg_weight` | float | 0.0-1.0 | CFG weight for speaker guidance |
-| `exaggeration` | `exag` | float | 0.0-2.0 | Voice emotion exaggeration |
-
-#### F5-TTS
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `cfg` | — | float | 0.0-20.0 | Classifier-free guidance strength |
-| `speed` | — | float | 0.5-2.0 | Speech speed multiplier |
-
-#### Higgs Audio 2
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `cfg` | — | float | 0.0-20.0 | CFG strength |
-| `top_p` | `topp` | float | 0.0-1.0 | Nucleus sampling probability |
-| `top_k` | `topk` | int | 1-100 | Top-k sampling |
-
-#### VibeVoice
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `cfg` | — | float | 0.0-20.0 | CFG strength |
-| `top_p` | `topp` | float | 0.0-1.0 | Nucleus sampling probability |
-| `inference_steps` | `steps` | int | 1-100 | Number of inference steps |
+| Engine | Parameter | Aliases | Value | Effect |
+|---|---|---|---|---|
+| Dots TTS | `max_generate_length` | `max_audio_patches` | 32–1024 | Maximum audio patch budget |
+| Dots TTS | `speaker_scale` | `speaker_guidance` | 0–5 | Speaker conditioning scale |
+| DramaBox | `duration_multiplier` | `dur_mult` | 0.5–3 | Estimated-duration multiplier |
+| DramaBox | `gen_duration` | `generation_duration` | 0–60 | Explicit output duration |
+| DramaBox | `prompt_template` | `template` | text | Per-segment prompt template using {seg} |
+| DramaBox | `ref_duration` | `reference_duration` | 3–30 | Reference-audio duration |
+| DramaBox | `rescale_scale` | `rescale` | auto or 0–1 | CFG rescaling |
+| DramaBox | `stg_scale` | `stg` | 0–5 | Skip-token guidance strength |
+| Echo-TTS | `cfg_max_t` | — | 0–1 | CFG maximum t value |
+| Echo-TTS | `cfg_min_t` | — | 0–1 | CFG minimum t value |
+| Echo-TTS | `cfg_scale_speaker` | `cfg_speaker` | 0–20 | CFG scale for speaker guidance |
+| Echo-TTS | `cfg_scale_text` | `cfg_text` | 0–20 | CFG scale for text guidance |
+| Echo-TTS | `rescale_k` | — | 0–5 | Rescale k |
+| Echo-TTS | `rescale_sigma` | — | 0–10 | Rescale sigma |
+| Echo-TTS | `sequence_length` | `seq_len` | 1–2048 | Sequence length / block size |
+| Echo-TTS | `speaker_kv_max_layers` | — | 0–100 | Speaker KV max layers |
+| Echo-TTS | `speaker_kv_min_t` | — | 0–1 | Speaker KV min t |
+| Echo-TTS | `speaker_kv_scale` | — | 0–10 | Speaker KV scale |
+| Echo-TTS | `truncation_factor` | `truncation` | 0–2 | Truncation factor |
+| IndexTTS | `duration_factor` | `dur_factor` | 0.5–2 | Feature duration multiplier (2.5 only) |
+| IndexTTS | `emotion_alpha` | — | 0–1 | Emotion strength |
+| MOSS-SoundEffect v2 | `sigma_shift` | — | 0–10 | Flow-matching schedule shift |
+| MOSS-TTS | `ambient_sound` | — | text | Whole-segment ambient sound hint |
+| MOSS-TTS | `audio_repetition_penalty` | `audio_rep_penalty` | 0.5–3 | Audio repetition penalty |
+| MOSS-TTS | `audio_temperature` | `audio_temp` | 0.1–2.5 | Audio sampling temperature |
+| MOSS-TTS | `audio_top_k` | — | 1–200 | Audio top-k sampling |
+| MOSS-TTS | `audio_top_p` | — | 0–1 | Audio nucleus sampling probability |
+| MOSS-TTS | `duration_tokens` | `tokens` | 0–8192 | Duration hint in audio tokens |
+| MOSS-TTS | `n_vq_for_inference` | `n_vq` | 0–32 | RVQ layers (Local 1.7B only) |
+| MOSS-TTS | `quality` | — | text | Whole-segment quality hint |
+| MOSS-TTS | `sound_event` | — | text | Whole-segment sound event hint |
+| OmniVoice | `audio_chunk_duration` | — | 1–60 | Native long-form chunk target duration in seconds |
+| OmniVoice | `audio_chunk_threshold` | — | 1–180 | Native long-form chunking activation threshold in seconds |
+| OmniVoice | `class_temperature` | — | 0–2 | Token sampling temperature |
+| OmniVoice | `duration` | — | 0–600 | Fixed output duration in seconds |
+| OmniVoice | `layer_penalty_factor` | — | 0–10 | Penalty encouraging lower codebook layers first |
+| OmniVoice | `position_temperature` | — | 0–10 | Mask-position sampling temperature |
+| OmniVoice | `t_shift` | — | 0–1 | Noise schedule time-step shift |
+| TADA | `acoustic_cfg_scale` | `acoustic_cfg` | 0–10 | Acoustic classifier-free guidance scale |
+| TADA | `cfg_schedule` | — | constant, linear, cosine | CFG schedule |
+| TADA | `duration_cfg_scale` | `duration_cfg` | 0–10 | Duration classifier-free guidance scale |
+| TADA | `negative_condition_source` | `negative_condition` | negative_step_output, prompt, zero | Source of negative conditioning, not a text prompt |
+| TADA | `noise_temperature` | `noise_temp` | 0–3 | Acoustic noise temperature |
+| TADA | `num_flow_matching_steps` | `flow_steps`, `flow_matching_steps` | 1–100 | Flow-matching inference steps |
+| TADA | `num_transition_steps` | `transition_steps` | 0–64 | Prompt-to-generation transition steps |
+| TADA | `speed_up_factor` | `speed_up` | 0–4 | Speech speed-up factor; 0 disables it |
+| TADA | `time_schedule` | — | uniform, cosine, logsnr | Time schedule |
+| VoxCPM2 | `negative_strength` | — | 0–1 | [Experimental guidance blend](../README.md#voxcpm2-guidance); 0 disables it |
+| ZONOS3-Mini | `fmax_bucket` | — | 0–10 | Bandwidth conditioning bucket (10 = unknown) |
+| ZONOS3-Mini | `loudness_bucket` | — | 0–10 | Loudness conditioning bucket (10 = unknown) |
+| ZONOS3-Mini | `min_p` | — | 0–1 | Minimum probability relative to the top token |
+| ZONOS3-Mini | `speaker_cfg_scale` | `speaker_cfg` | 0–5 | Speaker classifier-free guidance scale |
+| ZONOS3-Mini | `speaking_rate_bucket` | `rate_bucket` | 0–30 | Speaking-rate conditioning bucket (30 = unknown) |
 
 #### ZONOS3-Mini
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `top_p` | `topp` | float | 0.0-1.0 | Nucleus sampling probability |
-| `top_k` | `topk` | int | 1-4096 | Top-k sampling |
-| `min_p` | — | float | 0.0-1.0 | Minimum probability relative to the top token |
-| `repetition_penalty` | `rep_penalty` | float | 0.5-3.0 | Audio repetition penalty |
-| `speaker_cfg_scale` | `speaker_cfg` | float | 0.0-5.0 | Speaker guidance (1 = off) |
-| `loudness_bucket` | — | int | 0-10 | Loudness conditioning (10 = unknown) |
-| `fmax_bucket` | — | int | 0-10 | Bandwidth conditioning (10 = unknown) |
-| `speaking_rate_bucket` | `rate_bucket` | int | 0-30 | Speaking-rate conditioning (30 = unknown) |
-
-In **Parameters**, choose **ZONOS3-Mini** under **Steering Engine**. Use **Add Parameter** for the generation settings above.
 
 | Control | Tags and ranges | Notes |
 |---------|-----------------|-------|
@@ -200,13 +188,6 @@ For **word emphasis**, select the words in the tag editor, then choose **Paramet
 Strength is 0–6. The editor inserts 4.5. Works in TTS Text and TTS SRT. Keep each mark within one subtitle cue. ZONOS3 follows the reading position when the language has alignment data and estimates the timing from character positions otherwise.
 
 #### IndexTTS 2 / 2.5
-
-| Parameter | Alias | Type | Range | Description |
-|-----------|-------|------|-------|-------------|
-| `top_p` | `topp` | float | 0–1 | Nucleus sampling probability |
-| `top_k` | `topk` | int | 1–4096 | Top-k sampling |
-| `emotion_alpha` | — | float | 0–1 | Audio, vector, and text emotion intensity |
-| `duration_factor` | `dur_factor` | float | 0.5–2.0 | IndexTTS-2.5 feature duration multiplier |
 
 | Emotion tag | Example | Behavior |
 |-------------|---------|----------|
@@ -306,15 +287,12 @@ Use shorter aliases for convenience:
 ```
 
 #### Seed Examples
-```
-# Same seed = identical audio output
-[Alice|seed:42] First attempt.
-[Alice|seed:42] Identical to first attempt.
 
-# Different seeds = different variations
-[Alice|seed:42] Variation 1.
-[Alice|seed:100] Variation 2.
-[Alice|seed:999] Variation 3.
+Compare one setting at a time. Keep the text, voice and model fixed:
+
+```text
+[Alice|seed:42] Did you find the tickets?
+[Alice|seed:100] Did you find the tickets?
 ```
 
 ---
@@ -323,29 +301,11 @@ Use shorter aliases for convenience:
 
 ### Parameter Validation
 
-- **Invalid values** are logged with warnings but don't cause errors
-- **Unsupported parameters** for your engine are silently ignored
-- **Out-of-range values** are clamped to valid ranges
-- **Type mismatches** (e.g., `temperature:abc`) are logged and rejected
+The parser rejects invalid values instead of clamping them. Check the console for warnings and use a value within both the table range and the engine’s own limits. A supported tag can still fail in an incompatible model or mode.
 
 ### Engine Compatibility
 
-Different engines support different parameters. The system automatically:
-- ✅ Applies supported parameters
-- ⚠️ Warns about unsupported parameters
-- ✅ Continues processing without errors
-
-Example:
-```
-[Alice|speed:0.8|temperature:0.5]  # ChatterBox: ignores speed, applies temperature
-[Alice|speed:0.8|temperature:0.5]  # F5-TTS: applies both
-```
-
-### Performance Considerations
-
-- Parameter extraction happens during text parsing (minimal overhead)
-- Parameters only affect the specific segment
-- No impact on caching or model loading
+For example, `[Alice|speed:0.8|temp:0.5]` requests two controls. The parser allows both for F5-TTS but filters out `speed` for ChatterBox. Changing generation settings can require fresh audio even when caching is enabled.
 
 ---
 
@@ -388,7 +348,7 @@ segment.parameters = {
 
 - [Character Switching Guide](CHARACTER_SWITCHING_GUIDE.md) - Multi-character and language switching
 - [ChatterBox Special Tokens Guide](CHATTERBOX_V2_SPECIAL_TOKENS.md) - Emotion and sound tokens
-- README.md - Complete feature overview
+- [README](../README.md) - Complete feature overview
 
 ---
 
@@ -403,14 +363,10 @@ segment.parameters = {
 
 ### "Parameter not supported" Warning
 
-This is normal! Different engines support different parameters. For example:
-- ChatterBox doesn't support `speed` (F5-TTS-only parameter)
-- F5-TTS doesn't support `exaggeration` (ChatterBox-only parameter)
-
-The system silently ignores unsupported parameters and continues processing.
+Check the [shared parameter table](#shared-parameters) before using a tag with another engine. Unsupported parameters are filtered out; they do not enable new model capabilities.
 
 ### Values Not Taking Effect
 
-- **Check range** - Values outside the valid range are clamped to min/max
+- **Check range** - Use a value within the supported range
 - **Verify engine** - Make sure you're using an engine that supports that parameter
 - **Check node defaults** - Parameters only override node-level defaults, they don't create new capabilities
