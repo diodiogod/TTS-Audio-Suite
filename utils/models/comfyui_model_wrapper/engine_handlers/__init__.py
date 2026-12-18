@@ -6,11 +6,13 @@ from .base_handler import BaseEngineHandler
 from .vibevoice_handler import VibeVoiceHandler
 from .higgs_audio_handler import HiggsAudioHandler
 from .generic_handler import GenericHandler
+from .index_tts_handler import IndexTTSHandler
 from .step_audio_editx_handler import StepAudioEditXHandler
 from .cosyvoice_handler import CosyVoiceHandler
 from .qwen3_tts_handler import Qwen3TTSHandler
 from .moss_tts_handler import MossTTSHandler
 from .moss_soundeffect_v2_handler import MossSoundEffectV2Handler
+from .gigaam_asr_handler import GigaAMASRHandler
 
 
 def get_engine_handler(engine: str) -> BaseEngineHandler:
@@ -37,9 +39,13 @@ def get_engine_handler(engine: str) -> BaseEngineHandler:
     elif engine == "qwen3_tts":
         # Qwen3-TTS handler for CUDA graph cleanup
         return Qwen3TTSHandler()
+    elif engine == "index_tts":
+        return IndexTTSHandler()
     elif engine == "moss_tts":
         # Large MOSS checkpoints must be released, not copied into system RAM.
         return MossTTSHandler()
+    elif engine == "gigaam_asr":
+        return GigaAMASRHandler()
     elif engine == "moss_soundeffect_v2":
         # The v2 diffusion stack is also too large to copy to RAM on removal.
         return MossSoundEffectV2Handler()
@@ -53,10 +59,12 @@ __all__ = [
     'VibeVoiceHandler',
     'HiggsAudioHandler',
     'GenericHandler',
+    'IndexTTSHandler',
     'StepAudioEditXHandler',
     'CosyVoiceHandler',
     'Qwen3TTSHandler',
     'MossTTSHandler',
     'MossSoundEffectV2Handler',
+    'GigaAMASRHandler',
     'get_engine_handler'
 ]

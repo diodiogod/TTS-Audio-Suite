@@ -52,10 +52,11 @@ class VoxCPMEngineNode(BaseTTSNode):
 
     @classmethod
     def INPUT_TYPES(cls):
+        models = cls._get_model_options()
         return {
             "required": {
-                "model_variant": (cls._get_model_options(), {
-                    "default": "VoxCPM2",
+                "model_variant": (models, {
+                    "default": "local:VoxCPM2" if "local:VoxCPM2" in models else "VoxCPM2",
                     "tooltip": (
                         "Official OpenBMB checkpoint.\n"
                         "• VoxCPM2: recommended; about 8 GB VRAM, 30 languages, "
@@ -122,7 +123,8 @@ class VoxCPMEngineNode(BaseTTSNode):
                     "tooltip": (
                         "VoxCPM2 only. Describe age, timbre, accent, emotion, or delivery. "
                         "Without reference audio it designs a voice; with reference audio it "
-                        "performs controllable cloning. Legacy models reject this input."
+                        "performs controllable cloning. Override one Text or SRT segment with "
+                        "[Alice|instruction:quietly amused]. Legacy models reject instructions."
                     ),
                 }),
                 "normalize_text": ("BOOLEAN", {
@@ -165,6 +167,24 @@ class VoxCPMEngineNode(BaseTTSNode):
                         "node if one workflow needs both roles."
                     ),
                 }),
+                "negative_prompt": ("STRING", {
+                    "default": "",
+                    "tooltip": (
+                        "Experimental TTS Audio Suite feature, not official VoxCPM2. "
+                        "Describe what to discourage, e.g. robotic, metallic voice. "
+                        "May increase expression but reduce clarity or change words. "
+                        "Blank disables it. Uses audio without its transcript. Tag: [negative:robotic]."
+                    ),
+                }),
+                "negative_strength": ("FLOAT", {
+                    "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05,
+                    "tooltip": (
+                        "Experimental TTS Audio Suite blend, not official VoxCPM2. "
+                        "0 = stock. Try 0.25 with a negative prompt; 1 = full effect. "
+                        "May trade clarity for expression and uses more memory and time. "
+                        "Disable optimize, use CFG > 1 and at least 2 steps. Tag: [negative_strength:0.25]."
+                    ),
+                }),
             },
         }
 
@@ -189,7 +209,10 @@ class VoxCPMEngineNode(BaseTTSNode):
         retry_badcase_ratio_threshold=6.0,
         optimize=False,
         mode="Text to Speech",
+        negative_prompt="",
+        negative_strength=0.0,
     ):
+        variant = model_variant.removeprefix("local:")
         selected_lora = str(lora_adapter_override or "").strip()
         if not selected_lora and str(local_lora_adapter) != self.NO_LORA_OPTION:
             selected_lora = str(local_lora_adapter).strip()
@@ -198,14 +221,14 @@ class VoxCPMEngineNode(BaseTTSNode):
             from engines.voxcpm.training.common import read_lora_info
 
             read_lora_info(selected_lora)
-            if model_variant in {"VoxCPM1.5", "VoxCPM-0.5B"}:
+            if variant in {"VoxCPM1.5", "VoxCPM-0.5B"}:
                 raise ValueError("VoxCPM LoRA adapters currently require VoxCPM2")
 
-        if model_variant == "VoxCPM-0.5B" and int(max_len) > 4096:
+        if variant == "VoxCPM-0.5B" and int(max_len) > 4096:
             max_len = 4096
 
         model_role = "voice_design" if mode == "Voice Design" else "tts"
-        if model_role == "voice_design" and model_variant in {"VoxCPM1.5", "VoxCPM-0.5B"}:
+        if model_role == "voice_design" and variant in {"VoxCPM1.5", "VoxCPM-0.5B"}:
             raise ValueError(
                 f"{model_variant} cannot design voices. Select VoxCPM2 or a local VoxCPM2 checkpoint."
             )
@@ -222,6 +245,8 @@ class VoxCPMEngineNode(BaseTTSNode):
             "min_len": 2,
             "max_len": int(max_len),
             "voice_instruction": str(voice_instruction or "").strip(),
+            "negative_prompt": str(negative_prompt or "").strip(),
+            "negative_strength": float(negative_strength),
             "normalize_text": bool(normalize_text),
             "retry_badcase": bool(retry_badcase),
             "retry_badcase_max_times": int(retry_badcase_max_times),

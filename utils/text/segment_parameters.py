@@ -28,10 +28,29 @@ PARAMETER_ALIASES = {
     'cfg_weight': 'cfg',  # cfg_weight alias -> cfg (more universal)
     'cfgweight': 'cfg',
     'cfg_scale': 'cfg',
+    'acoustic_cfg': 'acoustic_cfg_scale',
+    'acoustic_cfg_scale': 'acoustic_cfg_scale',
+    'duration_cfg': 'duration_cfg_scale',
+    'duration_cfg_scale': 'duration_cfg_scale',
+    'noise_temp': 'noise_temperature',
+    'noise_temperature': 'noise_temperature',
+    'flow_steps': 'num_flow_matching_steps',
+    'flow_matching_steps': 'num_flow_matching_steps',
+    'num_flow_matching_steps': 'num_flow_matching_steps',
+    'cfg_schedule': 'cfg_schedule',
+    'time_schedule': 'time_schedule',
+    'negative_condition': 'negative_condition_source',
+    'negative_condition_source': 'negative_condition_source',
+    'speed_up': 'speed_up_factor',
+    'speed_up_factor': 'speed_up_factor',
+    'transition_steps': 'num_transition_steps',
+    'num_transition_steps': 'num_transition_steps',
     'stg': 'stg_scale',
     'stg_scale': 'stg_scale',
     'duration_multiplier': 'duration_multiplier',
     'dur_mult': 'duration_multiplier',
+    'duration_factor': 'duration_factor',
+    'dur_factor': 'duration_factor',
     'gen_duration': 'gen_duration',
     'generation_duration': 'gen_duration',
     'ref_duration': 'ref_duration',
@@ -75,6 +94,13 @@ PARAMETER_ALIASES = {
     'top_k': 'top_k',
     'topk': 'top_k',
     'topp': 'top_p',
+    'min_p': 'min_p',
+    'speaker_cfg_scale': 'speaker_cfg_scale',
+    'speaker_cfg': 'speaker_cfg_scale',
+    'loudness_bucket': 'loudness_bucket',
+    'fmax_bucket': 'fmax_bucket',
+    'speaking_rate_bucket': 'speaking_rate_bucket',
+    'rate_bucket': 'speaking_rate_bucket',
     'audio_temp': 'audio_temperature',
     'audio_temperature': 'audio_temperature',
     'audio_top_p': 'audio_top_p',
@@ -100,6 +126,7 @@ PARAMETER_ALIASES = {
     'negative_prompt': 'negative_prompt',
     'negative': 'negative_prompt',
     'neg': 'negative_prompt',
+    'negative_strength': 'negative_strength',
     'duration_seconds': 'duration_seconds',
     'seconds': 'duration_seconds',
     'emotion_alpha': 'emotion_alpha',
@@ -113,24 +140,38 @@ PARAMETER_ALIASES = {
 # Parameter compatibility matrix: canonical_name -> set of engine_types
 PARAMETER_ENGINES = {
     'seed': {
+        'audio8_tts',
         'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio',
         'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'cosyvoice', 'qwen3_tts',
-        'dots_tts', 'fish_audio_s2', 'omnivoice', 'voxcpm',
-        'echo_tts', 'moss_tts', 'moss_soundeffect_v2', 'dramabox'
+        'dots_tts', 'fish_audio_s2', 'omnivoice', 'voxcpm', 'zonos3_mini',
+        'echo_tts', 'moss_tts', 'moss_soundeffect_v2', 'dramabox', 'audio_cpp', 'tada'
     },
     'temperature': {
-        'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio',
-        'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'qwen3_tts', 'moss_tts', 'fish_audio_s2'
+        'audio8_tts',
+        'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio', 'zonos3_mini',
+        'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'qwen3_tts', 'moss_tts', 'fish_audio_s2', 'audio_cpp'
     },
     'cfg': {
         'f5tts', 'vibevoice', 'index_tts', 'chatterbox', 'chatterbox_official_23lang',
-        'moss_soundeffect_v2', 'dramabox', 'voxcpm'
+        'moss_soundeffect_v2', 'dramabox', 'voxcpm', 'tada'
     },
+    'acoustic_cfg_scale': {'tada'},
+    'duration_cfg_scale': {'tada'},
+    'noise_temperature': {'tada'},
+    'num_flow_matching_steps': {'tada'},
+    'cfg_schedule': {'tada'},
+    'time_schedule': {'tada'},
+    'negative_condition_source': {'tada'},
+    'speed_up_factor': {'tada'},
+    'num_transition_steps': {'tada'},
     'stg_scale': {
         'dramabox'
     },
     'duration_multiplier': {
         'dramabox'
+    },
+    'duration_factor': {
+        'index_tts'
     },
     'gen_duration': {
         'dramabox'
@@ -145,10 +186,10 @@ PARAMETER_ENGINES = {
         'dramabox'
     },
     'num_steps': {
-        'echo_tts', 'dots_tts', 'omnivoice', 'voxcpm'
+        'echo_tts', 'dots_tts', 'omnivoice', 'voxcpm', 'audio_cpp', 'tada'
     },
     'guidance_scale': {
-        'dots_tts', 'omnivoice'
+        'dots_tts', 'omnivoice', 'audio_cpp'
     },
     'duration': {
         'omnivoice'
@@ -211,13 +252,31 @@ PARAMETER_ENGINES = {
         'chatterbox', 'chatterbox_official_23lang'
     },
     'speed': {
-        'f5tts', 'cosyvoice', 'omnivoice'
+        'f5tts', 'cosyvoice', 'omnivoice', 'audio_cpp', 'tada'
     },
     'top_p': {
-        'higgs_audio', 'higgs_audio_v3', 'vibevoice', 'index_tts', 'qwen3_tts', 'moss_tts', 'fish_audio_s2'
+        'audio8_tts',
+        'higgs_audio', 'higgs_audio_v3', 'vibevoice', 'index_tts', 'qwen3_tts', 'moss_tts', 'fish_audio_s2',
+        'zonos3_mini', 'audio_cpp'
     },
     'top_k': {
-        'higgs_audio', 'higgs_audio_v3', 'index_tts', 'qwen3_tts', 'moss_tts'
+        'audio8_tts',
+        'higgs_audio', 'higgs_audio_v3', 'index_tts', 'qwen3_tts', 'moss_tts', 'zonos3_mini', 'audio_cpp'
+    },
+    'min_p': {
+        'zonos3_mini'
+    },
+    'speaker_cfg_scale': {
+        'zonos3_mini'
+    },
+    'loudness_bucket': {
+        'zonos3_mini'
+    },
+    'fmax_bucket': {
+        'zonos3_mini'
+    },
+    'speaking_rate_bucket': {
+        'zonos3_mini'
     },
     'audio_temperature': {
         'moss_tts'
@@ -229,7 +288,7 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'repetition_penalty': {
-        'moss_tts', 'fish_audio_s2'
+        'moss_tts', 'fish_audio_s2', 'zonos3_mini', 'audio_cpp'
     },
     'audio_repetition_penalty': {
         'moss_tts'
@@ -238,7 +297,8 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'max_new_tokens': {
-        'higgs_audio_v3', 'moss_tts', 'fish_audio_s2'
+        'audio8_tts',
+        'higgs_audio_v3', 'moss_tts', 'fish_audio_s2', 'audio_cpp'
     },
     'max_generate_length': {
         'dots_tts'
@@ -247,7 +307,7 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'instruction': {
-        'moss_tts'
+        'moss_tts', 'audio_cpp', 'voxcpm'
     },
     'quality': {
         'moss_tts'
@@ -265,8 +325,9 @@ PARAMETER_ENGINES = {
         'moss_soundeffect_v2'
     },
     'negative_prompt': {
-        'moss_soundeffect_v2', 'dramabox'
+        'moss_soundeffect_v2', 'dramabox', 'voxcpm'
     },
+    'negative_strength': {'voxcpm'},
     'duration_seconds': {
         'moss_tts', 'moss_soundeffect_v2'
     },
@@ -283,8 +344,20 @@ PARAMETER_VALIDATION = {
     'seed': (int, 0, 2**32 - 1, "Random seed for reproducible generation"),
     'temperature': (float, 0.1, 2.0, "Randomness/creativity control (lower=more deterministic)"),
     'cfg': (float, 0.0, 20.0, "Classifier-free guidance strength"),
+    'acoustic_cfg_scale': (float, 0.0, 10.0, "TADA acoustic classifier-free guidance scale"),
+    'duration_cfg_scale': (float, 0.0, 10.0, "TADA duration classifier-free guidance scale"),
+    'noise_temperature': (float, 0.0, 3.0, "TADA acoustic noise temperature"),
+    'num_flow_matching_steps': (int, 1, 100, "TADA flow-matching inference steps"),
+    'cfg_schedule': (str, None, None, "TADA CFG schedule: constant, linear, or cosine"),
+    'time_schedule': (str, None, None, "TADA time schedule: uniform, cosine, or logsnr"),
+    'negative_condition_source': (
+        str, None, None, "TADA negative condition: negative_step_output, prompt, or zero"
+    ),
+    'speed_up_factor': (float, 0.0, 4.0, "TADA speech speed-up factor; 0 disables it"),
+    'num_transition_steps': (int, 0, 64, "TADA prompt-to-generation transition steps"),
     'stg_scale': (float, 0.0, 5.0, "DramaBox skip-token guidance strength"),
     'duration_multiplier': (float, 0.5, 3.0, "DramaBox estimated-duration multiplier"),
+    'duration_factor': (float, 0.5, 2.0, "IndexTTS-2.5 internal feature-duration scaling"),
     'gen_duration': (float, 0.0, 60.0, "DramaBox explicit output duration"),
     'ref_duration': (float, 3.0, 30.0, "DramaBox reference-audio duration"),
     'rescale_scale': (str, None, None, "DramaBox CFG rescale: auto or 0 to 1"),
@@ -313,7 +386,12 @@ PARAMETER_VALIDATION = {
     'exaggeration': (float, 0.0, 2.0, "Voice emotion exaggeration (ChatterBox only)"),
     'speed': (float, 0.25, 3.0, "Speech speed multiplier"),
     'top_p': (float, 0.0, 1.0, "Nucleus sampling probability"),
-    'top_k': (int, 1, 100, "Top-k sampling"),
+    'top_k': (int, 1, 4096, "Top-k sampling"),
+    'min_p': (float, 0.0, 1.0, "ZONOS3-Mini minimum probability relative to the top token"),
+    'speaker_cfg_scale': (float, 0.0, 5.0, "ZONOS3-Mini speaker classifier-free guidance scale"),
+    'loudness_bucket': (int, 0, 10, "ZONOS3-Mini loudness conditioning bucket (10 = unknown)"),
+    'fmax_bucket': (int, 0, 10, "ZONOS3-Mini bandwidth conditioning bucket (10 = unknown)"),
+    'speaking_rate_bucket': (int, 0, 30, "ZONOS3-Mini speaking-rate conditioning bucket (30 = unknown)"),
     'audio_temperature': (float, 0.1, 2.5, "MOSS-TTS audio sampling temperature"),
     'audio_top_p': (float, 0.0, 1.0, "MOSS-TTS audio nucleus sampling probability"),
     'audio_top_k': (int, 1, 200, "MOSS-TTS audio top-k sampling"),
@@ -323,13 +401,14 @@ PARAMETER_VALIDATION = {
     'max_new_tokens': (int, 64, 16384, "Maximum generated tokens"),
     'max_generate_length': (int, 32, 1024, "Dots TTS maximum audio patch budget"),
     'n_vq_for_inference': (int, 0, 32, "MOSS-TTS Local Transformer RVQ layers for inference"),
-    'instruction': (str, None, None, "MOSS-TTS whole-segment instruction"),
+    'instruction': (str, None, None, "MOSS-TTS or VoxCPM2 whole-segment instruction"),
     'quality': (str, None, None, "MOSS-TTS whole-segment quality hint"),
     'sound_event': (str, None, None, "MOSS-TTS whole-segment sound event hint"),
     'ambient_sound': (str, None, None, "MOSS-TTS whole-segment ambient sound hint"),
     'inference_steps': (int, 1, 150, "Number of inference steps"),
     'sigma_shift': (float, 0.0, 10.0, "Flow-matching schedule shift"),
     'negative_prompt': (str, None, None, "Sounds or qualities to discourage"),
+    'negative_strength': (float, 0, 1, "VoxCPM2 experimental Suite guidance blend"),
     'duration_seconds': (float, 0.5, 300.0, "Sound-effect segment duration in seconds"),
     'emotion_alpha': (float, 0.0, 1.0, "Emotion strength (IndexTTS-2 only)"),
     # Keep inline emotion values as strings so an explicit leading sign remains
@@ -351,9 +430,21 @@ PARAMETER_NODE_KEYS = {
         'moss_soundeffect_v2': 'cfg_scale',
         'dramabox': 'cfg_scale',
         'voxcpm': 'cfg_value',
+
+        'tada': 'acoustic_cfg_scale',
     },  # Engine-specific mapping
+    'acoustic_cfg_scale': 'acoustic_cfg_scale',
+    'duration_cfg_scale': 'duration_cfg_scale',
+    'noise_temperature': 'noise_temperature',
+    'num_flow_matching_steps': 'num_flow_matching_steps',
+    'cfg_schedule': 'cfg_schedule',
+    'time_schedule': 'time_schedule',
+    'negative_condition_source': 'negative_condition_source',
+    'speed_up_factor': 'speed_up_factor',
+    'num_transition_steps': 'num_transition_steps',
     'stg_scale': 'stg_scale',
     'duration_multiplier': 'duration_multiplier',
+    'duration_factor': 'duration_factor',
     'gen_duration': 'gen_duration',
     'ref_duration': 'ref_duration',
     'rescale_scale': 'rescale_scale',
@@ -361,6 +452,9 @@ PARAMETER_NODE_KEYS = {
     'num_steps': {
         'default': 'num_steps',
         'voxcpm': 'inference_timesteps',
+
+        'tada': 'num_flow_matching_steps',
+        'audio_cpp': 'num_inference_steps',
     },
     'guidance_scale': 'guidance_scale',
     'duration': 'duration',
@@ -383,19 +477,34 @@ PARAMETER_NODE_KEYS = {
     'speaker_kv_min_t': 'speaker_kv_min_t',
     'sequence_length': 'sequence_length',
     'exaggeration': 'exaggeration',
-    'speed': 'speed',
+    'speed': {
+        'default': 'speed',
+        'tada': 'speed_up_factor',
+        'audio_cpp': 'speaking_rate',
+    },
     'top_p': 'top_p',
     'top_k': 'top_k',
+    'min_p': 'min_p',
+    'speaker_cfg_scale': 'speaker_cfg_scale',
+    'loudness_bucket': 'loudness_bucket',
+    'fmax_bucket': 'fmax_bucket',
+    'speaking_rate_bucket': 'speaking_rate_bucket',
     'audio_temperature': 'audio_temperature',
     'audio_top_p': 'audio_top_p',
     'audio_top_k': 'audio_top_k',
     'repetition_penalty': 'repetition_penalty',
     'audio_repetition_penalty': 'audio_repetition_penalty',
     'duration_tokens': 'duration_tokens',
-    'max_new_tokens': 'max_new_tokens',
+    'max_new_tokens': {
+        'default': 'max_new_tokens',
+        'audio_cpp': 'max_tokens',
+    },
     'max_generate_length': 'max_generate_length',
     'n_vq_for_inference': 'n_vq_for_inference',
-    'instruction': 'instruction',
+    'instruction': {
+        'default': 'instruction',
+        'audio_cpp': 'instruct', 'voxcpm': 'voice_instruction',
+    },
     'quality': 'quality',
     'sound_event': 'sound_event',
     'ambient_sound': 'ambient_sound',
@@ -404,6 +513,7 @@ PARAMETER_NODE_KEYS = {
         'voxcpm': 'inference_timesteps',
     },
     'sigma_shift': 'sigma_shift',
+    'negative_strength': 'negative_strength',
     'negative_prompt': 'negative_prompt',
     'duration_seconds': 'duration_seconds',
     'emotion_alpha': 'emotion_alpha',
@@ -411,6 +521,29 @@ PARAMETER_NODE_KEYS = {
     'emotion_text_inline': 'emotion_text_inline',
     **{f'emotion_{name}_inline': f'emotion_{name}_inline' for name in INDEX_TTS_EMOTIONS},
 }
+
+
+# ZONOS3-Mini steering tags: the configuration nodes' sliders, additional effects and envelope
+# (engines/zonos3_mini/steering_tags.py). happy / angry / sad / calm reuse the emotion tags above.
+from engines.zonos3_mini.steering_tags import (
+    EMOTION_AXES as _ZONOS3_EMOTIONS, TAG_PARAMETERS as _ZONOS3_TAGS,
+    VECTOR_KEY as _ZONOS3_VECTOR_KEY, VECTOR_TAG as _ZONOS3_VECTOR_TAG,
+)
+
+PARAMETER_ALIASES[_ZONOS3_VECTOR_TAG] = _ZONOS3_VECTOR_KEY
+PARAMETER_ENGINES[_ZONOS3_VECTOR_KEY] = {'zonos3_mini'}
+PARAMETER_VALIDATION[_ZONOS3_VECTOR_KEY] = (str, None, None, "Ordered ZONOS3-Mini emotion vector")
+
+for _tag, (_canonical, _low, _high, _description) in _ZONOS3_TAGS.items():
+    if _tag in INDEX_TTS_EMOTIONS:
+        PARAMETER_ENGINES[PARAMETER_ALIASES[_tag]].add('zonos3_mini')
+        continue
+    if PARAMETER_ALIASES.setdefault(_tag, _canonical) != _canonical:
+        raise RuntimeError(f"ZONOS3-Mini tag '{_tag}' collides with an existing parameter alias")
+    PARAMETER_ENGINES[_canonical] = {'zonos3_mini'}
+    # Keep the sign on named emotions. Their bounds are checked when the segment baseline is known.
+    PARAMETER_VALIDATION[_canonical] = (str, None, None, _description) if _tag in _ZONOS3_EMOTIONS else (float, _low, _high, _description)
+    PARAMETER_NODE_KEYS[_canonical] = _canonical
 
 
 class ParameterValidator:
@@ -485,6 +618,17 @@ class ParameterValidator:
                     if not 0.0 <= converted <= 1.0:
                         return False, "rescale_scale must be 'auto' or between 0 and 1", value
 
+            allowed_values = {
+                'cfg_schedule': {'constant', 'linear', 'cosine'},
+                'time_schedule': {'uniform', 'cosine', 'logsnr'},
+                'negative_condition_source': {'negative_step_output', 'prompt', 'zero'},
+            }
+            if param_name in allowed_values:
+                converted = str(converted).strip().lower()
+                if converted not in allowed_values[param_name]:
+                    choices = ', '.join(sorted(allowed_values[param_name]))
+                    return False, f"{param_name} must be one of: {choices}", value
+
             # Check bounds
             if min_val is not None and max_val is not None and (converted < min_val or converted > max_val):
                 return False, f"{param_name} must be between {min_val} and {max_val}, got {converted}", value
@@ -556,7 +700,7 @@ class SegmentParameterParser:
         tag_segments = []
         parameters = {}
 
-        for part in parts:
+        for index, part in enumerate(parts):
             part = part.strip()
             if not part:
                 continue
@@ -576,9 +720,14 @@ class SegmentParameterParser:
                 # A character may legitimately be named after an emotion. Only a
                 # numeric value turns [sad:...] into an inline vector control;
                 # [sad:audio_ref] must remain a character emotion-reference tag.
-                if key_stripped.lower() in INDEX_TTS_EMOTIONS and not re.fullmatch(
+                # The same holds for the ZONOS3-Mini steering tags ([Soft:audio_ref], [pace:Bob]).
+                zonos_numeric = (canonical_name or '').startswith('zonos3_') and canonical_name != _ZONOS3_VECTOR_KEY
+                if (key_stripped.lower() in INDEX_TTS_EMOTIONS or zonos_numeric) and not re.fullmatch(
                     r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)', value
                 ):
+                    if zonos_numeric and index > 0:
+                        logger.warning(f"⚠️ Invalid parameter: {key_stripped} requires a number, got {value!r}")
+                        continue
                     canonical_name = None
 
                 if canonical_name:

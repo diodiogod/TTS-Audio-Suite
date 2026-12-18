@@ -31,6 +31,11 @@ function refreshVoxCPMWidgets(node) {
     }
 
     setWidgetEnabled(modeWidget, supportsVoiceDesign);
+    for (const name of ["negative_prompt", "negative_strength"]) {
+        const widget = findWidget(node, name);
+        if (widget) widget.label = "Suite experimental · " + name.replace("_", " ");
+        setWidgetEnabled(widget, supportsVoiceDesign);
+    }
     setWidgetEnabled(
         voiceInstruction,
         supportsVoiceDesign && modeWidget?.value !== "Voice Design",
@@ -61,7 +66,17 @@ function hookWidget(node, widget) {
 
 function setupNode(node) {
     if (node.comfyClass !== "VoxCPMEngineNode") return;
-    hookWidget(node, findWidget(node, "model_variant"));
+    const model = findWidget(node, "model_variant");
+    const choices = model?.options?.values;
+    if (Array.isArray(choices)) {
+        // Show one entry per checkpoint, including when loading a portable workflow.
+        const name = String(model.value).replace(/^local:/, "");
+        const local = `local:${name}`;
+        if (choices.includes(local)) model.value = local;
+        else if (choices.includes(name)) model.value = name;
+        model.options.values = choices.filter(value => !choices.includes(`local:${value}`));
+    }
+    hookWidget(node, model);
     hookWidget(node, findWidget(node, "mode"));
     refreshVoxCPMWidgets(node);
 }

@@ -20,6 +20,8 @@ from utils.models.extra_paths import get_preferred_download_path
 import folder_paths
 
 
+from utils.security.path_access import validate_model_paths, allowed_path
+
 class GraniteASRDownloader:
     """Downloader for Granite ASR models using unified download system."""
 
@@ -111,10 +113,8 @@ class GraniteASRDownloader:
             except RuntimeError:
                 pass
 
-        print(f"📥 Downloading Granite ASR model: {model_name}")
-        print(f"📁 Target directory: {model_path}")
-
         file_list = [{"remote": file_name, "local": file_name} for file_name in model_info["files"]]
+        kwargs.setdefault("description", model_info["description"])
         result_path = self.downloader.download_huggingface_model(
             repo_id=model_info["repo_id"],
             model_name=model_name,
@@ -146,6 +146,7 @@ class GraniteASRDownloader:
         if verbose:
             print("✅ Granite model verification passed")
 
+    @validate_model_paths
     def resolve_model_path(self, model_identifier: str) -> str:
         if not model_identifier:
             model_identifier = "granite-speech-4.1-2b"

@@ -23,6 +23,8 @@ import os
 import shutil
 import soundfile as sf
 
+from utils.ffmpeg_utils import FFmpegUtils
+
 
 class AudioTimingError(Exception):
     """Exception raised when audio timing operations fail"""
@@ -253,13 +255,10 @@ class FFmpegTimeStretcher:
     """FFmpeg time stretching using atempo filter"""
     
     def __init__(self):
-        """Verify FFmpeg is available"""
-        try:
-            result = subprocess.run(['ffmpeg', '-version'], capture_output=True)
-            if result.returncode != 0:
-                raise AudioTimingError("FFmpeg check failed")
-        except Exception as e:
-            raise AudioTimingError(f"FFmpeg not found: {str(e)}")
+        self.ffmpeg = FFmpegUtils.get_path()
+        if self.ffmpeg is None:
+            raise AudioTimingError("FFmpeg is unavailable")
+
     def _build_filter_chain(self, stretch_factor: float) -> str:
         """Build safe FFmpeg filter chain for any stretch factor"""
         if stretch_factor <= 0:
@@ -334,7 +333,7 @@ class FFmpegTimeStretcher:
                         
                         # Process with FFmpeg
                         cmd = [
-                            'ffmpeg',
+                            self.ffmpeg,
                             '-nostdin',      # No interaction
                             '-y',            # Overwrite output
                             '-hide_banner',  # Less noise
@@ -383,7 +382,7 @@ class FFmpegTimeStretcher:
                           sample_rate: int) -> np.ndarray:
         """Process a single audio file through FFmpeg"""
         cmd = [
-            'ffmpeg',
+            self.ffmpeg,
             '-hide_banner',   # Reduce noise
             '-nostdin',       # No interactive mode
             '-y',            # Overwrite output

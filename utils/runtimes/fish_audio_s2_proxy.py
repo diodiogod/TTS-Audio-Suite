@@ -21,6 +21,7 @@ class FishAudioS2Proxy:
         if self.device == "auto":
             self.device = "cpu"
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.parent = None
         self.currently_used = True
         self.model_options = {}
@@ -136,7 +137,7 @@ class FishAudioS2Proxy:
             output = Path(temp_dir) / "result.pt"
             payload["output_path"] = str(output)
             self._request("generate", payload)
-            result = torch.load(output, map_location="cpu")
+            result = torch.load(output, map_location="cpu", weights_only=True)
             if result.get("peak_memory_gb"):
                 label = (
                     self.model_variant

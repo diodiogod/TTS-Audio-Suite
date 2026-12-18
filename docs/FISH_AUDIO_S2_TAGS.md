@@ -23,6 +23,8 @@ English is only added when the user explicitly requested it with a language tag 
 
 The engine defaults to `Native Multi-Speaker`. All `[Character]` turns in a generated block are sent through one Fish dialogue request, preserving native multi-turn context and long-form behavior.
 
+Connect the first voice via `opt_narrator`, then connect additional voices on the engine. Connecting a voice reveals the next speaker input. Neither the standalone Fish S2 Pro engine nor its experimental Audio.cpp dialogue mode imposes a fixed speaker count. Each cloned speaker needs reference audio with its matching transcript, and the reference audio and dialogue must fit the model's context.
+
 Select `Custom Character Switching` to generate every parsed character segment independently. Each call uses only that character's reference and is remapped to Fish speaker 0. This can reduce speaker leakage, but it requires more calls and does not preserve context between character turns. SRT subtitle boundaries and timing are preserved in both modes.
 
 The engine UI separates checkpoint choice from load-time quantization:

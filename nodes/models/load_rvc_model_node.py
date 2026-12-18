@@ -3,6 +3,7 @@ Load RVC Model Node - Loads RVC voice models for voice conversion
 Adapted from reference implementation for TTS Suite integration
 """
 
+from utils.security.path_access import allowed_path
 import os
 import re
 import sys
@@ -99,8 +100,8 @@ class LoadRVCModelNode(BaseTTSNode):
     
     Usage:
     • Connect output to narrator_target on Voice Changer node
-    • Models should be placed in ComfyUI/models/RVC/ folder  
-    • Index files should be in ComfyUI/models/RVC/.index/ folder
+    • Models can be organized in subfolders under ComfyUI/models/RVC/
+    • Index files can sit beside their model or in an .index/ folder
     
     Model Guide:
     • RVC models are speaker-specific (one model per voice)
@@ -148,6 +149,9 @@ class LoadRVCModelNode(BaseTTSNode):
                 auto_download=auto_download,
             )
 
+            model_path = allowed_path(model_path)
+            if index_path:
+                index_path = allowed_path(index_path)
             model_name = os.path.basename(model_path)
             rvc_model = {
                 "model_path": model_path,
@@ -184,6 +188,18 @@ class LoadRVCModelNode(BaseTTSNode):
     def _tokenize_name(value: str):
         return [token for token in re.split(r"[^a-z0-9]+", str(value or "").lower()) if token]
 
+    @staticmethod
+    def _iter_files_recursive(root_dir: str, suffix: str):
+        if not os.path.isdir(root_dir):
+            return
+        for current_dir, dirs, files in os.walk(root_dir):
+            dirs.sort()
+            for file in sorted(files):
+                if file.lower().endswith(suffix):
+                    full_path = os.path.join(current_dir, file)
+                    relative_path = os.path.relpath(full_path, root_dir).replace(os.sep, "/")
+                    yield relative_path, full_path
+
     @classmethod
     def _iter_local_rvc_index_paths(cls):
         seen = set()
@@ -214,9 +230,8 @@ class LoadRVCModelNode(BaseTTSNode):
             if normalized_dir in seen or not os.path.isdir(search_dir):
                 continue
             seen.add(normalized_dir)
-            for file in os.listdir(search_dir):
-                if file.endswith(".index"):
-                    yield os.path.join(search_dir, file)
+            for _, index_path in cls._iter_files_recursive(search_dir, ".index"):
+                yield index_path
 
     @classmethod
     def _score_index_candidate(cls, model_path: str, index_path: str):
@@ -345,12 +360,10 @@ class LoadRVCModelNode(BaseTTSNode):
             all_tts_paths = get_all_tts_model_paths('TTS')
             for base_path in all_tts_paths:
                 rvc_dir = os.path.join(base_path, "RVC")
-                if os.path.exists(rvc_dir):
-                    for file in os.listdir(rvc_dir):
-                        if file.endswith('.pth'):
-                            local_model = f"local:{file}"
-                            if local_model not in models:
-                                models.append(local_model)
+                for relative_path, _ in cls._iter_files_recursive(rvc_dir, ".pth"):
+                    local_model = f"local:{relative_path}"
+                    if local_model not in models:
+                        models.append(local_model)
         except Exception:
             pass
 
@@ -364,12 +377,10 @@ class LoadRVCModelNode(BaseTTSNode):
                 ]
 
                 for rvc_models_dir in rvc_search_paths:
-                    if os.path.exists(rvc_models_dir):
-                        for file in os.listdir(rvc_models_dir):
-                            if file.endswith('.pth'):
-                                local_model = f"local:{file}"
-                                if local_model not in models:
-                                    models.append(local_model)
+                    for relative_path, _ in cls._iter_files_recursive(rvc_models_dir, ".pth"):
+                        local_model = f"local:{relative_path}"
+                        if local_model not in models:
+                            models.append(local_model)
         except:
             pass
         
@@ -409,12 +420,12 @@ class LoadRVCModelNode(BaseTTSNode):
                     os.path.join(base_path, "RVC")
                 ]
                 for rvc_index_dir in index_search_paths:
-                    if os.path.exists(rvc_index_dir):
-                        for file in os.listdir(rvc_index_dir):
-                            if file.endswith('.index'):
-                                local_index = f"local:{file}"
-                                if local_index not in indexes:
-                                    indexes.append(local_index)
+                    for relative_path, _ in cls._iter_files_recursive(rvc_index_dir, ".index"):
+                        if os.path.basename(rvc_index_dir) != ".index" and relative_path.startswith(".index/"):
+                            continue
+                        local_index = f"local:{relative_path}"
+                        if local_index not in indexes:
+                            indexes.append(local_index)
         except Exception:
             pass
 
@@ -430,12 +441,12 @@ class LoadRVCModelNode(BaseTTSNode):
                 ]
 
                 for rvc_index_dir in index_search_paths:
-                    if os.path.exists(rvc_index_dir):
-                        for file in os.listdir(rvc_index_dir):
-                            if file.endswith('.index'):
-                                local_index = f"local:{file}"
-                                if local_index not in indexes:
-                                    indexes.append(local_index)
+                    for relative_path, _ in cls._iter_files_recursive(rvc_index_dir, ".index"):
+                        if os.path.basename(rvc_index_dir) != ".index" and relative_path.startswith(".index/"):
+                            continue
+                        local_index = f"local:{relative_path}"
+                        if local_index not in indexes:
+                            indexes.append(local_index)
         except:
             pass
         
@@ -456,7 +467,7 @@ class LoadRVCModelNode(BaseTTSNode):
                     for base_path in all_tts_paths:
                         model_path = os.path.join(base_path, "RVC", actual_model_name)
                         if os.path.exists(model_path):
-                            return model_path
+                            return allowed_path(model_path)
                 except Exception:
                     pass
 
@@ -470,7 +481,7 @@ class LoadRVCModelNode(BaseTTSNode):
 
                     for model_path in search_paths:
                         if os.path.exists(model_path):
-                            return model_path
+                            return allowed_path(model_path)
                 return None
             
             # Regular downloadable model
@@ -481,15 +492,15 @@ class LoadRVCModelNode(BaseTTSNode):
                 legacy_path = os.path.join(models_dir, "RVC", model_name)
                 
                 if os.path.exists(tts_path):
-                    return tts_path
+                    return allowed_path(tts_path)
                 elif os.path.exists(legacy_path):
-                    return legacy_path
+                    return allowed_path(legacy_path)
                     
                 # Auto-download if enabled - download to TTS path
                 if auto_download:
-                    downloaded_path = self._download_rvc_model(model_name, tts_path)
+                    downloaded_path = self._download_rvc_model(model_name, allowed_path(tts_path))
                     if downloaded_path:
-                        return downloaded_path
+                        return allowed_path(downloaded_path)
             
             return None
         except Exception as e:
@@ -516,7 +527,7 @@ class LoadRVCModelNode(BaseTTSNode):
                         ]
                         for index_path in index_paths:
                             if os.path.exists(index_path):
-                                return index_path
+                                return allowed_path(index_path)
                 except Exception:
                     pass
 
@@ -530,7 +541,7 @@ class LoadRVCModelNode(BaseTTSNode):
 
                     for index_path in search_paths:
                         if os.path.exists(index_path):
-                            return index_path
+                            return allowed_path(index_path)
                 return None
             
             # Regular downloadable index
@@ -541,15 +552,15 @@ class LoadRVCModelNode(BaseTTSNode):
                 legacy_path = os.path.join(models_dir, "RVC", ".index", index_name)
                 
                 if os.path.exists(tts_path):
-                    return tts_path
+                    return allowed_path(tts_path)
                 elif os.path.exists(legacy_path):
-                    return legacy_path
+                    return allowed_path(legacy_path)
                     
                 # Auto-download if enabled - download to TTS path
                 if auto_download:
-                    downloaded_path = self._download_rvc_index(index_name, tts_path)
+                    downloaded_path = self._download_rvc_index(index_name, allowed_path(tts_path))
                     if downloaded_path:
-                        return downloaded_path
+                        return allowed_path(downloaded_path)
             
             return None
         except Exception as e:
@@ -565,7 +576,7 @@ class LoadRVCModelNode(BaseTTSNode):
             downloaded_path = download_rvc_model(model_name)
             
             if downloaded_path and os.path.exists(downloaded_path):
-                return downloaded_path
+                return allowed_path(downloaded_path)
             else:
                 print(f"❌ Auto-download failed for {model_name}")
                 return None
@@ -583,7 +594,7 @@ class LoadRVCModelNode(BaseTTSNode):
             downloaded_path = download_rvc_index(index_name)
             
             if downloaded_path and os.path.exists(downloaded_path):
-                return downloaded_path
+                return allowed_path(downloaded_path)
             else:
                 print(f"❌ Auto-download failed for {index_name}")
                 return None

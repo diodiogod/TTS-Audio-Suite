@@ -316,6 +316,11 @@ class IndexTTSCacheKeyGenerator(CacheKeyGenerator):
             'max_text_tokens_per_segment': params.get('max_text_tokens_per_segment', 120),
             'interval_silence': params.get('interval_silence', 200),
             'model_name': params.get('model_name', 'IndexTTS-2'),
+            'model_version': params.get('model_version', '2'),
+            'model_path': params.get('model_path', ''),
+            'language': params.get('language', 'English'),
+            'duration_factor': round(float(params.get('duration_factor', 1.0)), 4),
+            'text_normalization': params.get('text_normalization', True),
             'device': params.get('device', 'auto'),
             'character': params.get('character', 'narrator'),
             'use_torch_compile': params.get('use_torch_compile', False),  # Optimization may affect output precision
@@ -413,6 +418,67 @@ class Qwen3TTSCacheKeyGenerator(CacheKeyGenerator):
         return hashlib.md5(cache_string.encode()).hexdigest()
 
 
+class TadaCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for the TADA engine."""
+
+    def generate_cache_key(self, **params) -> str:
+        """Include every TADA input that can change the generated waveform."""
+        rounded_fields = {
+            'acoustic_cfg_scale': params.get('acoustic_cfg_scale', 1.6),
+            'duration_cfg_scale': params.get('duration_cfg_scale', 1.0),
+            'noise_temperature': params.get('noise_temperature', 0.9),
+            'speed_up_factor': params.get('speed_up_factor'),
+        }
+        for key, value in list(rounded_fields.items()):
+            if isinstance(value, (int, float)):
+                rounded_fields[key] = round(float(value), 3)
+
+        audio_component = (
+            params.get('audio_component')
+            or params.get('reference_audio_hash')
+            or params.get('prompt_audio_hash')
+            or ''
+        )
+        reference_text = (
+            params.get('reference_text')
+            or params.get('prompt_text')
+            or params.get('ref_text')
+            or ''
+        )
+
+        cache_data = {
+            'text': params.get('text', ''),
+            'model_variant': params.get('model_variant', 'TADA-1B'),
+            'language': params.get('language', 'English'),
+            'audio_component': audio_component,
+            'reference_text': reference_text,
+            'seed': params.get('seed', 0),
+            'acoustic_cfg_scale': rounded_fields['acoustic_cfg_scale'],
+            'duration_cfg_scale': rounded_fields['duration_cfg_scale'],
+            'noise_temperature': rounded_fields['noise_temperature'],
+            'num_flow_matching_steps': params.get('num_flow_matching_steps', 10),
+            'cfg_schedule': params.get('cfg_schedule', 'cosine'),
+            'time_schedule': params.get('time_schedule', 'logsnr'),
+            'negative_condition_source': params.get(
+                'negative_condition_source', 'negative_step_output'
+            ),
+            'speed_up_factor': rounded_fields['speed_up_factor'],
+            'num_transition_steps': params.get('num_transition_steps', 5),
+            'device': params.get('device', 'auto'),
+            'dtype': params.get('dtype', 'auto'),
+            'attn_implementation': params.get('attn_implementation', 'sdpa'),
+            'runtime_mode': params.get('runtime_mode', params.get('runtime', 'shared_runtime')),
+            'runtime_profile': params.get(
+                'runtime_profile', 'vibevoice_transformers4_shared'
+            ),
+            'character': params.get('character', 'narrator'),
+            'engine': 'tada',
+        }
+
+        cache_string = str(sorted(cache_data.items()))
+        return hashlib.md5(cache_string.encode()).hexdigest()
+
+
 class MossTTSCacheKeyGenerator(CacheKeyGenerator):
     """Cache key generator for MOSS-TTS engine."""
 
@@ -455,6 +521,11 @@ class MossTTSCacheKeyGenerator(CacheKeyGenerator):
             'character': params.get('character', 'narrator'),
             'engine': 'moss_tts',
         }
+
+        # Preserve existing full-precision cache keys for old workflows.
+        quantization = params.get('quantization', 'none')
+        if quantization != 'none':
+            cache_data['quantization'] = quantization
 
         cache_string = str(sorted(cache_data.items()))
         return hashlib.md5(cache_string.encode()).hexdigest()
@@ -577,6 +648,31 @@ class DotsTTSCacheKeyGenerator(CacheKeyGenerator):
         return hashlib.md5(cache_string.encode()).hexdigest()
 
 
+class Audio8TTSCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for official Audio8 TTS inference."""
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {
+            'text': params.get('text', ''),
+            'audio_component': params.get('audio_component', ''),
+            'reference_text': params.get('reference_text', ''),
+            'model_variant': params.get('model_variant', 'Audio8-TTS-Preview-0.6b'),
+            'max_new_tokens': int(params.get('max_new_tokens', 1024)),
+            'retry_max_new_tokens': int(params.get('retry_max_new_tokens', 2048)),
+            'temperature': round(float(params.get('temperature', 0.8)), 4),
+            'top_p': round(float(params.get('top_p', 0.95)), 4),
+            'top_k': int(params.get('top_k', 50)),
+            'do_sample': bool(params.get('do_sample', True)),
+            'dtype': params.get('dtype', 'auto'),
+            'device': params.get('device', 'auto'),
+            'seed': int(params.get('seed', 42)),
+            'character': params.get('character', 'narrator'),
+            'engine': 'audio8_tts',
+            'runtime_mode': params.get('runtime_mode', 'shared_runtime'),
+        }
+        return hashlib.md5(str(sorted(cache_data.items())).encode()).hexdigest()
+
+
 class DramaBoxCacheKeyGenerator(CacheKeyGenerator):
     """Cache key generator for official DramaBox inference."""
 
@@ -598,6 +694,9 @@ class DramaBoxCacheKeyGenerator(CacheKeyGenerator):
             'transformer_quantization': params.get('transformer_quantization', 'none'),
             'memory_mode': params.get('memory_mode', 'fast'),
             'compile_model': bool(params.get('compile_model', False)),
+            'lora_path': params.get('lora_path', ''),
+            'lora_strength': round(float(params.get('lora_strength', 1.0)), 4),
+            'lora_revision': params.get('lora_revision', ''),
             'seed': params.get('seed', 42),
             'character': params.get('character', 'narrator'),
             'engine': 'dramabox',
@@ -726,6 +825,68 @@ class VoxCPMCacheKeyGenerator(CacheKeyGenerator):
             'character': params.get('character', 'narrator'),
             'engine': 'voxcpm',
         }
+        if params.get('negative_text') and params.get('negative_strength'):
+            cache_data['negative_text'] = params['negative_text']
+            cache_data['negative_strength'] = params['negative_strength']
+        cache_string = str(sorted(cache_data.items()))
+        return hashlib.md5(cache_string.encode()).hexdigest()
+
+
+class AudioCppCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for the generic audio.cpp server backend."""
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {
+            'text': params.get('text', ''),
+            'audio_component': params.get('audio_component', ''),
+            'reference_text': params.get('reference_text', ''),
+            'family': params.get('family', ''),
+            'package_id': params.get('package_id', ''),
+            'model_path': params.get('model_path', ''),
+            'model_id': params.get('model_id', ''),
+            'task': params.get('task', ''),
+            'connection_mode': params.get('connection_mode', ''),
+            'server_url': params.get('server_url', ''),
+            'binary_path': params.get('binary_path', ''),
+            'backend': params.get('backend', ''),
+            'device_index': params.get('device_index', 0),
+            'language': params.get('language', ''),
+            'voice_id': params.get('voice_id', ''),
+            'instruct': params.get('instruct', ''),
+            'temperature': params.get('temperature'),
+            'top_p': params.get('top_p'),
+            'top_k': params.get('top_k'),
+            'repetition_penalty': params.get('repetition_penalty'),
+            'max_tokens': params.get('max_tokens'),
+            'max_steps': params.get('max_steps'),
+            'num_inference_steps': params.get('num_inference_steps'),
+            'guidance_scale': params.get('guidance_scale'),
+            'seed': params.get('seed', 0),
+            'request_options': params.get('request_options', ''),
+            'character': params.get('character', 'narrator'),
+            'engine': 'audio_cpp',
+        }
+        return hashlib.md5(str(sorted(cache_data.items())).encode()).hexdigest()
+
+
+class Zonos3MiniCacheKeyGenerator(CacheKeyGenerator):
+    """Cache key generator for ZONOS3-Mini: every native request field plus the voice identity."""
+
+    @staticmethod
+    def _stable(value):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, float):
+            return round(value, 3)
+        if isinstance(value, dict):
+            return tuple(sorted((str(k), Zonos3MiniCacheKeyGenerator._stable(v)) for k, v in value.items()))
+        return value
+
+    def generate_cache_key(self, **params) -> str:
+        cache_data = {key: self._stable(value) for key, value in params.items()}
+        cache_data.setdefault('character', 'narrator')
+        cache_data['engine'] = 'zonos3_mini'
+
         cache_string = str(sorted(cache_data.items()))
         return hashlib.md5(cache_string.encode()).hexdigest()
 
@@ -745,11 +906,15 @@ class AudioCache:
             'index_tts': IndexTTSCacheKeyGenerator(),
             'cosyvoice': CosyVoiceCacheKeyGenerator(),
             'qwen3_tts': Qwen3TTSCacheKeyGenerator(),
+            'tada': TadaCacheKeyGenerator(),
             'dots_tts': DotsTTSCacheKeyGenerator(),
+            'audio8_tts': Audio8TTSCacheKeyGenerator(),
             'dramabox': DramaBoxCacheKeyGenerator(),
             'fish_audio_s2': FishAudioS2CacheKeyGenerator(),
+            'audio_cpp': AudioCppCacheKeyGenerator(),
             'omnivoice': OmniVoiceCacheKeyGenerator(),
             'voxcpm': VoxCPMCacheKeyGenerator(),
+            'zonos3_mini': Zonos3MiniCacheKeyGenerator(),
             'moss_tts': MossTTSCacheKeyGenerator(),
             'moss_soundeffect_v2': MossSoundEffectV2CacheKeyGenerator(),
             'echo_tts': EchoTTSCacheKeyGenerator()
@@ -814,10 +979,7 @@ class AudioCache:
         return cache_fn
     
     def _calculate_duration(
-        self,
-        audio_tensor: torch.Tensor,
-        engine_type: str,
-        sample_rate: Optional[int] = None,
+        self, audio_tensor: torch.Tensor, engine_type: str, sample_rate: Optional[int] = None
     ) -> float:
         """Calculate audio duration based on engine type."""
         if audio_tensor.dim() == 1:
@@ -831,7 +993,7 @@ class AudioCache:
         if sample_rate is None:
             if engine_type in ('dots_tts', 'dramabox', 'moss_soundeffect_v2', 'voxcpm'):
                 sample_rate = 48000
-            elif engine_type in ('f5tts', 'step_audio_editx', 'qwen3_tts', 'moss_tts', 'higgs_audio_v3', 'omnivoice'):
+            elif engine_type in ('f5tts', 'step_audio_editx', 'qwen3_tts', 'tada', 'moss_tts', 'higgs_audio_v3', 'omnivoice'):
                 sample_rate = 24000
             elif engine_type in ('index_tts', 'cosyvoice'):
                 sample_rate = 22050

@@ -21,6 +21,7 @@ from indextts.gpt.model_v2 import UnifiedVoice
 from indextts.utils.maskgct_utils import build_semantic_model, build_semantic_codec
 from indextts.utils.checkpoint import load_checkpoint
 from indextts.utils.front import TextNormalizer, TextTokenizer
+from indextts.utils.module_device import move_module
 
 from indextts.s2mel.modules.commons import load_checkpoint2, MyModel
 from indextts.s2mel.modules.bigvgan import bigvgan
@@ -194,12 +195,31 @@ class IndexTTS2:
 
         if use_deepspeed:
             try:
+                import transformers
+                transformers_major = int(transformers.__version__.split('.', 1)[0])
+            except (ImportError, ValueError, AttributeError):
+                transformers_major = None
+            if transformers_major is not None and transformers_major >= 5:
+                use_deepspeed = False
+                print("⚠️ DeepSpeed kernel injection is not supported by the bundled IndexTTS GPT2 path with Transformers 5.x")
+                print(">> Falling back to standard IndexTTS-2 inference (DeepSpeed disabled)")
+
+        if use_deepspeed:
+            try:
                 import deepspeed
             except (ImportError, OSError, CalledProcessError) as e:
                 use_deepspeed = False
                 print(f">> Failed to load DeepSpeed. Falling back to normal inference. Error: {e}")
 
-        self.gpt.post_init_gpt2_config(use_deepspeed=use_deepspeed, kv_cache=True, half=self.use_fp16)
+        try:
+            self.gpt.post_init_gpt2_config(use_deepspeed=use_deepspeed, kv_cache=True, half=self.use_fp16)
+        except Exception as e:
+            if not use_deepspeed:
+                raise
+            use_deepspeed = False
+            print(f"⚠️ DeepSpeed initialization failed: {e}")
+            print(">> Falling back to standard IndexTTS-2 inference (DeepSpeed disabled)")
+            self.gpt.post_init_gpt2_config(use_deepspeed=False, kv_cache=True, half=self.use_fp16)
 
         if self.use_cuda_kernel:
             # preload the CUDA kernel for BigVGAN
@@ -319,7 +339,8 @@ class IndexTTS2:
         campplus_ckpt_path = os.path.join(campplus_path, "campplus_cn_common.bin")
 
         campplus_model = CAMPPlus(feat_dim=80, embedding_size=192)
-        campplus_model.load_state_dict(torch.load(campplus_ckpt_path, map_location="cpu"))
+        # TTS Audio Suite patch: checkpoint data must not execute pickle globals.
+        campplus_model.load_state_dict(torch.load(campplus_ckpt_path, map_location="cpu", weights_only=True))
         self.campplus_model = campplus_model.to(self.load_device)
         self.campplus_model.eval()
         print(">> campplus_model weights restored from:", campplus_ckpt_path)
@@ -345,11 +366,13 @@ class IndexTTS2:
         self.tokenizer = TextTokenizer(self.bpe_path, self.normalizer)
         print(">> bpe model loaded from:", self.bpe_path)
 
-        emo_matrix = torch.load(os.path.join(self.model_dir, self.cfg.emo_matrix))
+        # TTS Audio Suite patch: checkpoint data must not execute pickle globals.
+        emo_matrix = torch.load(os.path.join(self.model_dir, self.cfg.emo_matrix), weights_only=True)
         self.emo_matrix = emo_matrix.to(self.load_device)
         self.emo_num = list(self.cfg.emo_num)
 
-        spk_matrix = torch.load(os.path.join(self.model_dir, self.cfg.spk_matrix))
+        # TTS Audio Suite patch: checkpoint data must not execute pickle globals.
+        spk_matrix = torch.load(os.path.join(self.model_dir, self.cfg.spk_matrix), weights_only=True)
         self.spk_matrix = spk_matrix.to(self.load_device)
 
         self.emo_matrix = torch.split(self.emo_matrix, self.emo_num)
@@ -403,6 +426,33 @@ class IndexTTS2:
                 "IndexTTS-2 `use_torch_compile=True` requires a working Triton install on CUDA. "
                 "Install `triton` on Linux or `triton-windows` on Windows, or disable `use_torch_compile`."
             ) from e
+
+    def to(self, device):
+        """
+        Move all model components to the specified device.
+
+        Critical for ComfyUI model management - ComfyUI unloads the engine with
+        model.to("cpu"). Without this method only the nn.Module attributes moved,
+        leaving QwenEmotion, the emotion/speaker matrices, plain tensors inside
+        modules and the cached conditioning on the GPU.
+
+        In low VRAM mode the models rest on CPU and inference moves them to
+        self.device on demand, so only QwenEmotion follows a GPU target.
+        """
+        device = str(device)
+        self.load_device = "cpu" if self.low_vram else device
+        for name in ["gpt", "semantic_model", "semantic_codec", "s2mel", "campplus_model", "bigvgan"]:
+            move_module(getattr(self, name), self.load_device)
+        if self.qwen_emo is not None:
+            self.qwen_emo.to(device)
+        self.semantic_mean = self.semantic_mean.to(self.load_device)
+        self.semantic_std = self.semantic_std.to(self.load_device)
+        self._move_matrices(self.load_device)
+        # Reference-voice conditioning is recomputed on the next render
+        self.cache_spk_cond = self.cache_s2mel_style = self.cache_s2mel_prompt = self.cache_spk_audio_prompt = None
+        self.cache_emo_cond = self.cache_emo_audio_prompt = self.cache_mel = None
+        self.device = device
+        return self
 
     def _move_matrices(self, device):
         """Move emotion and speaker matrices to target device."""
@@ -882,7 +932,8 @@ class IndexTTS2:
                         cond_lengths=torch.tensor([spk_cond_emb.shape[-1]], device=text_tokens.device),
                         emo_cond_lengths=torch.tensor([emo_cond_emb.shape[-1]], device=text_tokens.device),
                         emo_vec=emovec,
-                        do_sample=True,
+                        # TTS Audio Suite patch: Honor the engine node's sampling control.
+                        do_sample=do_sample,
                         top_p=top_p,
                         top_k=top_k,
                         temperature=temperature,
@@ -1127,6 +1178,16 @@ class QwenEmotion:
             return f"cuda:{max(range(len(free_memory)), key=free_memory.__getitem__)}"
         except Exception:
             return preferred if preferred and preferred.startswith("cuda") else "cuda:0"
+
+    def to(self, device):
+        """Move the whole model to one device, picking the GPU the same way as at load."""
+        device = str(device)
+        if device.startswith("cuda"):
+            device = self._select_device(device)
+        self.model.to(device)
+        if hasattr(self.model, "hf_device_map"):
+            self.model.hf_device_map = {"": device}
+        return self
 
     def clamp_score(self, value):
         try:

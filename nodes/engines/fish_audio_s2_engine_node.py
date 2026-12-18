@@ -3,7 +3,6 @@
 import importlib.util
 import json
 import os
-import re
 import sys
 
 current_dir = os.path.dirname(__file__)
@@ -17,29 +16,7 @@ base_module = importlib.util.module_from_spec(base_spec)
 sys.modules.setdefault("base_node_module", base_module)
 base_spec.loader.exec_module(base_module)
 
-SPEAKER_INPUT_PATTERN = re.compile(r"^speaker([2-9]\d*)$")
-
-
-class DynamicSpeakerInputs(dict):
-    @staticmethod
-    def _is_speaker_key(key):
-        return isinstance(key, str) and SPEAKER_INPUT_PATTERN.fullmatch(key) is not None
-
-    def __contains__(self, key):
-        return super().__contains__(key) or self._is_speaker_key(key)
-
-    def __getitem__(self, key):
-        if super().__contains__(key):
-            return super().__getitem__(key)
-        if self._is_speaker_key(key):
-            return ("*", {
-                "forceInput": True,
-                "tooltip": "Positional Fish speaker reference. Connect a Character Voices output with exact reference transcript.",
-            })
-        raise KeyError(key)
-
-    def get(self, key, default=None):
-        return self[key] if key in self else default
+from utils.voice.speaker_inputs import DynamicSpeakerInputs, SPEAKER_INPUT_PATTERN
 
 
 class FishAudioS2EngineNode(base_module.BaseTTSNode):
@@ -103,7 +80,10 @@ class FishAudioS2EngineNode(base_module.BaseTTSNode):
                 "forceInput": True,
                 "tooltip": "Optional second speaker reference. Speaker 1 is always the Unified node narrator/opt_narrator input. Additional speaker inputs appear automatically.",
             }),
-        })
+        }, ("*", {
+            "forceInput": True,
+            "tooltip": "Positional Fish speaker reference. Connect a Character Voices output with exact reference transcript.",
+        }))
         return {"required": {
             "model": (cls._get_model_options(), {
                 "default": "s2-pro",

@@ -1,0 +1,950 @@
+{
+  "id": "730813bd-2446-4671-bcaf-dd69cf090fbc",
+  "revision": 1,
+  "last_node_id": 35,
+  "last_link_id": 127,
+  "nodes": [
+    {
+      "id": 4,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        650,
+        295
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            105
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "StringMultilineTagEditor"
+      },
+      "widgets_values": [
+        "On Tuesdays, the pigeons held parliament.\n[Alice|instruction:whispering with excitement|cfg:2.4|num_steps:12] They debated the ethics of breadcrumbs [pause:0.5s] and the metaphysics of flight.\n[Bob|instruction:slow and skeptical|cfg:1.8|num_steps:10] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n[Cowboy] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 5,
+      "type": "StringMultilineTagEditor",
+      "pos": [
+        650,
+        1235
+      ],
+      "size": [
+        900,
+        600
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "links": [
+            106
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "StringMultilineTagEditor"
+      },
+      "widgets_values": [
+        "1\n00:00:01,000 --> 00:00:04,000\nOn Tuesdays, the pigeons held parliament.\n\n2\n00:00:04,500 --> 00:00:09,500\n[Alice|instruction:whispering with excitement|cfg:2.4|num_steps:12] They debated the ethics of breadcrumbs [pause:0.5s] and the metaphysics of flight.\n\n3\n00:00:10,000 --> 00:00:14,000\n[Bob|instruction:slow and skeptical|cfg:1.8|num_steps:10] One particularly philosophical pigeon named Thistle believed gravity was just a suggestion.\n\n4\n00:00:14,500 --> 00:00:20,000\n[Cowboy] He once floated for three minutes straight, fueled by sheer conviction and a gust of rebellious wind."
+      ]
+    },
+    {
+      "id": 6,
+      "type": "VoxCPMEngineNode",
+      "pos": [
+        30,
+        1000
+      ],
+      "size": [
+        530,
+        555
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            122,
+            116
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "VoxCPMEngineNode"
+      },
+      "widgets_values": [
+        "VoxCPM2",
+        "auto",
+        2,
+        10,
+        4096,
+        "None",
+        "",
+        "Warm, dry humor with a hint of disbelief.",
+        false,
+        true,
+        3,
+        6,
+        false,
+        "Text to Speech",
+        "",
+        0
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 7,
+      "type": "UnifiedTTSTextNode",
+      "pos": [
+        1590,
+        85
+      ],
+      "size": [
+        435,
+        380
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 122
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 105
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            109
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "UnifiedTTSTextNode"
+      },
+      "widgets_values": [
+        "",
+        "voices_examples/David_Attenborough CC3.wav",
+        1552347960,
+        "fixed",
+        true,
+        400,
+        "auto",
+        100,
+        true,
+        0
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 8,
+      "type": "UnifiedTTSSRTNode",
+      "pos": [
+        1590,
+        1025
+      ],
+      "size": [
+        435,
+        440
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 116
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "name": "srt_content",
+          "type": "STRING",
+          "widget": {
+            "name": "srt_content"
+          },
+          "link": 106
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            110
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "timing_report",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Adjusted_SRT",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "UnifiedTTSSRTNode"
+      },
+      "widgets_values": [
+        "",
+        "voices_examples/David_Attenborough CC3.wav",
+        2286528432,
+        "fixed",
+        "stretch_to_fit",
+        true,
+        0.01,
+        1,
+        0.5,
+        2,
+        0,
+        false
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAudio",
+      "pos": [
+        1590,
+        535
+      ],
+      "size": [
+        435,
+        95
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 109
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": [],
+      "title": "Preview 01 • Text"
+    },
+    {
+      "id": 10,
+      "type": "PreviewAudio",
+      "pos": [
+        1590,
+        1530
+      ],
+      "size": [
+        435,
+        95
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 110
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": [],
+      "title": "Preview 02 • Timed subtitles"
+    },
+    {
+      "id": 14,
+      "type": "MarkdownNote",
+      "pos": [
+        650,
+        85
+      ],
+      "size": [
+        900,
+        140
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### 01   Change Alice’s delivery without changing her voice\nReplace “whispering with excitement” with “slow and solemn”. Keep the seed fixed. Bob has his own direction. Cowboy uses the engine default. Listen for half a second of silence after “breadcrumbs”."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 15,
+      "type": "MarkdownNote",
+      "pos": [
+        650,
+        1025
+      ],
+      "size": [
+        900,
+        140
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### 02   Compare delivery against the subtitle clock\nTry “slow, almost whispering” in **voice_instruction**. **stretch_to_fit** retimes the voice to each cue. Switch to **pad_with_silence** to hear its natural pace and check for overlaps. Only the narrator and Cowboy use the engine default here."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 16,
+      "type": "MarkdownNote",
+      "pos": [
+        30,
+        85
+      ],
+      "size": [
+        530,
+        845
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "# VoxCPM2 • Pigeon parliament\n\nVoxCPM2 is OpenBMB’s text-to-speech model for 30 languages with 48 kHz output. It can invent a voice from a description or clone one from a recording. A separate instruction can change how each line is delivered while keeping the same speaker. The Suite also supports VoxCPM2 LoRA training.\n\n**Run** plays 01 Text only. Select a **Preview Audio** node and press **Ctrl+M** to mute or unmute it. Mute 01 and enable 02, 03 or 04 to try one example at a time. Leave the engine nodes enabled.\n\n### Who speaks?\nThe first line uses **narrator_voice**. Connect raw audio or Character Voices to **opt_narrator** to override it. Alice, Bob and Cowboy use your mapped voices. Missing voices fall back to the narrator.\n\n### Two ways to clone\n**Audio alone** supplies the speaker. Try a short clean clip and change **voice_instruction** to direct the delivery.\n\n**Audio + exact transcript** selects Ultimate Cloning only for lines without a direction. Directed lines use the recording alone. Use Character Voices or a matching `.reference.txt` file. Clear both engine and inline instructions to continue the clip’s style.\n\n[Character switching](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/CHARACTER_SWITCHING_GUIDE.md) · [Model examples](https://huggingface.co/openbmb/VoxCPM2)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 25,
+      "type": "MarkdownNote",
+      "pos": [
+        30,
+        1610
+      ],
+      "size": [
+        530,
+        440
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### Directions for Text and SRT\n`[Alice|instruction:deadpan]` or `[instruction:gentle]` replaces **voice_instruction** for one segment. Use words, not `[laugh]` or `[whisper]`.\n\n### Experimental • TTS Audio Suite only\nNegative guidance is **not an official VoxCPM2 feature**. Try this before a line:\n\n`[negative:robotic, metallic voice|negative_strength:0.25]`\n\nWording can add expression but cost clarity or change words. Use CFG 2, optimize off. Blank prompt or strength 0 restores stock. Active guidance uses audio without its transcript.\n\n[Parameter switching](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/PARAMETER_SWITCHING_GUIDE.md) · [Tag editor](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/docs/MULTILINE_TTS_TAG_EDITOR_GUIDE.md)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 26,
+      "type": "MarkdownNote",
+      "pos": [
+        1590,
+        700
+      ],
+      "size": [
+        435,
+        195
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### Inside the tag\n**cfg** adjusts guidance. **num_steps** sets diffusion steps. More steps cost time. Add `|seed:42` before the closing bracket to fix one take."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 27,
+      "type": "MarkdownNote",
+      "pos": [
+        1590,
+        1695
+      ],
+      "size": [
+        435,
+        140
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "**Try a LoRA** · Refresh the model list, select **local_lora_adapter** and leave the override blank. Compare with **None** at the same seed."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 28,
+      "type": "MarkdownNote",
+      "pos": [
+        30,
+        2170
+      ],
+      "size": [
+        1020,
+        230
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### Start with a description, no recording needed\nEnable **Preview 03** to hear the reference. This engine stays in **Voice Design** mode. Describe age, accent, texture and pace on **Voice Designer**. The reference text is what the new speaker says. Try another fixed seed for a different take.\n\n**preview_audio** lets you listen. **opt_narrator** carries the recording and its exact transcript into 04. To keep the voice, connect it to **Save Character Voice**. The [unified Voice Designer example](https://github.com/diodiogod/TTS-Audio-Suite/blob/main/example_workflows/Unified%20%F0%9F%8E%A8%20Voice%20Designer.json) shows the save setup."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 29,
+      "type": "VoxCPMEngineNode",
+      "pos": [
+        30,
+        2470
+      ],
+      "size": [
+        460,
+        565
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            123
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "VoxCPMEngineNode"
+      },
+      "widgets_values": [
+        "VoxCPM2",
+        "auto",
+        2,
+        10,
+        4096,
+        "None",
+        "",
+        "",
+        false,
+        true,
+        3,
+        6,
+        false,
+        "Voice Design",
+        "",
+        0
+      ],
+      "color": "#222",
+      "bgcolor": "#000",
+      "title": "VoxCPM2 • Voice Design"
+    },
+    {
+      "id": 30,
+      "type": "UnifiedVoiceDesignerNode",
+      "pos": [
+        540,
+        2470
+      ],
+      "size": [
+        510,
+        330
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 123
+        }
+      ],
+      "outputs": [
+        {
+          "name": "opt_narrator",
+          "type": "NARRATOR_VOICE",
+          "links": [
+            124
+          ]
+        },
+        {
+          "name": "preview_audio",
+          "type": "AUDIO",
+          "links": [
+            125
+          ]
+        },
+        {
+          "name": "voice_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UnifiedVoiceDesignerNode"
+      },
+      "widgets_values": [
+        "The clock struck twelve, and the pigeons fell silent. Had anyone seen the last breadcrumb? I checked my pockets twice. There it was, tucked inside the minutes of the meeting.",
+        4219,
+        "fixed",
+        "An older woman with a low, slightly raspy voice, a gentle Scottish accent and measured, clear diction."
+      ]
+    },
+    {
+      "id": 31,
+      "type": "PreviewAudio",
+      "pos": [
+        540,
+        2875
+      ],
+      "size": [
+        510,
+        120
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 125
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": [],
+      "title": "Preview 03 • Designed reference"
+    },
+    {
+      "id": 32,
+      "type": "MarkdownNote",
+      "pos": [
+        1140,
+        2170
+      ],
+      "size": [
+        885,
+        230
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "### Give the new speaker a different script\nEnable **Preview 04** alone. It builds the reference from 03 as needed, then speaks the lines below through a **Text to Speech** engine. You can leave Preview 03 muted.\n\nKeep the design, reference and seed fixed. Change only one `instruction` to hear how delivery changes. For the same voice in the pigeon dialogue, connect **opt_narrator** from Voice Designer to Text or SRT. Named characters still use their own voices."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 33,
+      "type": "VoxCPMEngineNode",
+      "pos": [
+        1140,
+        2470
+      ],
+      "size": [
+        405,
+        565
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            126
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "VoxCPMEngineNode"
+      },
+      "widgets_values": [
+        "VoxCPM2",
+        "auto",
+        2,
+        10,
+        4096,
+        "None",
+        "",
+        "",
+        false,
+        true,
+        3,
+        6,
+        false,
+        "Text to Speech",
+        "",
+        0
+      ],
+      "color": "#222",
+      "bgcolor": "#000",
+      "title": "VoxCPM2 • Text to Speech"
+    },
+    {
+      "id": 34,
+      "type": "UnifiedTTSTextNode",
+      "pos": [
+        1590,
+        2470
+      ],
+      "size": [
+        435,
+        350
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 126
+        },
+        {
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": 124
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            127
+          ]
+        },
+        {
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "tts_audio_suite",
+        "Node name for S&R": "UnifiedTTSTextNode"
+      },
+      "widgets_values": [
+        "[instruction:quietly confiding a secret] I know who took the breadcrumb.\n[instruction:triumphant and playful] It was the chairman himself!",
+        "none",
+        1552347960,
+        "fixed",
+        true,
+        400,
+        "auto",
+        100,
+        true,
+        0
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 35,
+      "type": "PreviewAudio",
+      "pos": [
+        1590,
+        2890
+      ],
+      "size": [
+        435,
+        120
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 127
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": [],
+      "title": "Preview 04 • New script"
+    }
+  ],
+  "links": [
+    [
+      105,
+      4,
+      0,
+      7,
+      2,
+      "STRING"
+    ],
+    [
+      106,
+      5,
+      0,
+      8,
+      2,
+      "STRING"
+    ],
+    [
+      109,
+      7,
+      0,
+      9,
+      0,
+      "AUDIO"
+    ],
+    [
+      110,
+      8,
+      0,
+      10,
+      0,
+      "AUDIO"
+    ],
+    [
+      116,
+      6,
+      0,
+      8,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      122,
+      6,
+      0,
+      7,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      123,
+      29,
+      0,
+      30,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      124,
+      30,
+      0,
+      34,
+      1,
+      "NARRATOR_VOICE"
+    ],
+    [
+      125,
+      30,
+      1,
+      31,
+      0,
+      "AUDIO"
+    ],
+    [
+      126,
+      33,
+      0,
+      34,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      127,
+      34,
+      0,
+      35,
+      0,
+      "AUDIO"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "VoxCPM2 • Start here",
+      "bounding": [
+        0,
+        0,
+        590,
+        2050
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "01   Text • Speaker and instruction switching",
+      "bounding": [
+        620,
+        0,
+        1435,
+        925
+      ],
+      "color": "#8A8",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "02   SRT • Timing the same dialogue",
+      "bounding": [
+        620,
+        940,
+        1435,
+        925
+      ],
+      "color": "#a1309b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "03   Voice Designer • Create a narrator",
+      "bounding": [
+        0,
+        2085,
+        1080,
+        990
+      ],
+      "color": "#357d82",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "04   Reuse • Same narrator, two directions",
+      "bounding": [
+        1110,
+        2085,
+        945,
+        990
+      ],
+      "color": "#ab7645",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.52,
+      "offset": [
+        70,
+        90
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -8,6 +8,7 @@ A PR is not ready just because it generates audio.
 
 The PR author or LLM should provide:
 
+- To help reviewers decide what to verify, disclose each AI tool or coding agent used for the implementation, its exact model name and version, and its reasoning effort setting in the PR description. State when a detail is unavailable or when no AI was used.
 - Official model capability report.
 - Existing ComfyUI reference notes, if any.
 - Selected engine scope.
@@ -115,6 +116,8 @@ Check:
 - Model download sources are documented.
 - Model layout docs are updated if needed.
 - README or user docs mention important limitations.
+- Verify the README workflow link, bundled JSON, matching cover and grouped Markdown notes. For TTS, confirm Text and SRT previews run and demonstrate switching, pauses and distinctive controls.
+- If README **What's New** changed, does the entry teach a distinctive feature with a concrete example and a link to a guide or workflow?
 - Tooltips are honest about license, VRAM, speed, and model limits.
 
 ## Manual Test Matrix

@@ -44,3 +44,13 @@ def test_startup_warning_gives_layman_repair_steps(monkeypatch):
     assert DependencyChecker.get_install_command() in warning
     assert "4. Start ComfyUI again." in warning
     assert "import: cached_path" not in warning
+
+
+@pytest.mark.unit
+def test_f5_startup_check_does_not_require_standalone_package(monkeypatch):
+    def is_installed(module_name, package_name):
+        return module_name == "cached_path" and package_name == "cached-path"
+
+    monkeypatch.setattr(DependencyChecker, "check_dependency", staticmethod(is_installed))
+
+    assert DependencyChecker.check_engine_dependencies("f5tts") == []

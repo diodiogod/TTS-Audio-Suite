@@ -105,7 +105,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "c056da620de47d61d4c097e85798cee4c8a5428a",
         "Node name for S&R": "ChatterBoxAudioAnalyzer"
       },
@@ -186,7 +186,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "c056da620de47d61d4c097e85798cee4c8a5428a",
         "Node name for S&R": "ChatterBoxAudioAnalyzerOptions"
       },
@@ -248,7 +248,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "c056da620de47d61d4c097e85798cee4c8a5428a",
         "Node name for S&R": "MossDatasetRowsNode"
       },
@@ -460,7 +460,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "18dab7b4cae459c8ca5f438ef2b07c22d41a763d",
         "Node name for S&R": "MossDatasetPrepNode"
       },
@@ -526,7 +526,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "18dab7b4cae459c8ca5f438ef2b07c22d41a763d",
         "Node name for S&R": "MossTTSEngineNode"
       },
@@ -610,7 +610,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "18dab7b4cae459c8ca5f438ef2b07c22d41a763d",
         "Node name for S&R": "UnifiedModelTrainingNode"
       },
@@ -1118,7 +1118,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "86f29abfa547f93e068101ecc8d1ab6aad7b0949",
         "Node name for S&R": "MossTrainingConfigNode"
       },
@@ -1344,7 +1344,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "86f29abfa547f93e068101ecc8d1ab6aad7b0949",
         "Node name for S&R": "MossTTSEngineNode"
       },
@@ -1446,7 +1446,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "86f29abfa547f93e068101ecc8d1ab6aad7b0949",
         "Node name for S&R": "UnifiedTTSTextNode"
       },
@@ -14485,7 +14485,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14562,7 +14562,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14639,7 +14639,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14717,7 +14717,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14794,7 +14794,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14872,7 +14872,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -14949,7 +14949,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -15027,7 +15027,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -15104,7 +15104,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -15182,7 +15182,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "3f0f0d42c5703f770dca3736c2d8380e3290b2d7",
               "Node name for S&R": "UnifiedASRTranscribeNode"
             },
@@ -15928,7 +15928,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "c056da620de47d61d4c097e85798cee4c8a5428a",
               "Node name for S&R": "MossClipStagingNode"
             },
@@ -16207,7 +16207,7 @@
               }
             ],
             "properties": {
-              "cnr_id": "chatterbox_srt_voice",
+              "cnr_id": "tts_audio_suite",
               "ver": "0068acb849b91ff7bdcfa00998207e772599ff1a",
               "Node name for S&R": "Qwen3TTSEngineNode",
               "ue_properties": {

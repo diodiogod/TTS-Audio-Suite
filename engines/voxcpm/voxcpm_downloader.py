@@ -364,10 +364,7 @@ class VoxCPMDownloader:
     def get_available_models(self) -> List[str]:
         """Return official choices plus complete local checkpoints."""
         available = list(self.MODELS)
-        official_folders = {
-            str(spec["folder_name"]).casefold()
-            for spec in self.MODELS.values()
-        }
+        # Keep bare IDs valid for existing workflows and API prompts.
         local_choices: List[str] = []
         for root in self._search_roots():
             if not os.path.isdir(root):
@@ -377,8 +374,6 @@ class VoxCPMDownloader:
             except OSError:
                 continue
             for entry in entries:
-                if entry.casefold() in official_folders:
-                    continue
                 candidate = os.path.join(root, entry)
                 choice = f"local:{entry}"
                 if (

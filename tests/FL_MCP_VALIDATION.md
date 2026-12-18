@@ -6,6 +6,10 @@ Point Codex's `comfyui-fl-mcp` server entry at `tests/codex_fl_mcp_server.cmd`. 
 
 Run `powershell -ExecutionPolicy Bypass -File tests/start_fl_mcp_validation.ps1 -RestartComfyUI` after code changes. It starts visible ComfyUI and FL-MCP terminals, opens the browser, checks the configured browser session, and prints the exact next action. If an already-open Codex task has no FL-MCP tools, open a new task because MCP servers are discovered at task startup and are not hot-added. Then call `mcp_capability_audit` once and use only targeted tools for the node, prompt ID, or output being validated.
 
+For native-allocator validation, add `-DisableCudaMalloc -RestartComfyUI`. This passes ComfyUI's `--disable-cuda-malloc` flag for that launch; it does not change persistent settings. ZONOS3 Fast requires this allocator. With the default cudaMallocAsync allocator, Auto must fall back to Reference and forced Fast must give an actionable error before CUDA graph construction.
+
+When adding a compiled or CUDA-graph backend, validate real initialization, one generation, unload and reload with the allocator used by live ComfyUI. Kernel math tests alone do not cover graph capture or allocator compatibility. Reproduce suspected process-level failures in a disposable child interpreter using the configured test Python before running them in the main server; test rejection or fallback under incompatible settings as well as generation under supported settings.
+
 This runbook defines an optional live acceptance test for new engine implementations using [ComfyUI_FL-MCP](https://github.com/filliptm/ComfyUI_FL-MCP).
 
 FL-MCP gives an MCP-capable LLM access to ComfyUI workflow state, queue execution, history, errors, output files, and browser screenshots. It does not replace pytest, canonical Windows validation, or human evaluation of audio quality.
@@ -17,6 +21,8 @@ Use terminal tools for code inspection, edits, pytest, process management, start
 Do not use FL-MCP as a replacement for efficient terminal work. Avoid fetching full workflow JSON, repeated node definitions or workflow overviews, screenshots, broad execution history, and polling calls unless they are needed to construct the workflow or diagnose a failure. Prefer one targeted call with the known node or prompt ID. A representative FL-MCP acceptance pass after automated tests is normally sufficient; repeat it only after changes that can affect live behavior.
 
 ## Preconditions
+
+- After changing runtime profiles or the base dependency environment, check `runtime_is_ready(profile, base_python=configured_test_python)` for affected installed runtimes before handing workflows to the user. Profile changes invalidate saved runtime metadata even if no runtime packages were directly changed. Repair through the installation entry point and verify effective package versions; server health and node registration do not establish worker readiness.
 
 - Use the canonical Windows ComfyUI installation documented in the repository instructions.
 - ComfyUI starts with TTS Audio Suite enabled and no suite import errors.
@@ -73,6 +79,11 @@ FL-MCP process-control permission is not required for this loop. An authorized c
 
 REST access does not imply browser/canvas access. Before starting the implementation session:
 
+When starting a customized validation server yourself, wait until that server owns
+its port before running the launcher with `-AttachOnly`. For an isolated user
+directory, also pass `-ExpectedUserDirectory <directory>`. This checks the live
+server arguments and refuses to start a second default server during startup.
+
 1. Open ComfyUI and obtain the persistent FL-MCP browser session ID from its panel or the backend session endpoint.
 2. Configure the MCP client process with:
 
@@ -87,6 +98,10 @@ REST access does not imply browser/canvas access. Before starting the implementa
 4. Run the capability audit and verify the same session reports both frontend and MCP connections.
 
 The browser stores its session ID in local storage, so normal ComfyUI restarts and browser refreshes should retain it. If the browser session is reset or a different browser/profile is used, update the MCP client configuration and restart that client again.
+
+## Preview delivery check
+
+For generated media previews, verify the returned UI filename/subfolder/type through ComfyUI `/view` and decode the served bytes. A local file or successful encoder alone does not prove the frontend can retrieve the artifact. Keep this check separate from the user's visual quality test.
 
 ## Validation Layers
 
@@ -116,6 +131,8 @@ Tool names can change between FL-MCP versions. Discover the connected server's a
 - Open or construct a minimal workflow.
 - Verify important widget values and connections with targeted node/workflow calls. Fetch full workflow JSON only when construction, migration, or debugging requires it.
 - Capture a canvas screenshot only when UI layout, dynamic widgets, or visual state is part of the change or useful failure evidence.
+- When editing someone’s example workflow, preserve existing node coordinates and sizes unless a layout change is requested. If you do change the layout, check it after ComfyUI opens the workflow: DOM widgets can expand past the sizes in the saved JSON.
+- For filterable dialogs, measure the outer bounds in a browser with many, one, and zero matches. The dialog should only change size with the viewport; scroll its contents instead. For catalog filters, check both Require and Exclude against the same real catalog scope. Together they should cover every package, including siblings with different capabilities and packages with unknown metadata.
 
 ### 3. Run the smallest real generation
 
@@ -132,6 +149,7 @@ For every TTS engine:
 
 - Run TTS Text.
 - Run SRT with at least two subtitle entries.
+- When an engine exposes native dialogue and custom switching, run both modes and any advertised SRT fallback. Inspect the actual backend payload in adapter tests; routing-only mocks do not verify each mode's prompt and reference format.
 - Run one supported character, narrator, or reference-audio path as applicable.
 - Run pause tags.
 - Run one real engine-specific parameter switch when supported.

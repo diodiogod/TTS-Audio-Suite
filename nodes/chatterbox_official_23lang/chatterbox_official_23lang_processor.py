@@ -38,7 +38,6 @@ base_spec.loader.exec_module(base_module)
 BaseTTSNode = base_module.BaseTTSNode
 
 from utils.text.chunking import ImprovedChatterBoxChunker
-from utils.audio.processing import AudioProcessingUtils
 from utils.voice.discovery import get_available_characters, get_character_mapping
 from utils.voice.character_logging import resolved_character_label
 from utils.text.pause_processor import PauseTagProcessor
@@ -679,7 +678,12 @@ Back to the main narrator voice for the conclusion.""",
                 text_content = content
 
                 # Extract edit tags BEFORE TTS generation
-                clean_text, edit_tags = parse_edit_tags_with_iterations(text_content)
+                if getattr(self.tts_model, 'model_version', None) in {'v2', 'v3'}:
+                    # Native <giggle>/<cough> stay in ChatterBox. An explicit
+                    # iteration, e.g. <giggle:1>, requests Step post-processing.
+                    clean_text, edit_tags, _ = extract_edit_tags_for_chatterbox(text_content)
+                else:
+                    clean_text, edit_tags = parse_edit_tags_with_iterations(text_content)
 
                 # Generate audio using CLEAN text (tags already extracted above)
                 if has_character_switching and ('[' in clean_text and ']' in clean_text):
@@ -1184,47 +1188,22 @@ Back to the main narrator voice for the conclusion.""",
                 
                 # Map language codes to ChatterBox model names
                 
-                # Preprocess pause tags in character segments before streaming
+                # Speech and pauses share the same output positions. Only speech is synthesized.
                 expanded_segments_with_lang = []
-                pause_info = {}  # Track pause information for reconstruction
-                segment_mapping = {}  # Map streaming indices to original indices
-                streaming_idx = 0
-                all_segments_for_editing = []  # Collect segments with edit tags for batch processing
+                pause_durations = {}
 
-                for original_idx, seg_obj in enumerate(character_segment_objects):
-                    char = seg_obj.character
-                    segment_text = seg_obj.text
-                    lang = seg_obj.language
-                    segment_params = seg_obj.parameters if seg_obj.parameters else {}
+                for char, segment_text, lang, segment_params in character_segments_with_lang:
+                    _, pause_segments = PauseTagProcessor.preprocess_text_with_pause_tags(segment_text)
+                    for segment_type, content in pause_segments or [('text', segment_text)]:
+                        segment_index = len(expanded_segments_with_lang) + len(pause_durations)
+                        if segment_type == 'pause':
+                            pause_durations[segment_index] = content
+                            continue
 
-                    from utils.text.pause_processor import PauseTagProcessor
-                    processed_text, pause_segments = PauseTagProcessor.preprocess_text_with_pause_tags(segment_text, True)
-
-                    if pause_segments is not None:
-                        # Segment has pause tags - expand into multiple sub-segments
-                        print(f"⏸️ Expanding segment {original_idx} with pause tags: {len(pause_segments)} parts")
-                        sub_idx = 0
-                        for segment_type, content in pause_segments:
-                            if segment_type == 'text' and content.strip():
-                                # Extract edit tags from this text segment
-                                text_clean, edit_tags, has_conflicts = extract_edit_tags_for_chatterbox(content)
-
-                                # Text segment - add to streaming queue with parameters
-                                expanded_segments_with_lang.append((streaming_idx, char, text_clean, lang, segment_params, edit_tags, content))
-                                segment_mapping[streaming_idx] = f"{original_idx}_{sub_idx}"
-                                streaming_idx += 1
-                                sub_idx += 1
-                            elif segment_type == 'pause':
-                                # Store pause info for later reconstruction
-                                pause_key = f"{original_idx}_{sub_idx}"
-                                pause_info[pause_key] = content  # pause duration
-                                sub_idx += 1
-                    else:
-                        # No pause tags - extract edit tags and add as single segment
-                        text_clean, edit_tags, has_conflicts = extract_edit_tags_for_chatterbox(segment_text)
-                        expanded_segments_with_lang.append((streaming_idx, char, text_clean, lang, segment_params, edit_tags, segment_text))
-                        segment_mapping[streaming_idx] = original_idx
-                        streaming_idx += 1
+                        clean_text, edit_tags, _ = extract_edit_tags_for_chatterbox(content)
+                        expanded_segments_with_lang.append(
+                            (segment_index, char, clean_text, lang, segment_params, edit_tags, content)
+                        )
                 
                 # Group expanded segments by language with original order tracking
                 language_groups = {}
@@ -1234,29 +1213,30 @@ Back to the main narrator voice for the conclusion.""",
                     language_groups[lang].append((idx, char, segment_text, lang, segment_params, edit_tags, original_text))
                 
                 # Generate audio for each language group, tracking original positions
-                audio_segments_with_order = []  # Will store (original_index, audio_tensor)
-                total_segments = len(expanded_segments_with_lang)
+                audio_segments_with_order = []
                 
                 # Choose processing method based on batch_size: 0-1 = sequential, 2+ = streaming
                 current_batch_size = inputs.get("batch_size", 1)
                 use_streaming = (current_batch_size > 1)  # Let user decide: batch_size > 1 = streaming, regardless of segment count
                 
-                if use_streaming:
+                if expanded_segments_with_lang and use_streaming:
                     # Pre-load ALL language models for streaming efficiency (prevents worker conflicts)
                     print(f"🚀 STREAMING: Pre-loading models for {len(language_groups)} languages")
                     self._preload_language_models(language_groups.keys(), inputs["device"])
                     
                     audio_segments_with_order = self._process_languages_streaming(
-                        language_groups, voice_refs, inputs, expanded_segments_with_lang, pause_info, segment_mapping
+                        voice_refs, inputs, expanded_segments_with_lang
                     )
-                else:
+                elif expanded_segments_with_lang:
                     audio_segments_with_order = self._process_languages_traditional(
                         language_groups, voice_refs, inputs, expanded_segments_with_lang
                     )
                 
-                # Continue to sorting and combining...
-                audio_segments_with_order.sort(key=lambda x: x[0])  # Sort by original index
-                audio_segments = [audio for _, audio in audio_segments_with_order]  # Extract audio tensors
+                sample_rate = self.tts_model.sr if self.tts_model else 24000
+                speech_text = {idx: segment_text for idx, _, segment_text, _, _, _, _ in expanded_segments_with_lang}
+                audio_segments, text_chunks = PauseTagProcessor.merge_audio_with_pauses(
+                    dict(audio_segments_with_order), speech_text, pause_durations, sample_rate
+                )
                 
                 # Create processed text for timing display (character tags removed, Italian prefixes applied)
                 processed_text_segments = [segment_text for _, segment_text, _, _ in character_segments_with_lang]
@@ -1266,11 +1246,10 @@ Back to the main narrator voice for the conclusion.""",
                 wav, chunk_info = self.combine_audio_chunks(
                     audio_segments, inputs["chunk_combination_method"], 
                     inputs["silence_between_chunks_ms"], len(processed_text),
-                    original_text=processed_text, text_chunks=None, return_info=True
+                    original_text=processed_text, text_chunks=text_chunks, return_info=True
                 )
                 
-                # Generate info - handle case where streaming was used and tts_model is None
-                sample_rate = self.tts_model.sr if self.tts_model else 24000  # ChatterBox default
+                # Generate info
                 total_duration = wav.size(-1) / sample_rate
                 model_source = f"chatterbox_{language.lower()}"
                 
@@ -1587,7 +1566,7 @@ Back to the main narrator voice for the conclusion.""",
                 segment_audio = torch.cat(segment_audio_chunks, dim=-1)
             audio_segments_with_order.append((original_idx, segment_audio))
 
-    def _process_languages_streaming(self, language_groups, voice_refs, inputs, expanded_segments_with_lang, pause_info=None, segment_mapping=None):
+    def _process_languages_streaming(self, voice_refs, inputs, expanded_segments_with_lang):
         """Process all languages using universal streaming system."""
         print(f"🌊 STREAMING MODE: Processing all {len(expanded_segments_with_lang)} segments with universal streaming")
         
@@ -1694,77 +1673,7 @@ Back to the main narrator voice for the conclusion.""",
                         audio_segments_with_order[i] = (idx, processed_audio)
                         break
         
-        # Reconstruct pauses if we have pause information
-        if pause_info and success and segment_mapping:
-            print(f"⏸️ Reconstructing {len(pause_info)} pauses in streaming results")
-            audio_segments_with_order = self._reconstruct_pauses_in_streaming_results(
-                audio_segments_with_order, pause_info, segment_mapping
-            )
-            
         return audio_segments_with_order
-
-    def _reconstruct_pauses_in_streaming_results(self, audio_segments_with_order, pause_info, segment_mapping):
-        """Reconstruct pause segments in streaming results."""
-        from utils.audio.processing import AudioProcessingUtils
-        
-        # Create a mapping of streaming indices to their original segment identifiers
-        # audio_segments_with_order contains (streaming_idx, audio)
-        # segment_mapping maps streaming_idx -> original_segment_id
-        
-        # Group segments by original segment (before pause expansion)
-        segment_groups = {}
-        for streaming_idx, audio in audio_segments_with_order:
-            original_segment_id = segment_mapping.get(streaming_idx, streaming_idx)
-            
-            if '_' in str(original_segment_id):
-                # Expanded segment like "0_0", "0_1"
-                original_idx = str(original_segment_id).split('_')[0]
-            else:
-                # Regular segment
-                original_idx = str(original_segment_id)
-            
-            if original_idx not in segment_groups:
-                segment_groups[original_idx] = []
-            segment_groups[original_idx].append((original_segment_id, audio))
-        
-        # Reconstruct each original segment with pauses
-        reconstructed_segments = []
-        for original_idx in sorted(segment_groups.keys(), key=int):
-            segment_parts = segment_groups[original_idx]
-            
-            if len(segment_parts) == 1 and '_' not in str(segment_parts[0][0]):
-                # Single segment without pause expansion - no reconstruction needed
-                reconstructed_segments.append((int(original_idx), segment_parts[0][1]))
-            else:
-                # Reconstruct with pauses
-                combined_audio_parts = []
-                
-                # Sort parts by sub-index (parts are identified as "0_0", "0_1", etc.)
-                segment_parts.sort(key=lambda x: int(str(x[0]).split('_')[1]) if '_' in str(x[0]) else 0)
-                
-                for i, (part_id, audio) in enumerate(segment_parts):
-                    combined_audio_parts.append(audio)
-                    
-                    # Check if there's a pause after this part
-                    # For expanded segments like "0_0", the next pause would be "0_1" 
-                    if '_' in str(part_id):
-                        current_sub_idx = int(str(part_id).split('_')[1])
-                        pause_key = f"{original_idx}_{current_sub_idx + 1}"
-                    else:
-                        pause_key = f"{original_idx}_1"
-                    
-                    if pause_key in pause_info:
-                        pause_duration = pause_info[pause_key]
-                        sample_rate = 24000  # ChatterBox default
-                        silence = AudioProcessingUtils.create_silence(pause_duration, sample_rate)
-                        combined_audio_parts.append(silence)
-                        print(f"⏸️ Added {pause_duration}s pause after segment {part_id}")
-                
-                # Combine all parts
-                combined_audio = AudioProcessingUtils.concatenate_audio_segments(combined_audio_parts, "simple")
-                reconstructed_segments.append((int(original_idx), combined_audio))
-        
-        return reconstructed_segments
 
     def _process_languages_traditional(self, language_groups, voice_refs, inputs, expanded_segments_with_lang):
         """Process languages using traditional character-by-character method."""
@@ -1780,7 +1689,8 @@ Back to the main narrator voice for the conclusion.""",
             self.tts_model = self.load_tts_model(inputs["device"], inputs["language"], inputs.get("model_version", "v2"))
             self.device = inputs["device"]  # Update device tracking
 
-        for idx, char, segment_text, lang, segment_params, edit_tags, original_text in expanded_segments_with_lang:
+        for speech_number, segment in enumerate(expanded_segments_with_lang, start=1):
+            idx, char, segment_text, lang, segment_params, edit_tags, original_text = segment
             # For Official 23-Lang, we don't need to reload model for different languages
             # Just use the same model with different language_id parameter
 
@@ -1790,7 +1700,7 @@ Back to the main narrator voice for the conclusion.""",
                 segment_config = apply_segment_parameters(current_params, segment_params, "chatterbox_official_23lang")
                 current_params.update(segment_config)
                 if segment_params:
-                    print(f"  📊 Segment {idx + 1}: Character '{char}' with params {segment_params}")
+                    print(f"  📊 Segment {speech_number}: Character '{char}' with params {segment_params}")
 
             # Process each segment individually
             char_audio_prompt = voice_refs.get(char, voice_refs.get("narrator", "none"))
@@ -1827,9 +1737,9 @@ Back to the main narrator voice for the conclusion.""",
             # Use the original better format with proper emoji based on character type
             display_name = resolved_character_label(char, char_audio_prompt)
             if char == "narrator":
-                print(f"🎤 Generating ChatterBox segment {idx+1}/{len(expanded_segments_with_lang)} for '{display_name}' (lang: {lang})")
+                print(f"🎤 Generating ChatterBox segment {speech_number}/{len(expanded_segments_with_lang)} for '{display_name}' (lang: {lang})")
             else:
-                print(f"🎭 Generating ChatterBox segment {idx+1}/{len(expanded_segments_with_lang)} for '{display_name}' (lang: {lang})")
+                print(f"🎭 Generating ChatterBox segment {speech_number}/{len(expanded_segments_with_lang)} for '{display_name}' (lang: {lang})")
 
         # Batch process edit tags if any
         if all_segments_for_editing:

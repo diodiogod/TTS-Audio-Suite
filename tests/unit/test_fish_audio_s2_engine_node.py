@@ -75,3 +75,15 @@ def test_fp8_variant_forces_quantization_none():
     assert config["model_variant"] == "s2-pro-fp8"
     assert config["quantization"] == "none"
     assert config["precision"] == "bfloat16"
+
+
+@pytest.mark.unit
+def test_dynamic_speaker_inputs_accept_all_multi_digit_slots():
+    node = NODE_MODULE.FishAudioS2EngineNode()
+    optional = node.INPUT_TYPES()["optional"]
+    for number in (2, 9, 10, 19, 20, 101):
+        assert optional.get(f"speaker{number}")[0] == "*"
+    assert optional.get("speaker1") is None
+    assert optional.get("speaker01") is None
+    (config,) = node.create_engine_config(speaker10="tenth", speaker11="eleventh")
+    assert config["config"]["speaker_references"] == ["tenth", "eleventh"]

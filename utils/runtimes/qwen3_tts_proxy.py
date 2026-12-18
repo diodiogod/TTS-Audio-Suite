@@ -34,6 +34,7 @@ class Qwen3TTSIsolatedProxy:
         self.dtype = self._resolve_dtype(config.additional_params.get("dtype", "auto"))
         self.attn_implementation = config.additional_params.get("attn_implementation", "auto")
         self.model = self
+        self.clone_base_uuid = uuid.uuid4()
         self.processor = self
         self.parent = None
         self.currently_used = True
@@ -203,7 +204,7 @@ class Qwen3TTSIsolatedProxy:
             if not output_path.exists():
                 raise RuntimeError("Isolated Qwen3-TTS worker returned no output payload")
 
-            result = torch.load(output_path, map_location="cpu")
+            result = torch.load(output_path, map_location="cpu", weights_only=True)
             wavs = result.get("wavs", [])
             sr = int(result.get("sample_rate", 24000))
             wavs_np = []

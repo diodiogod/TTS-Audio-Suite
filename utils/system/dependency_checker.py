@@ -38,7 +38,7 @@ class DependencyChecker:
             ('diffusers', 'diffusers'),
         ],
         'f5tts': [
-            ('f5_tts', 'f5-tts'),
+            # F5-TTS itself ships in engines/f5_tts. Check its external dependencies here.
             ('cached_path', 'cached-path'),
         ],
         'higgs_audio': [

@@ -6,6 +6,10 @@ Centralized ffmpeg availability detection and error handling
 import subprocess
 import logging
 import os
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock
 from typing import Optional, List, Dict, Any
 
 logger = logging.getLogger("TTS.FFmpeg")
@@ -13,36 +17,69 @@ logger = logging.getLogger("TTS.FFmpeg")
 class FFmpegUtils:
     """Centralized ffmpeg utility with graceful error handling"""
 
-    _ffmpeg_available = None
     _ffmpeg_path = None
     _check_performed = False
+    _path_lock = Lock()
+    _path_alias = None
+
+    @staticmethod
+    def _working_executable(candidate: Optional[str]) -> Optional[str]:
+        path = shutil.which(candidate) if candidate else None
+        if path is None:
+            return None
+        path = os.path.abspath(path)
+        try:
+            result = subprocess.run([path, '-version'], capture_output=True, timeout=5)
+            return path if result.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    @classmethod
+    def get_path(cls, *, refresh: bool = False) -> Optional[str]:
+        """Find a working system FFmpeg or the executable supplied by imageio-ffmpeg."""
+        if cls._check_performed and not refresh:
+            return cls._ffmpeg_path
+
+        cls._ffmpeg_path = cls._working_executable('ffmpeg')
+        if cls._ffmpeg_path is None:
+            try:
+                from imageio_ffmpeg import get_ffmpeg_exe
+
+                cls._ffmpeg_path = cls._working_executable(get_ffmpeg_exe())
+            except (ImportError, OSError, RuntimeError) as error:
+                logger.debug("Bundled FFmpeg unavailable: %s", error)
+        cls._check_performed = True
+        return cls._ffmpeg_path
 
     @classmethod
     def is_available(cls) -> bool:
-        """Check if ffmpeg is available in system PATH"""
-        if cls._check_performed:
-            return cls._ffmpeg_available
-
-        cls._check_performed = True
-
-        try:
-            result = subprocess.run(['ffmpeg', '-version'],
-                                  capture_output=True,
-                                  timeout=5)
-            cls._ffmpeg_available = result.returncode == 0
-            if cls._ffmpeg_available:
-                cls._ffmpeg_path = 'ffmpeg'
-        except (subprocess.TimeoutExpired, FileNotFoundError, subprocess.SubprocessError):
-            cls._ffmpeg_available = False
-            cls._ffmpeg_path = None
-
-        return cls._ffmpeg_available
+        return cls.get_path() is not None
 
     @classmethod
-    def get_path(cls) -> Optional[str]:
-        """Get ffmpeg executable path if available"""
-        cls.is_available()  # Ensure check is performed
-        return cls._ffmpeg_path
+    def ensure_on_path(cls) -> bool:
+        """Expose the selected binary to upstream libraries that invoke 'ffmpeg' by name."""
+        with cls._path_lock:
+            path = cls.get_path()
+            if path is None:
+                return False
+            current = shutil.which('ffmpeg')
+            if current is not None:
+                current = Path(current).absolute()
+                if current == Path(path) or (cls._path_alias and current.parent == Path(cls._path_alias.name)):
+                    return True
+
+            if cls._path_alias is None:
+                directory = TemporaryDirectory(prefix="tts-suite-ffmpeg-")
+                executable = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+                target = Path(directory.name) / executable
+                try:
+                    os.link(path, target)
+                except OSError:
+                    shutil.copy2(path, target)
+                cls._path_alias = directory
+
+            os.environ['PATH'] = cls._path_alias.name + os.pathsep + os.environ.get('PATH', os.defpath)
+            return True
 
     @classmethod
     def run_command(cls, cmd_args: List[str], **kwargs) -> subprocess.CompletedProcess:
@@ -59,14 +96,13 @@ class FFmpegUtils:
         Raises:
             RuntimeError: If ffmpeg is not available
         """
-        if not cls.is_available():
+        path = cls.get_path()
+        if path is None:
             raise RuntimeError(
-                "FFmpeg is not installed or not in system PATH. "
-                "Please install ffmpeg to use this feature. "
-                "See: https://ffmpeg.org/download.html"
+                "FFmpeg is unavailable. Rerun TTS Audio Suite setup to repair its dependencies."
             )
 
-        full_cmd = ['ffmpeg'] + cmd_args
+        full_cmd = [path] + cmd_args
 
         try:
             return subprocess.run(full_cmd, **kwargs)
@@ -115,7 +151,7 @@ class FFmpegUtils:
         Get audio file information using ffprobe
 
         Returns:
-            Dict with audio info or None if ffmpeg unavailable
+            Audio metadata, or None if ffprobe is unavailable
         """
         if not cls.is_available():
             return None
@@ -188,4 +224,4 @@ def log_ffmpeg_status():
         logger.info(f"✅ FFmpeg available at: {status['path']}")
     else:
         logger.warning("⚠️ FFmpeg not found - some features will use fallback formats")
-        logger.info("💡 Install FFmpeg for MP3 support: https://ffmpeg.org/download.html")
+        logger.info("💡 Rerun TTS Audio Suite setup to restore FFmpeg support")

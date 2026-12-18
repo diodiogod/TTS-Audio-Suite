@@ -1,0 +1,512 @@
+{
+  "id": "a0d26955-3197-402c-bbcf-f36b81d00a8e",
+  "revision": 0,
+  "last_node_id": 149,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 11,
+      "type": "MarkdownNote",
+      "pos": [
+        30,
+        85
+      ],
+      "size": [
+        440,
+        340
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MarkdownNote"
+      },
+      "widgets_values": [
+        "## 1   Prepare one clean take\nUpload a clip you can train on. Type its exact words in **text_lines**. Leave **dataset_source** blank. The Suite stages audio at 16 kHz. VoxCPM2 generates at 48 kHz.\n\n**Using JSONL?** Remove Load Audio. Enter the full manifest path in **dataset_source**. Give each clip its own line with a path relative to the manifest, for example\n\n`{\"audio\":\"take.wav\",\"text\":\"Good morning.\"}`\n\n[Official training guide](https://github.com/OpenBMB/VoxCPM#fine-tuning)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 1,
+      "type": "LoadAudio",
+      "pos": [
+        30,
+        490
+      ],
+      "size": [
+        440,
+        155
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadAudio"
+      },
+      "widgets_values": [
+        "",
+        null,
+        null
+      ],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 6,
+      "type": "VoxCPMEngineNode",
+      "pos": [
+        30,
+        715
+      ],
+      "size": [
+        440,
+        555
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            2,
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VoxCPMEngineNode"
+      },
+      "widgets_values": [
+        "VoxCPM2",
+        "auto",
+        2,
+        10,
+        4096,
+        "None",
+        "",
+        "",
+        false,
+        true,
+        3,
+        6,
+        false,
+        "Text to Speech",
+        "",
+        0
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 12,
+      "type": "MarkdownNote",
+      "pos": [
+        550,
+        85
+      ],
+      "size": [
+        440,
+        210
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MarkdownNote"
+      },
+      "widgets_values": [
+        "## 2   Check the dataset\nChoose a unique **model_name**. Connected clips are staged under that name. Keep **validation_split** at 0 for one clip. With multiple clips try 0.05 and set **eval_steps** above zero."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 143,
+      "type": "VoxCPMDatasetPrepNode",
+      "pos": [
+        550,
+        355
+      ],
+      "size": [
+        440,
+        325
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 2
+        },
+        {
+          "name": "opt_audio1",
+          "type": "AUDIO",
+          "link": 1,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "training_dataset",
+          "type": "TRAINING_DATASET",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "dataset_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VoxCPMDatasetPrepNode"
+      },
+      "widgets_values": [
+        "PigeonPilot",
+        "",
+        "",
+        "",
+        0,
+        42,
+        false
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 163,
+      "type": "VoxCPMTrainingConfigNode",
+      "pos": [
+        550,
+        750
+      ],
+      "size": [
+        440,
+        475
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "training_config",
+          "type": "TRAINING_CONFIG",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "config_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VoxCPMTrainingConfigNode"
+      },
+      "widgets_values": [
+        1,
+        1,
+        1,
+        0.0001,
+        32,
+        32,
+        0.01,
+        0,
+        1,
+        8192,
+        0,
+        -1,
+        1,
+        0,
+        1,
+        0,
+        true,
+        true,
+        false
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 13,
+      "type": "MarkdownNote",
+      "pos": [
+        1070,
+        85
+      ],
+      "size": [
+        440,
+        275
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MarkdownNote"
+      },
+      "widgets_values": [
+        "## 3   Run a CUDA smoke test\nQueue once to check memory, checkpoint saving and export. One step cannot teach a voice.\n\nFor a longer run choose a fresh name, increase **max_train_steps** and space out **save_steps**. To resume a saved job keep its name and settings, raise the step limit and enable **resume**. Keep **overwrite** off."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 146,
+      "type": "UnifiedModelTrainingNode",
+      "pos": [
+        1070,
+        425
+      ],
+      "size": [
+        440,
+        865
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 3
+        },
+        {
+          "name": "training_dataset",
+          "type": "TRAINING_DATASET",
+          "link": 4
+        },
+        {
+          "name": "training_config",
+          "shape": 7,
+          "type": "TRAINING_CONFIG",
+          "link": 5
+        },
+        {
+          "name": "continue_from",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "training_artifacts",
+          "type": "TRAINING_ARTIFACTS",
+          "links": null
+        },
+        {
+          "name": "training_info",
+          "type": "STRING",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UnifiedModelTrainingNode"
+      },
+      "widgets_values": [
+        "",
+        false,
+        false
+      ]
+    },
+    {
+      "id": 14,
+      "type": "MarkdownNote",
+      "pos": [
+        1590,
+        85
+      ],
+      "size": [
+        430,
+        330
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MarkdownNote"
+      },
+      "widgets_values": [
+        "## 4   Hear the adapter alone\nOpen **VoxCPM2 Engine Integration**. Refresh the model list and select your folder from **models/TTS/voxcpm/loras/** in **local_lora_adapter**.\n\nDisconnect **opt_narrator**, select **none** and clear **voice_instruction**. Use one untagged sentence outside the dataset. Compare the adapter with **None** at the same seed.\n\nThen add “quietly amused” to hear style control. [VoxCPM2 examples](https://huggingface.co/openbmb/VoxCPM2)"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 149,
+      "type": "PreviewAny",
+      "pos": [
+        1590,
+        480
+      ],
+      "size": [
+        430,
+        745
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [
+        null,
+        null,
+        null
+      ],
+      "title": "Training report and export path"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      143,
+      1,
+      "AUDIO"
+    ],
+    [
+      2,
+      6,
+      0,
+      143,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      3,
+      6,
+      0,
+      146,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      4,
+      143,
+      0,
+      146,
+      1,
+      "TRAINING_DATASET"
+    ],
+    [
+      5,
+      163,
+      0,
+      146,
+      2,
+      "TRAINING_CONFIG"
+    ],
+    [
+      6,
+      146,
+      1,
+      149,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "VoxCPM2 • Recording",
+      "bounding": [
+        0,
+        0,
+        500,
+        1330
+      ],
+      "color": "#35777e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Dataset and LoRA settings",
+      "bounding": [
+        520,
+        0,
+        500,
+        1330
+      ],
+      "color": "#776399",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "Model training",
+      "bounding": [
+        1040,
+        0,
+        500,
+        1330
+      ],
+      "color": "#387455",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "Export and playback",
+      "bounding": [
+        1560,
+        0,
+        500,
+        1330
+      ],
+      "color": "#426290",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.65,
+      "offset": [
+        60,
+        80
+      ]
+    }
+  },
+  "version": 0.4
+}

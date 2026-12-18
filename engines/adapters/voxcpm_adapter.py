@@ -409,6 +409,17 @@ class VoxCPMEngineAdapter:
         )
         architecture = str(spec["architecture"])
         is_v2 = architecture == "voxcpm2"
+        negative = self._sanitize_instruction(self.config.get("negative_prompt", ""))
+        strength = float(self.config.get("negative_strength", 0.0))
+        if not 0 <= strength <= 1:
+            raise ValueError("VoxCPM2 negative_strength must be between 0 and 1.")
+        guidance = {}
+        if negative and strength:
+            if not is_v2 or self.config.get("optimize"):
+                raise ValueError("Negative guidance requires VoxCPM2 with optimize disabled.")
+            if params["cfg_value"] <= 1 or params["inference_timesteps"] < 2:
+                raise ValueError("Negative guidance needs CFG above 1 and at least two steps.")
+            guidance = {"negative_text": f"({negative}){target_text}", "negative_strength": strength}
 
         if instruction and not is_v2:
             raise ValueError(
@@ -423,6 +434,10 @@ class VoxCPMEngineAdapter:
                 "reference audio in reference_text."
             )
 
+        # Continuation prepends the transcript, making the direction part of
+        # the spoken text. Use reference-only cloning for directed segments.
+        if is_v2 and (instruction or guidance):
+            transcript = ""
         conditioned_text = f"({instruction}){target_text}" if instruction else target_text
         effective_seed = self._effective_seed(seed)
         model_variant = self._model_selection()
@@ -437,6 +452,7 @@ class VoxCPMEngineAdapter:
                 model_variant=model_variant,
                 architecture=architecture,
                 voice_instruction=instruction,
+                **guidance,
                 cfg_value=params["cfg_value"],
                 inference_timesteps=params["inference_timesteps"],
                 min_len=params["min_len"],
@@ -499,6 +515,7 @@ class VoxCPMEngineAdapter:
 
             audio = engine.generate(
                 text=conditioned_text,
+                **guidance,
                 prompt_wav_path=prompt_wav_path,
                 prompt_text=prompt_text,
                 reference_wav_path=reference_wav_path,

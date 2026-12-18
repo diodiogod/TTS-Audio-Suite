@@ -9,10 +9,12 @@ import os
 from typing import Any, Dict, Optional
 
 import folder_paths
-from utils.hf_download_logging import quiet_hf_download_logs
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 from engines.moss_tts.model_specs import MOSS_CODEC_SPECS, MOSS_MODEL_SPECS
 
+
+from utils.security.path_access import allowed_path, validate_model_paths, allowed_path
 
 class MossTTSDownloader:
     """Resolve and download official MOSS-TTS model folders."""
@@ -33,6 +35,7 @@ class MossTTSDownloader:
             self.base_path = base_path
         os.makedirs(self.base_path, exist_ok=True)
 
+    @validate_model_paths
     def resolve_model_path(self, model_identifier: str) -> str:
         """Resolve local: names, absolute paths, or known MOSS model identifiers."""
         if not model_identifier:
@@ -77,14 +80,9 @@ class MossTTSDownloader:
         repo_id = model_info["repo_id"]
         model_dir = os.path.join(self.base_path, model_name)
 
-        print(f"\n{'=' * 60}")
-        print("📦 MOSS-TTS Model Download")
-        print(f"{'=' * 60}")
-        print(f"Model: {model_name}")
-        print(f"Description: {model_info['description']}")
-        print(f"Repository: {repo_id}")
-        print(f"Target: {model_dir}")
-        print(f"{'=' * 60}\n")
+        print_model_download_banner(
+            model_name, repo_id, model_dir, title="MOSS-TTS Model Download", description=model_info["description"],
+        )
 
         try:
             from huggingface_hub import snapshot_download
@@ -92,7 +90,7 @@ class MossTTSDownloader:
             with quiet_hf_download_logs():
                 snapshot_download(
                     repo_id=repo_id,
-                    local_dir=model_dir,
+                    local_dir=allowed_path(model_dir),
                     force_download=force,
                 )
         except Exception as e:

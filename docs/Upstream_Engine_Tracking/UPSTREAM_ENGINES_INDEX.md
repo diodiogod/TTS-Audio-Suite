@@ -1,8 +1,8 @@
 # Upstream TTS Engines Tracking Index
 
-This document provides a centralized reference for monitoring updates to all bundled TTS engines. Each engine has its own update log file tracking changes, bug fixes, and new features from the official upstream repository.
+This document provides a centralized reference for monitoring updates to bundled and adapted TTS engines. Each engine has its own update log file tracking changes, bug fixes, and new features from the official upstream repository.
 
-**Last Updated:** 2025-11-06
+**Last Updated:** 2026-12-11
 
 ---
 
@@ -15,6 +15,7 @@ This document provides a centralized reference for monitoring updates to all bun
 | **ChatterBox Multilingual (23-Lang)** | ✅ Full | `engines/chatterbox_official_23lang/` | [github.com/resemble-ai/chatterbox](https://github.com/resemble-ai/chatterbox) | [CHATTERBOX_UPDATE_LOG.md](./CHATTERBOX_UPDATE_LOG.md) | TBD |
 | **F5-TTS** | ✅ Full | `engines/f5_tts/` | [github.com/SWivid/F5-TTS](https://github.com/SWivid/F5-TTS) | [F5TTS_UPDATE_LOG.md](./F5TTS_UPDATE_LOG.md) | TBD |
 | **Higgs Audio** | ✅ Full | `engines/higgs_audio/boson_multimodal/` | [github.com/boson-ai/higgs-audio](https://github.com/boson-ai/higgs-audio) | [HIGGS_AUDIO_UPDATE_LOG.md](./HIGGS_AUDIO_UPDATE_LOG.md) | TBD |
+| **Higgs Audio v3** | Suite port + codec config | `engines/higgs_audio_v3/` | [Boson model card](https://huggingface.co/bosonai/higgs-audio-v3-tts-4b), [SGLang-Omni](https://github.com/sgl-project/sglang-omni), [vLLM-Omni](https://github.com/vllm-project/vllm-omni), [Transformers](https://github.com/huggingface/transformers) | [HIGGS_AUDIO_V3_UPDATE_LOG.md](./HIGGS_AUDIO_V3_UPDATE_LOG.md) | 2026-12-11 |
 | **RVC** | ✅ Full | `engines/rvc/` | [github.com/RVC-Project/Retrieval-based-Voice-Conversion](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion) | [RVC_UPDATE_LOG.md](./RVC_UPDATE_LOG.md) | TBD |
 | **VibeVoice** | ⚠️ Wrapper Only | `engines/vibevoice_engine/` | [github.com/microsoft/VibeVoice](https://github.com/microsoft/VibeVoice) ⚠️ Disabled | [VIBEVOICE_UPDATE_LOG.md](./VIBEVOICE_UPDATE_LOG.md) | TBD |
 

@@ -1,0 +1,41 @@
+name: Audio.cpp Linux CPU smoke test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "utils/audio_cpp/**"
+      - "web/audio_cpp_setup.js"
+      - ".github/workflows/audio_cpp_linux_smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare the pinned runtime and check that both binaries start
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from tempfile import TemporaryDirectory
+
+          from utils.audio_cpp.runtime_installer import install_managed_runtime
+          from utils.audio_cpp.settings import AudioCppSettings
+          from utils.audio_cpp.setup import prepared_binary
+
+          with TemporaryDirectory(prefix="audio-cpp-linux-smoke-") as root:
+              installed = install_managed_runtime(root, "cpu")
+              assert installed.manifest.platform == "linux"
+              assert prepared_binary(AudioCppSettings(runtime_root=root), "cpu") == installed.executable
+              subprocess.run([str(installed.executable), "--help"], cwd=installed.path, check=True, timeout=20)
+              loaders = subprocess.check_output(
+                  [str(installed.path / "audiocpp_cli"), "--list-loaders", "--json"],
+                  cwd=installed.path,
+                  timeout=20,
+              )
+              assert "citrinet_asr" in json.loads(loaders)["loaders"]
+          PY

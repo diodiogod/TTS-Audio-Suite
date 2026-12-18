@@ -466,7 +466,7 @@ Also to test, requirements and dependencies need to be added.
 - [ ] Pause tags work with `[pause:1.5s]`
 - [ ] Caching works (same input = cached output)
 - [ ] Model auto-download works
-- [ ] VRAM management works (model unloads)
+- [ ] VRAM management works (unload, switch to another isolated engine, then switch back with cache disabled)
 - [ ] Different parameter combinations work
 - [ ] Engine prints a standard `Settings:` summary with the active generation/load parameters
 - [ ] **Interrupt handling works** - User can stop SRT generation and it stops within ~1 segment
@@ -554,7 +554,7 @@ Add engine to the features list with its unique capabilities.
 
 #### 2. What's New Section
 
-Add changelog entry for the new engine.
+Skip this section by default. Follow the [README criteria in step 15](04_IMPLEMENTATION_ORDER_FOR_LLM.md). Put release announcements in `CHANGELOG.md`.
 
 #### 3. Model Download Section
 
@@ -567,14 +567,6 @@ Update the engines comparison table.
 ### Example README Addition:
 
 ```markdown
-## What's New in v4.X.X
-
-### 🚀 New [Engine Name] TTS Engine
-- High-quality text-to-speech with [unique feature]
-- Support for [languages/voices/special capabilities]
-- Integrated with unified interface (TTS Text, SRT, Voice Changer)
-- Auto-download models with one click
-
 ## Features
 
 ### 🎤 [Engine Name] TTS Engine
@@ -618,7 +610,7 @@ Update the engines comparison table.
 ### Phase 4: Documentation and Polish
 
 1. README updates
-2. Example workflows
+2. Ship the [integration workflow and cover](04_IMPLEMENTATION_ORDER_FOR_LLM.md) described in step 16.
 3. Performance testing
 4. Error handling improvements
 

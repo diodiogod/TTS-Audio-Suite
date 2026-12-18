@@ -4,6 +4,8 @@ Shared helpers for MOSS-TTS training.
 
 from __future__ import annotations
 
+from utils.security.path_access import allowed_path
+from utils.security.path_access import resolve_input_path, allowed_path, child_path
 import hashlib
 import json
 import os
@@ -23,10 +25,16 @@ FRIENDLY_VARIANT_MAP = {
     "8B (Delay)": "MOSS-TTS",
     "Recommended 8B v1.5 (Delay)": "MOSS-TTS-v1.5",
     "Legacy 8B v1.0 (Delay)": "MOSS-TTS",
+    "Voice Acting 8B (Community - LAION)": "moss-tts-v1.5-8b-voice-acting",
     "Native 8B Dialogue (MOSS-TTSD-v1.0)": "MOSS-TTSD-v1.0",
 }
 
-SUPPORTED_DELAY_TRAINING_VARIANTS = {"MOSS-TTS", "MOSS-TTS-v1.5"}
+SUPPORTED_DELAY_TRAINING_VARIANTS = {
+    "MOSS-TTS",
+    "MOSS-TTS-v1.5",
+    "moss-tts-v1.5-8b-voice-acting",
+}
+MOSS_DATASET_AUDIO_EXTENSIONS = {".wav", ".flac", ".mp3", ".ogg", ".m4a"}
 
 
 def slugify(value: str) -> str:
@@ -36,8 +44,22 @@ def slugify(value: str) -> str:
 
 
 def load_jsonl(path: str | Path) -> List[Dict[str, Any]]:
+    path = Path(allowed_path(path, models=False))
     with open(path, "r", encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
+        records = [json.loads(line) for line in handle if line.strip()]
+    for record in records:
+        for field in ("audio", "ref_audio", "reference_audio", "reference"):
+            value = record.get(field)
+            def resolve(value):
+                if value is None:
+                    return None
+                raw = Path(value)
+                return allowed_path(raw if raw.is_absolute() else path.parent / raw, models=False)
+            if isinstance(value, str):
+                record[field] = resolve(value)
+            elif isinstance(value, list) and all(item is None or isinstance(item, str) for item in value):
+                record[field] = [resolve(item) for item in value]
+    return records
 
 
 def dump_jsonl(records: Iterable[Dict[str, Any]], path: str | Path) -> None:
@@ -48,21 +70,72 @@ def dump_jsonl(records: Iterable[Dict[str, Any]], path: str | Path) -> None:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def resolve_manifest_path(dataset_source: str) -> str:
-    raw = os.path.expanduser(str(dataset_source or "").strip())
-    if not raw:
-        raise ValueError("dataset_source is required")
+def resolve_manifest_path(dataset_source: str) -> Path:
+    path = Path(resolve_input_path(dataset_source, datasets=True, models=False))
+    if not (path.is_file()):
+        raise FileNotFoundError(f"Dataset source not found: {dataset_source}")
+    return path
 
-    candidates = [
-        raw,
-        os.path.join(folder_paths.get_input_directory(), raw),
-        os.path.join(folder_paths.get_input_directory(), "datasets", raw),
-    ]
-    for candidate in candidates:
-        if os.path.isfile(candidate):
-            return os.path.abspath(candidate)
 
-    raise FileNotFoundError(f"MOSS training manifest not found: {dataset_source}")
+def _resolve_dataset_source_path(dataset_source: str) -> Path:
+    path = Path(resolve_input_path(dataset_source, datasets=True, models=False))
+    if not (path.is_file() or path.is_dir()):
+        raise FileNotFoundError(f"Dataset source not found: {dataset_source}")
+    return path
+
+
+def _build_manifest_from_audio_folder(dataset_dir: Path, recursive: bool) -> str:
+    iterator = dataset_dir.rglob("*") if recursive else dataset_dir.iterdir()
+    audio_paths = sorted(
+        (path for path in iterator if path.is_file() and path.suffix.lower() in MOSS_DATASET_AUDIO_EXTENSIONS),
+        key=lambda path: str(path.relative_to(dataset_dir)).lower(),
+    )
+    if not audio_paths:
+        scope = "recursively" if recursive else ""
+        raise ValueError(f"No supported audio files found {scope} in MOSS dataset folder: {dataset_dir}")
+
+    records: List[Dict[str, str]] = []
+    missing_transcripts: List[str] = []
+    source_paths: List[str] = []
+    for audio_path in audio_paths:
+        transcript_path = audio_path.with_suffix(".txt")
+        if not transcript_path.is_file():
+            missing_transcripts.append(str(audio_path.relative_to(dataset_dir)))
+            continue
+        audio_path = Path(allowed_path(audio_path, models=False))
+        transcript_path = Path(allowed_path(transcript_path, models=False))
+        transcript = transcript_path.read_text(encoding="utf-8-sig").strip()
+        if not transcript:
+            missing_transcripts.append(str(audio_path.relative_to(dataset_dir)))
+            continue
+        records.append({"audio": str(audio_path.resolve()), "text": transcript})
+        source_paths.extend((str(audio_path), str(transcript_path)))
+
+    if missing_transcripts:
+        preview = ", ".join(missing_transcripts[:10])
+        remainder = len(missing_transcripts) - 10
+        if remainder > 0:
+            preview += f", and {remainder} more"
+        raise ValueError(
+            "Every MOSS dataset audio file needs a non-empty .txt transcript with the same basename. "
+            f"Missing or empty transcripts for: {preview}"
+        )
+
+    source_hash = fingerprint_paths(source_paths)
+    manifest_dir = Path(get_moss_training_root(), "imported_manifests")
+    manifest_path = manifest_dir / f"{slugify(dataset_dir.name)}_{source_hash[:12]}.jsonl"
+    if not manifest_path.is_file():
+        dump_jsonl(records, manifest_path)
+    print(f"MOSS dataset folder imported: {dataset_dir} | {len(records)} clips")
+    return str(manifest_path)
+
+
+def resolve_moss_dataset_source(dataset_source: str, recursive: bool = False) -> str:
+    """Resolve an existing JSONL manifest or import a folder of audio/.txt pairs."""
+    source_path = _resolve_dataset_source_path(dataset_source)
+    if source_path.is_file():
+        return str(source_path)
+    return _build_manifest_from_audio_folder(source_path, recursive=bool(recursive))
 
 
 def fingerprint_paths(paths: Sequence[str]) -> str:
@@ -109,7 +182,7 @@ def resolve_delay_training_variant(config: Dict[str, Any]) -> str:
     variant = resolve_variant_name(config.get("model_variant", "MOSS-TTS"))
     if variant not in SUPPORTED_DELAY_TRAINING_VARIANTS:
         raise RuntimeError(
-            "MOSS training supports the Delay 8B v1.0 and v1.5 models only. "
+            "MOSS training supports the Delay 8B v1.0/v1.5 models and compatible registered Delay fine-tunes only. "
             f"Selected variant '{variant}' is not supported yet."
         )
     return variant
@@ -170,7 +243,7 @@ def resolve_continue_from_adapter_path(continue_from: Any) -> str:
         if not value:
             return ""
         if os.path.isdir(value):
-            return value
+            return allowed_path(value)
         raise FileNotFoundError(f"MOSS continue_from adapter path not found: {value}")
 
     if isinstance(continue_from, dict):
@@ -180,12 +253,12 @@ def resolve_continue_from_adapter_path(continue_from: Any) -> str:
                 raise ValueError("continue_from TRAINING_ARTIFACTS must come from a MOSS training run")
             adapter_path = str(continue_from.get("model_path", "") or "").strip()
             if adapter_path and os.path.isdir(adapter_path):
-                return adapter_path
+                return allowed_path(adapter_path)
             lora_info = continue_from.get("lora_adapter")
             if isinstance(lora_info, dict):
                 adapter_path = str(lora_info.get("adapter_path", "") or "").strip()
                 if adapter_path and os.path.isdir(adapter_path):
-                    return adapter_path
+                    return allowed_path(adapter_path)
             raise FileNotFoundError("continue_from TRAINING_ARTIFACTS does not contain a valid MOSS adapter path")
 
     raise ValueError(

@@ -18,10 +18,12 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
 from utils.downloads.unified_downloader import unified_downloader
-from utils.hf_download_logging import quiet_hf_download_logs
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_preferred_download_path, get_all_tts_model_paths
 import folder_paths
 
+
+from utils.security.path_access import allowed_path, validate_model_paths, allowed_path
 
 class Qwen3TTSDownloader:
     """Downloader for Qwen3-TTS models using unified download system."""
@@ -197,14 +199,9 @@ class Qwen3TTSDownloader:
         # Target directory
         model_dir = os.path.join(self.base_path, model_name)
 
-        print(f"\n{'='*60}")
-        print(f"📦 Qwen3-TTS Model Download")
-        print(f"{'='*60}")
-        print(f"Model: {model_name}")
-        print(f"Description: {description}")
-        print(f"Repository: {repo_id}")
-        print(f"Target: {model_dir}")
-        print(f"{'='*60}\n")
+        print_model_download_banner(
+            model_name, repo_id, model_dir, title="Qwen3-TTS Model Download", description=description,
+        )
 
         # Check if already downloaded (basic check - directory exists with files)
         if not force and os.path.exists(model_dir):
@@ -223,7 +220,7 @@ class Qwen3TTSDownloader:
             with quiet_hf_download_logs():
                 snapshot_download(
                     repo_id=repo_id,
-                    local_dir=model_dir,
+                    local_dir=allowed_path(model_dir),
                     local_dir_use_symlinks=False,
                     resume_download=True
                 )
@@ -278,6 +275,7 @@ class Qwen3TTSDownloader:
 
         print(f"\n✅ Essential models ready!")
 
+    @validate_model_paths
     def resolve_model_path(self, model_identifier: str) -> str:
         """
         Resolve model path handling "local:" prefix and auto-download.

@@ -275,6 +275,8 @@ class VoxCPMEngine:
         retry_badcase_max_times: int = 3,
         retry_badcase_ratio_threshold: float = 6.0,
         seed: Optional[int] = None,
+        negative_text: str = "",
+        negative_strength: float = 0.0,
     ):
         """Call the official non-streaming API and return mono ``[1, T]`` audio."""
         self._ensure_runtime_loaded()
@@ -304,7 +306,14 @@ class VoxCPMEngine:
             else:
                 self._seed_global_rngs(seed_value)
 
-        waveform = self._runtime.generate(**kwargs)
+        if negative_text and negative_strength:
+            if self.architecture != "voxcpm2" or self._runtime_was_optimized:
+                raise ValueError("Negative guidance requires VoxCPM2 with optimize disabled.")
+            from engines.voxcpm.negative_guidance import generate_guided
+
+            waveform = generate_guided(self._runtime, kwargs, negative_text, negative_strength)
+        else:
+            waveform = self._runtime.generate(**kwargs)
 
         import torch
 

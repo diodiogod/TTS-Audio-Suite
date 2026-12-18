@@ -531,7 +531,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "5e4c39b3d25a437f83dd71cf21b2fad282eda9e1",
         "Node name for S&R": "UnifiedTTSSRTNode",
         "ue_properties": {
@@ -761,7 +761,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "Node name for S&R": "StringMultilineTagEditor",
         "ue_properties": {
@@ -800,7 +800,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "Node name for S&R": "StringMultilineTagEditor",
         "ue_properties": {
@@ -839,7 +839,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "4a9b74fe7c6e1b194b3fffd33b6acca1a199b55f",
         "Node name for S&R": "StringMultilineTagEditor",
         "ue_properties": {
@@ -915,7 +915,7 @@
         }
       ],
       "properties": {
-        "cnr_id": "chatterbox_srt_voice",
+        "cnr_id": "tts_audio_suite",
         "ver": "8760c548d1a76c23665d8d319f092555dd5d0e38",
         "Node name for S&R": "HiggsAudioV3EngineNode"
       },
