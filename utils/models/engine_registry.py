@@ -203,6 +203,16 @@ ENGINE_REGISTRY: Dict[str, EngineCapabilities] = {
         fallback_languages=["English"],
     ),
 
+    "voxcpm": EngineCapabilities(
+        supports_voice_conversion=False,
+        multilingual_model_switching=False,
+        can_corrupt_on_reload=False,
+        fallback_languages=["English"],
+        supports_training=True,
+        training_modes=["lora_adapter"],
+    ),
+
+
     "zonos3_mini": EngineCapabilities(
         supports_voice_conversion=False,
         multilingual_model_switching=False,

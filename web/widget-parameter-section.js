@@ -50,6 +50,11 @@ export function buildParameterSection(state, storageKey, getPlainText, setEditor
         <optgroup label="IndexTTS">
             <option value="emotion_alpha">Emotion Alpha</option>
         </optgroup>
+        <optgroup label="VoxCPM2">
+            <option value="instruction">Voice instruction</option>
+            <option value="negative_prompt">Negative prompt (Suite experiment)</option>
+            <option value="negative_strength">Negative strength (Suite experiment)</option>
+        </optgroup>
         <optgroup label="DramaBox">
             <option value="stg_scale">STG Scale</option>
             <option value="duration_multiplier">Duration Multiplier</option>
@@ -79,6 +84,9 @@ export function buildParameterSection(state, storageKey, getPlainText, setEditor
         gen_duration: { type: "number", min: 0.0, max: 60.0, step: 0.5, default: 10.0 },
         ref_duration: { type: "number", min: 3.0, max: 30.0, step: 0.5, default: 10.0 },
         rescale_scale: { type: "text", default: "auto", placeholder: "auto or 0 to 1" },
+        instruction: { type: "text", default: "quietly amused", placeholder: "Describe delivery for this segment" },
+        negative_prompt: { type: "text", default: "robotic, metallic voice", placeholder: "Set negative_strength above zero" },
+        negative_strength: { type: "slider", min: 0, max: 1, step: 0.05, default: 0.25, label: "Negative strength" },
         negative: { type: "text", default: "noise, static, robotic", placeholder: "Sounds or qualities to discourage" },
         template: { type: "text", default: 'A man speaks warmly, "{seg}"', placeholder: 'Example: A man speaks warmly, "{seg}"' }
     };

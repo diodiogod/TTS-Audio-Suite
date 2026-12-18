@@ -220,6 +220,11 @@ class SegmentProcessor:
             # Update parameter state if provided in tag
             if segment_parameters:
                 current_parameters = segment_parameters.copy()
+            elif language_resolver.engine_type == "voxcpm" and "instruction" in current_parameters:
+                # A bare speaker tag restores the engine direction. Earlier
+                # segments still reference the previous parameter dictionary.
+                current_parameters = current_parameters.copy()
+                current_parameters.pop("instruction")
 
             current_pos = match.end()
         

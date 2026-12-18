@@ -236,6 +236,14 @@ except Exception as e:
     OMNIVOICE_ENGINE_AVAILABLE = False
 
 try:
+    voxcpm_engine_module = load_node_module("voxcpm_engine_node", "engines/voxcpm_engine_node.py")
+    VoxCPMEngineNode = voxcpm_engine_module.VoxCPMEngineNode
+    VOXCPM_ENGINE_AVAILABLE = True
+except Exception as e:
+    print(f"❌ VoxCPM Engine failed: {e}")
+    VOXCPM_ENGINE_AVAILABLE = False
+
+try:
     zonos3_mini_engine_module = load_node_module("zonos3_mini_engine_node", "engines/zonos3_mini_engine_node.py")
     Zonos3MiniEngineNode = zonos3_mini_engine_module.Zonos3MiniEngineNode
     zonos3_mini_steering_module = load_node_module("zonos3_mini_steering_nodes", "engines/zonos3_mini_steering_nodes.py")
@@ -544,6 +552,26 @@ except Exception as e:
     MOSS_DATASET_ROWS_AVAILABLE = False
 
 try:
+    voxcpm_dataset_prep_module = load_node_module(
+        "voxcpm_dataset_prep_node", "training/voxcpm_dataset_prep_node.py"
+    )
+    VoxCPMDatasetPrepNode = voxcpm_dataset_prep_module.VoxCPMDatasetPrepNode
+    VOXCPM_DATASET_PREP_AVAILABLE = True
+except Exception as e:
+    print(f"❌ VoxCPM Dataset Prep failed: {e}")
+    VOXCPM_DATASET_PREP_AVAILABLE = False
+
+try:
+    voxcpm_training_config_module = load_node_module(
+        "voxcpm_training_config_node", "training/voxcpm_training_config_node.py"
+    )
+    VoxCPMTrainingConfigNode = voxcpm_training_config_module.VoxCPMTrainingConfigNode
+    VOXCPM_TRAINING_CONFIG_AVAILABLE = True
+except Exception as e:
+    print(f"❌ VoxCPM Training Config failed: {e}")
+    VOXCPM_TRAINING_CONFIG_AVAILABLE = False
+
+try:
     dramabox_dataset_prep_module = load_node_module("dramabox_dataset_prep_node", "training/dramabox_dataset_prep_node.py")
     DramaBoxDatasetPrepNode = dramabox_dataset_prep_module.DramaBoxDatasetPrepNode
     DRAMABOX_DATASET_PREP_AVAILABLE = True
@@ -765,6 +793,10 @@ if OMNIVOICE_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["OmniVoiceEngineNode"] = OmniVoiceEngineNode
     NODE_DISPLAY_NAME_MAPPINGS["OmniVoiceEngineNode"] = "⚙️ OmniVoice Engine"
 
+if VOXCPM_ENGINE_AVAILABLE:
+    NODE_CLASS_MAPPINGS["VoxCPMEngineNode"] = VoxCPMEngineNode
+    NODE_DISPLAY_NAME_MAPPINGS["VoxCPMEngineNode"] = "⚙️ VoxCPM Engine"
+
 if ZONOS3_MINI_ENGINE_AVAILABLE:
     NODE_CLASS_MAPPINGS["Zonos3MiniEngineNode"] = Zonos3MiniEngineNode
     NODE_DISPLAY_NAME_MAPPINGS["Zonos3MiniEngineNode"] = "⚙️ ZONOS3-Mini Engine"
@@ -935,6 +967,14 @@ if MOSS_CLIP_STAGING_AVAILABLE:
 if MOSS_DATASET_ROWS_AVAILABLE:
     NODE_CLASS_MAPPINGS["MossDatasetRowsNode"] = MossDatasetRowsNode
     NODE_DISPLAY_NAME_MAPPINGS["MossDatasetRowsNode"] = "🧾 MOSS Dataset Rows"
+
+if VOXCPM_DATASET_PREP_AVAILABLE:
+    NODE_CLASS_MAPPINGS["VoxCPMDatasetPrepNode"] = VoxCPMDatasetPrepNode
+    NODE_DISPLAY_NAME_MAPPINGS["VoxCPMDatasetPrepNode"] = "📦 VoxCPM2 Dataset Prep"
+
+if VOXCPM_TRAINING_CONFIG_AVAILABLE:
+    NODE_CLASS_MAPPINGS["VoxCPMTrainingConfigNode"] = VoxCPMTrainingConfigNode
+    NODE_DISPLAY_NAME_MAPPINGS["VoxCPMTrainingConfigNode"] = "🎛️ VoxCPM2 LoRA Config"
 
 if DRAMABOX_DATASET_PREP_AVAILABLE:
     NODE_CLASS_MAPPINGS["DramaBoxDatasetPrepNode"] = DramaBoxDatasetPrepNode

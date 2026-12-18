@@ -77,6 +77,30 @@ Parameters are applied **only to the current segment** and automatically revert 
 
 ### Engine-Specific Parameters
 
+#### VoxCPM2
+
+Use the same directions in TTS Text and SRT. The engine's `voice_instruction` is the default. A segment's `instruction` replaces it, including through pauses within that segment.
+
+```text
+[Alice|instruction:whispering with excitement|cfg:2.4|num_steps:12] Listen [pause:0.5s] carefully.
+[Bob|instruction:slow and skeptical] Are you sure?
+[instruction:quietly amused] The narrator knew better.
+```
+
+Use plain words without pipes or brackets. A new bare speaker tag restores the default direction. Set `seed` to compare takes. VoxCPM1.5 and 0.5B reject instructions.
+
+**Experimental negative guidance (TTS Audio Suite, not an official OpenBMB feature).**
+On VoxCPM2, describe what to discourage in `negative_prompt` (also `negative` or `neg`) and set `negative_strength` from 0 to 1. Try 0.25 first. This blends conditioning during generation, not finished audio. Depending on the wording it can make delivery more expressive, but it can also reduce clarity, alter words and cost extra time and memory. It is not a noise filter.
+
+```text
+[Alice|instruction:calm|negative:robotic, metallic voice|negative_strength:0.25|cfg:2|steps:10|seed:431] Did you find the tickets?
+[Alice|instruction:calm|negative_strength:0|cfg:2|steps:10|seed:431] Did you find the tickets?
+```
+
+Both Text and SRT accept these overrides. Blank prompt or zero strength (default) uses stock generation. Active guidance needs **optimize off**, CFG above 1 and at least two steps. As with positive instructions, cloning then uses audio alone, not the transcript. Earlier VoxCPM models do not support guidance.
+
+For a consistent invented speaker, set a second VoxCPM2 engine to **Voice Design**. Connect it to **Voice Designer**, enter a description and a reference script, then feed its **opt_narrator** to Text or SRT on the original **Text to Speech** engine. See [VoxCPM2 Engine Integration](../example_workflows/VoxCPM2%20Engine%20Integration.json), previews 03 and 04.
+
 #### MOSS-TTS
 | Parameter | Alias | Type | Range | Description |
 |-----------|-------|------|-------|-------------|

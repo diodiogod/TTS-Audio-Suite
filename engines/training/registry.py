@@ -14,6 +14,8 @@ _HANDLERS: Dict[str, Type[BaseTrainingHandler]] = {}
 _HANDLER_MODULES = {
     "rvc": "engines.rvc.training.handler",
     "moss_tts": "engines.moss_tts.training.handler",
+    "voxcpm": "engines.voxcpm.training.handler",
+
     "dramabox": "engines.dramabox.training.handler",
 }
 

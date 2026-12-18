@@ -126,6 +126,7 @@ PARAMETER_ALIASES = {
     'negative_prompt': 'negative_prompt',
     'negative': 'negative_prompt',
     'neg': 'negative_prompt',
+    'negative_strength': 'negative_strength',
     'duration_seconds': 'duration_seconds',
     'seconds': 'duration_seconds',
     'emotion_alpha': 'emotion_alpha',
@@ -142,7 +143,7 @@ PARAMETER_ENGINES = {
         'audio8_tts',
         'chatterbox', 'chatterbox_official_23lang', 'f5tts', 'higgs_audio',
         'higgs_audio_v3', 'vibevoice', 'index_tts', 'step_audio_editx', 'cosyvoice', 'qwen3_tts',
-        'dots_tts', 'fish_audio_s2', 'omnivoice', 'zonos3_mini',
+        'dots_tts', 'fish_audio_s2', 'omnivoice', 'voxcpm', 'zonos3_mini',
         'echo_tts', 'moss_tts', 'moss_soundeffect_v2', 'dramabox', 'audio_cpp', 'tada'
     },
     'temperature': {
@@ -152,7 +153,7 @@ PARAMETER_ENGINES = {
     },
     'cfg': {
         'f5tts', 'vibevoice', 'index_tts', 'chatterbox', 'chatterbox_official_23lang',
-        'moss_soundeffect_v2', 'dramabox', 'tada'
+        'moss_soundeffect_v2', 'dramabox', 'voxcpm', 'tada'
     },
     'acoustic_cfg_scale': {'tada'},
     'duration_cfg_scale': {'tada'},
@@ -185,7 +186,7 @@ PARAMETER_ENGINES = {
         'dramabox'
     },
     'num_steps': {
-        'echo_tts', 'dots_tts', 'omnivoice', 'audio_cpp', 'tada'
+        'echo_tts', 'dots_tts', 'omnivoice', 'voxcpm', 'audio_cpp', 'tada'
     },
     'guidance_scale': {
         'dots_tts', 'omnivoice', 'audio_cpp'
@@ -306,7 +307,7 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'instruction': {
-        'moss_tts', 'audio_cpp'
+        'moss_tts', 'audio_cpp', 'voxcpm'
     },
     'quality': {
         'moss_tts'
@@ -318,14 +319,15 @@ PARAMETER_ENGINES = {
         'moss_tts'
     },
     'inference_steps': {
-        'vibevoice', 'moss_soundeffect_v2'
+        'vibevoice', 'moss_soundeffect_v2', 'voxcpm'
     },
     'sigma_shift': {
         'moss_soundeffect_v2'
     },
     'negative_prompt': {
-        'moss_soundeffect_v2', 'dramabox'
+        'moss_soundeffect_v2', 'dramabox', 'voxcpm'
     },
+    'negative_strength': {'voxcpm'},
     'duration_seconds': {
         'moss_tts', 'moss_soundeffect_v2'
     },
@@ -399,13 +401,14 @@ PARAMETER_VALIDATION = {
     'max_new_tokens': (int, 64, 16384, "Maximum generated tokens"),
     'max_generate_length': (int, 32, 1024, "Dots TTS maximum audio patch budget"),
     'n_vq_for_inference': (int, 0, 32, "MOSS-TTS Local Transformer RVQ layers for inference"),
-    'instruction': (str, None, None, "MOSS-TTS whole-segment instruction"),
+    'instruction': (str, None, None, "MOSS-TTS or VoxCPM2 whole-segment instruction"),
     'quality': (str, None, None, "MOSS-TTS whole-segment quality hint"),
     'sound_event': (str, None, None, "MOSS-TTS whole-segment sound event hint"),
     'ambient_sound': (str, None, None, "MOSS-TTS whole-segment ambient sound hint"),
     'inference_steps': (int, 1, 150, "Number of inference steps"),
     'sigma_shift': (float, 0.0, 10.0, "Flow-matching schedule shift"),
     'negative_prompt': (str, None, None, "Sounds or qualities to discourage"),
+    'negative_strength': (float, 0, 1, "VoxCPM2 experimental Suite guidance blend"),
     'duration_seconds': (float, 0.5, 300.0, "Sound-effect segment duration in seconds"),
     'emotion_alpha': (float, 0.0, 1.0, "Emotion strength (IndexTTS-2 only)"),
     # Keep inline emotion values as strings so an explicit leading sign remains
@@ -426,6 +429,8 @@ PARAMETER_NODE_KEYS = {
         'f5tts': 'cfg_strength',
         'moss_soundeffect_v2': 'cfg_scale',
         'dramabox': 'cfg_scale',
+        'voxcpm': 'cfg_value',
+
         'tada': 'acoustic_cfg_scale',
     },  # Engine-specific mapping
     'acoustic_cfg_scale': 'acoustic_cfg_scale',
@@ -446,6 +451,8 @@ PARAMETER_NODE_KEYS = {
     'prompt_template': 'prompt_template',
     'num_steps': {
         'default': 'num_steps',
+        'voxcpm': 'inference_timesteps',
+
         'tada': 'num_flow_matching_steps',
         'audio_cpp': 'num_inference_steps',
     },
@@ -496,13 +503,17 @@ PARAMETER_NODE_KEYS = {
     'n_vq_for_inference': 'n_vq_for_inference',
     'instruction': {
         'default': 'instruction',
-        'audio_cpp': 'instruct',
+        'audio_cpp': 'instruct', 'voxcpm': 'voice_instruction',
     },
     'quality': 'quality',
     'sound_event': 'sound_event',
     'ambient_sound': 'ambient_sound',
-    'inference_steps': 'inference_steps',
+    'inference_steps': {
+        'default': 'inference_steps',
+        'voxcpm': 'inference_timesteps',
+    },
     'sigma_shift': 'sigma_shift',
+    'negative_strength': 'negative_strength',
     'negative_prompt': 'negative_prompt',
     'duration_seconds': 'duration_seconds',
     'emotion_alpha': 'emotion_alpha',

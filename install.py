@@ -53,6 +53,7 @@ class TTSAudioInstaller:
         ("VibeVoice", ("vibevoice", "av")),
         ("Echo-TTS", ("echo_tts",)),
         ("OmniVoice", ("omnivoice",)),
+        ("VoxCPM", ("voxcpm",)),
         ("Dots TTS", ("dots_tts.runtime",)),
         ("GigaAM ASR", ("gigaam", "hydra", "sentencepiece", "tqdm", "onnxruntime")),
         ("DramaBox", ("av", "einops", "yaml")),
@@ -1182,6 +1183,7 @@ class TTSAudioInstaller:
             "descript-audiotools",  # Forces protobuf downgrade from 6.x to 3.19.x
             "cached-path",          # Forces package downgrades
             "omnivoice",            # Keep shared dependency resolution under our control
+            "voxcpm==2.0.3",        # Official runtime; its broad dependency set would replace suite packages
             "torchcrepe",          # Conflicts via librosa dependency
             # NOTE: onnxruntime moved to install_onnxruntime_with_gpu_support() for smart GPU detection
             "opencv-python",       # NumPy compatibility handled by the audio stack resolver
