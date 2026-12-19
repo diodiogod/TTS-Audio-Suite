@@ -7,7 +7,7 @@
 [![Dynamic TOML Badge][version-shield]][version-url]
 [![Ko-Fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/diogogo)
 
-# TTS Audio Suite v6.3.0
+# TTS Audio Suite v6.3.1
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/diogogo)
 
@@ -1359,6 +1359,16 @@ To skip the first installation, create this file before installing the suite:
 The UI and installer read the same file. With a custom ComfyUI user directory, use its **__tts_audio_suite** folder. After the suite has loaded, it remembers that location for Manager updates and reinstalls. Before the first installation with a custom user directory, set **TTS_AUDIO_SUITE_USER_DIRECTORY** to that directory in the installer's environment.
 
 </details>
+
+### Releasing TTS models
+
+Use **🧹 Release TTS Models from RAM** under **TTS Audio Suite → Text to Speech** to free RAM and VRAM. It clears the unified TTS model cache and closes its Shared Runtime TTS workers. The next generation reloads its model. Audio.cpp servers have their own stop control.
+
+Connect any output to `signal` to run cleanup after that step. The node passes the value through unchanged, for example **TTS Text → Release TTS Models from RAM → Save Audio**. An unconnected node runs independently, so use it alone for standalone cleanup. API clients can submit this body to `POST /prompt` and wait for the prompt to finish.
+
+```json
+{"prompt": {"1": {"class_type": "ReleaseTTSModelsNode", "inputs": {}}}}
+```
 
 ### Optional audio.cpp setup
 

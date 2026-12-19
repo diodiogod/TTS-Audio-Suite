@@ -210,3 +210,7 @@ class HiggsAudioV3Engine:
         self.bundle = None
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+
+    def release(self):
+        """Drop the model and codec without first copying their weights to RAM."""
+        self.bundle = None

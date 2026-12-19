@@ -11,7 +11,7 @@ except ImportError:
     pass
 
 # Version and constants
-VERSION = "6.3.0"
+VERSION = "6.3.1"
 IS_DEV = False  # Set to False for release builds
 VERSION_DISPLAY = f"v{VERSION}" + (" (dev)" if IS_DEV else "")
 SEPARATOR = "=" * 70
@@ -305,6 +305,14 @@ except Exception as e:
     QWEN_EMOTION_AVAILABLE = False
 
 # Load shared nodes
+try:
+    release_tts_models_module = load_node_module("release_tts_models_node", "shared/release_tts_models_node.py")
+    ReleaseTTSModelsNode = release_tts_models_module.ReleaseTTSModelsNode
+    RELEASE_TTS_MODELS_AVAILABLE = True
+except Exception as e:
+    print(f"❌ Release TTS Models failed: {e}")
+    RELEASE_TTS_MODELS_AVAILABLE = False
+
 try:
     character_voices_module = load_node_module("character_voices_node", "shared/character_voices_node.py")
     CharacterVoicesNode = character_voices_module.CharacterVoicesNode
@@ -830,6 +838,10 @@ if QWEN_EMOTION_AVAILABLE:
     NODE_DISPLAY_NAME_MAPPINGS["QwenEmotionNode"] = "🌈 IndexTTS-2 Text Emotion"
 
 # Register shared nodes
+if RELEASE_TTS_MODELS_AVAILABLE:
+    NODE_CLASS_MAPPINGS["ReleaseTTSModelsNode"] = ReleaseTTSModelsNode
+    NODE_DISPLAY_NAME_MAPPINGS["ReleaseTTSModelsNode"] = "🧹 Release TTS Models from RAM"
+
 if CHARACTER_VOICES_AVAILABLE:
     NODE_CLASS_MAPPINGS["CharacterVoicesNode"] = CharacterVoicesNode
     NODE_DISPLAY_NAME_MAPPINGS["CharacterVoicesNode"] = "🎭 Character Voices"

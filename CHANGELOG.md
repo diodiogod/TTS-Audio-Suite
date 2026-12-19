@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.1] - 2026-12-18
+
+### Added
+
+- **Release TTS Models from RAM** clears the unified TTS model cache and closes Shared Runtime TTS workers. Connect any output to its optional signal to run cleanup after that step, or queue it alone through the API. Requested in [#391](https://github.com/diodiogod/TTS-Audio-Suite/issues/391) by [GitHubStig](https://github.com/GitHubStig).
+
+### Changed
+
+- Higgs Audio v3 now releases its model and codec directly on permanent removal, avoiding a temporary copy of the weights in RAM.
+- The parameter switching guide groups engine-specific controls by engine. The README includes VoxCPM2 voice reuse and side-by-side negative guidance examples.
+
 ## [6.3.0] - 2026-12-18
 
 ### Added

@@ -30,15 +30,8 @@ base_spec.loader.exec_module(base_module)
 BaseTTSNode = base_module.BaseTTSNode
 
 
+from utils.any_type import any_typ
 from utils.voice.discovery import get_available_voices, get_available_characters
-
-
-class AnyType(str):
-    def __ne__(self, __value: object) -> bool:
-        return False
-
-
-any_typ = AnyType("*")
 
 
 class RefreshVoiceCacheNode(BaseTTSNode):

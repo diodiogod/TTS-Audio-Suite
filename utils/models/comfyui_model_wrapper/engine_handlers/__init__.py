@@ -11,6 +11,7 @@ from .step_audio_editx_handler import StepAudioEditXHandler
 from .cosyvoice_handler import CosyVoiceHandler
 from .qwen3_tts_handler import Qwen3TTSHandler
 from .moss_tts_handler import MossTTSHandler
+from .direct_release_handler import DirectReleaseHandler
 from .moss_soundeffect_v2_handler import MossSoundEffectV2Handler
 from .gigaam_asr_handler import GigaAMASRHandler
 
@@ -46,9 +47,9 @@ def get_engine_handler(engine: str) -> BaseEngineHandler:
         return MossTTSHandler()
     elif engine == "gigaam_asr":
         return GigaAMASRHandler()
-    elif engine == "moss_soundeffect_v2":
-        # The v2 diffusion stack is also too large to copy to RAM on removal.
-        return MossSoundEffectV2Handler()
+    elif engine in ("moss_soundeffect_v2", "higgs_audio_v3"):
+        # Large models can release their weights directly on permanent removal.
+        return DirectReleaseHandler()
     else:
         # Generic handler for chatterbox, f5tts, rvc, etc.
         return GenericHandler()
@@ -64,6 +65,7 @@ __all__ = [
     'CosyVoiceHandler',
     'Qwen3TTSHandler',
     'MossTTSHandler',
+    'DirectReleaseHandler',
     'MossSoundEffectV2Handler',
     'GigaAMASRHandler',
     'get_engine_handler'
