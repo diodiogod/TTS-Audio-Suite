@@ -103,63 +103,101 @@ These tags work on multiple engines. An instruction field on a node does not nec
 
 These controls are unique to one engine in the segment parser. Engines with only shared controls appear in the tables above. MOSS-SoundEffect v1 uses the MOSS-TTS backend; see the [Sound Effects Guide](SOUND_EFFECTS_GUIDE.md) for applicable settings.
 
-| Engine | Parameter | Aliases | Value | Effect |
-|---|---|---|---|---|
-| Dots TTS | `max_generate_length` | `max_audio_patches` | 32–1024 | Maximum audio patch budget |
-| Dots TTS | `speaker_scale` | `speaker_guidance` | 0–5 | Speaker conditioning scale |
-| DramaBox | `duration_multiplier` | `dur_mult` | 0.5–3 | Estimated-duration multiplier |
-| DramaBox | `gen_duration` | `generation_duration` | 0–60 | Explicit output duration |
-| DramaBox | `prompt_template` | `template` | text | Per-segment prompt template using {seg} |
-| DramaBox | `ref_duration` | `reference_duration` | 3–30 | Reference-audio duration |
-| DramaBox | `rescale_scale` | `rescale` | auto or 0–1 | CFG rescaling |
-| DramaBox | `stg_scale` | `stg` | 0–5 | Skip-token guidance strength |
-| Echo-TTS | `cfg_max_t` | — | 0–1 | CFG maximum t value |
-| Echo-TTS | `cfg_min_t` | — | 0–1 | CFG minimum t value |
-| Echo-TTS | `cfg_scale_speaker` | `cfg_speaker` | 0–20 | CFG scale for speaker guidance |
-| Echo-TTS | `cfg_scale_text` | `cfg_text` | 0–20 | CFG scale for text guidance |
-| Echo-TTS | `rescale_k` | — | 0–5 | Rescale k |
-| Echo-TTS | `rescale_sigma` | — | 0–10 | Rescale sigma |
-| Echo-TTS | `sequence_length` | `seq_len` | 1–2048 | Sequence length / block size |
-| Echo-TTS | `speaker_kv_max_layers` | — | 0–100 | Speaker KV max layers |
-| Echo-TTS | `speaker_kv_min_t` | — | 0–1 | Speaker KV min t |
-| Echo-TTS | `speaker_kv_scale` | — | 0–10 | Speaker KV scale |
-| Echo-TTS | `truncation_factor` | `truncation` | 0–2 | Truncation factor |
-| IndexTTS | `duration_factor` | `dur_factor` | 0.5–2 | Feature duration multiplier (2.5 only) |
-| IndexTTS | `emotion_alpha` | — | 0–1 | Emotion strength |
-| MOSS-SoundEffect v2 | `sigma_shift` | — | 0–10 | Flow-matching schedule shift |
-| MOSS-TTS | `ambient_sound` | — | text | Whole-segment ambient sound hint |
-| MOSS-TTS | `audio_repetition_penalty` | `audio_rep_penalty` | 0.5–3 | Audio repetition penalty |
-| MOSS-TTS | `audio_temperature` | `audio_temp` | 0.1–2.5 | Audio sampling temperature |
-| MOSS-TTS | `audio_top_k` | — | 1–200 | Audio top-k sampling |
-| MOSS-TTS | `audio_top_p` | — | 0–1 | Audio nucleus sampling probability |
-| MOSS-TTS | `duration_tokens` | `tokens` | 0–8192 | Duration hint in audio tokens |
-| MOSS-TTS | `n_vq_for_inference` | `n_vq` | 0–32 | RVQ layers (Local 1.7B only) |
-| MOSS-TTS | `quality` | — | text | Whole-segment quality hint |
-| MOSS-TTS | `sound_event` | — | text | Whole-segment sound event hint |
-| OmniVoice | `audio_chunk_duration` | — | 1–60 | Native long-form chunk target duration in seconds |
-| OmniVoice | `audio_chunk_threshold` | — | 1–180 | Native long-form chunking activation threshold in seconds |
-| OmniVoice | `class_temperature` | — | 0–2 | Token sampling temperature |
-| OmniVoice | `duration` | — | 0–600 | Fixed output duration in seconds |
-| OmniVoice | `layer_penalty_factor` | — | 0–10 | Penalty encouraging lower codebook layers first |
-| OmniVoice | `position_temperature` | — | 0–10 | Mask-position sampling temperature |
-| OmniVoice | `t_shift` | — | 0–1 | Noise schedule time-step shift |
-| TADA | `acoustic_cfg_scale` | `acoustic_cfg` | 0–10 | Acoustic classifier-free guidance scale |
-| TADA | `cfg_schedule` | — | constant, linear, cosine | CFG schedule |
-| TADA | `duration_cfg_scale` | `duration_cfg` | 0–10 | Duration classifier-free guidance scale |
-| TADA | `negative_condition_source` | `negative_condition` | negative_step_output, prompt, zero | Source of negative conditioning, not a text prompt |
-| TADA | `noise_temperature` | `noise_temp` | 0–3 | Acoustic noise temperature |
-| TADA | `num_flow_matching_steps` | `flow_steps`, `flow_matching_steps` | 1–100 | Flow-matching inference steps |
-| TADA | `num_transition_steps` | `transition_steps` | 0–64 | Prompt-to-generation transition steps |
-| TADA | `speed_up_factor` | `speed_up` | 0–4 | Speech speed-up factor; 0 disables it |
-| TADA | `time_schedule` | — | uniform, cosine, logsnr | Time schedule |
-| VoxCPM2 | `negative_strength` | — | 0–1 | [Experimental guidance blend](../README.md#voxcpm2-guidance); 0 disables it |
-| ZONOS3-Mini | `fmax_bucket` | — | 0–10 | Bandwidth conditioning bucket (10 = unknown) |
-| ZONOS3-Mini | `loudness_bucket` | — | 0–10 | Loudness conditioning bucket (10 = unknown) |
-| ZONOS3-Mini | `min_p` | — | 0–1 | Minimum probability relative to the top token |
-| ZONOS3-Mini | `speaker_cfg_scale` | `speaker_cfg` | 0–5 | Speaker classifier-free guidance scale |
-| ZONOS3-Mini | `speaking_rate_bucket` | `rate_bucket` | 0–30 | Speaking-rate conditioning bucket (30 = unknown) |
+#### Dots TTS
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `max_generate_length` | `max_audio_patches` | 32–1024 | Maximum audio patch budget |
+| `speaker_scale` | `speaker_guidance` | 0–5 | Speaker conditioning scale |
+
+#### DramaBox
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `duration_multiplier` | `dur_mult` | 0.5–3 | Estimated-duration multiplier |
+| `gen_duration` | `generation_duration` | 0–60 | Explicit output duration |
+| `prompt_template` | `template` | text | Per-segment prompt template using {seg} |
+| `ref_duration` | `reference_duration` | 3–30 | Reference-audio duration |
+| `rescale_scale` | `rescale` | auto or 0–1 | CFG rescaling |
+| `stg_scale` | `stg` | 0–5 | Skip-token guidance strength |
+
+#### Echo-TTS
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `cfg_max_t` | — | 0–1 | CFG maximum t value |
+| `cfg_min_t` | — | 0–1 | CFG minimum t value |
+| `cfg_scale_speaker` | `cfg_speaker` | 0–20 | CFG scale for speaker guidance |
+| `cfg_scale_text` | `cfg_text` | 0–20 | CFG scale for text guidance |
+| `rescale_k` | — | 0–5 | Rescale k |
+| `rescale_sigma` | — | 0–10 | Rescale sigma |
+| `sequence_length` | `seq_len` | 1–2048 | Sequence length / block size |
+| `speaker_kv_max_layers` | — | 0–100 | Speaker KV max layers |
+| `speaker_kv_min_t` | — | 0–1 | Speaker KV min t |
+| `speaker_kv_scale` | — | 0–10 | Speaker KV scale |
+| `truncation_factor` | `truncation` | 0–2 | Truncation factor |
+
+#### MOSS-SoundEffect v2
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `sigma_shift` | — | 0–10 | Flow-matching schedule shift |
+
+#### MOSS-TTS
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `ambient_sound` | — | text | Whole-segment ambient sound hint |
+| `audio_repetition_penalty` | `audio_rep_penalty` | 0.5–3 | Audio repetition penalty |
+| `audio_temperature` | `audio_temp` | 0.1–2.5 | Audio sampling temperature |
+| `audio_top_k` | — | 1–200 | Audio top-k sampling |
+| `audio_top_p` | — | 0–1 | Audio nucleus sampling probability |
+| `duration_tokens` | `tokens` | 0–8192 | Duration hint in audio tokens |
+| `n_vq_for_inference` | `n_vq` | 0–32 | RVQ layers (Local 1.7B only) |
+| `quality` | — | text | Whole-segment quality hint |
+| `sound_event` | — | text | Whole-segment sound event hint |
+
+#### OmniVoice
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `audio_chunk_duration` | — | 1–60 | Native long-form chunk target duration in seconds |
+| `audio_chunk_threshold` | — | 1–180 | Native long-form chunking activation threshold in seconds |
+| `class_temperature` | — | 0–2 | Token sampling temperature |
+| `duration` | — | 0–600 | Fixed output duration in seconds |
+| `layer_penalty_factor` | — | 0–10 | Penalty encouraging lower codebook layers first |
+| `position_temperature` | — | 0–10 | Mask-position sampling temperature |
+| `t_shift` | — | 0–1 | Noise schedule time-step shift |
+
+#### TADA
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `acoustic_cfg_scale` | `acoustic_cfg` | 0–10 | Acoustic classifier-free guidance scale |
+| `cfg_schedule` | — | constant, linear, cosine | CFG schedule |
+| `duration_cfg_scale` | `duration_cfg` | 0–10 | Duration classifier-free guidance scale |
+| `negative_condition_source` | `negative_condition` | negative_step_output, prompt, zero | Source of negative conditioning, not a text prompt |
+| `noise_temperature` | `noise_temp` | 0–3 | Acoustic noise temperature |
+| `num_flow_matching_steps` | `flow_steps`, `flow_matching_steps` | 1–100 | Flow-matching inference steps |
+| `num_transition_steps` | `transition_steps` | 0–64 | Prompt-to-generation transition steps |
+| `speed_up_factor` | `speed_up` | 0–4 | Speech speed-up factor; 0 disables it |
+| `time_schedule` | — | uniform, cosine, logsnr | Time schedule |
+
+#### VoxCPM2
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `negative_strength` | — | 0–1 | [Experimental guidance blend](../README.md#voxcpm2-guidance); 0 disables it |
 
 #### ZONOS3-Mini
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `fmax_bucket` | — | 0–10 | Bandwidth conditioning bucket (10 = unknown) |
+| `loudness_bucket` | — | 0–10 | Loudness conditioning bucket (10 = unknown) |
+| `min_p` | — | 0–1 | Minimum probability relative to the top token |
+| `speaker_cfg_scale` | `speaker_cfg` | 0–5 | Speaker classifier-free guidance scale |
+| `speaking_rate_bucket` | `rate_bucket` | 0–30 | Speaking-rate conditioning bucket (30 = unknown) |
 
 | Control | Tags and ranges | Notes |
 |---------|-----------------|-------|
@@ -188,6 +226,11 @@ For **word emphasis**, select the words in the tag editor, then choose **Paramet
 Strength is 0–6. The editor inserts 4.5. Works in TTS Text and TTS SRT. Keep each mark within one subtitle cue. ZONOS3 follows the reading position when the language has alignment data and estimates the timing from character positions otherwise.
 
 #### IndexTTS 2 / 2.5
+
+| Parameter | Aliases | Value | Effect |
+|---|---|---|---|
+| `duration_factor` | `dur_factor` | 0.5–2 | Feature duration multiplier (2.5 only) |
+| `emotion_alpha` | — | 0–1 | Emotion strength |
 
 | Emotion tag | Example | Behavior |
 |-------------|---------|----------|
