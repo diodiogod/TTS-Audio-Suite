@@ -920,6 +920,10 @@ try:
     NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleOverlay"] = "🎬 Preview Video + SRT Overlay"
     NODE_CLASS_MAPPINGS["TTSSubtitleStyle"] = subtitle_overlay.SubtitleStyleNode
     NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleStyle"] = "🎨 Subtitle Style"
+    NODE_CLASS_MAPPINGS["TTSSubtitleEffects"] = subtitle_overlay.SubtitleEffectsNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleEffects"] = "✨ Subtitle Effects"
+    NODE_CLASS_MAPPINGS["TTSSaveSubtitles"] = subtitle_overlay.SaveSubtitleNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSaveSubtitles"] = "💾 Save Subtitles (ASS / MKV)"
 except Exception as e:
     print(f"❌ Subtitle Overlay failed: {e}")
 

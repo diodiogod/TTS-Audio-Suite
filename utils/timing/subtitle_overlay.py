@@ -9,16 +9,28 @@ from bisect import bisect_left
 
 from utils.asr.srt_builder import _format_timestamp
 from utils.timing.parser import SRTParseError, SRTParser, SRTSubtitle
+from utils.timing.subtitle_effects import DEFAULT, animate, split_tokens
 
 
-POSITIONS = ["bottom center", "bottom left", "bottom right", "middle center",
-             "middle left", "middle right", "top center", "top left", "top right"]
+POSITIONS = [
+    "bottom center",
+    "bottom left",
+    "bottom right",
+    "middle center",
+    "middle left",
+    "middle right",
+    "top center",
+    "top left",
+    "top right",
+]
 
 
 def read_cues(text):
     # The TTS parser's 50 ms to 30 s synthesis limits don't apply to video captions.
     cues = []
-    for number, block in enumerate(re.split(r"\n[ \t]*\n+", text.lstrip("\ufeff").strip().replace("\r\n", "\n").replace("\r", "\n")), 1):
+    for number, block in enumerate(
+        re.split(r"\n[ \t]*\n+", text.lstrip("\ufeff").strip().replace("\r\n", "\n").replace("\r", "\n")), 1
+    ):
         lines = block.strip().splitlines()
         if lines and lines[0].strip().isdigit():
             lines.pop(0)
@@ -63,6 +75,48 @@ def _time(ticks):
     return f"{minutes // 60}:{minutes % 60:02}:{cs // 100:02}.{cs % 100:02}"
 
 
+def read_ass(script, delay):
+    """Shift dialogue events without flattening authored styles, layers or override tags."""
+    lines, cues, originals, seen = [], [], [], set()
+    events = False
+
+    def ticks(value):
+        match = re.fullmatch(r"(\d+):([0-5]\d):([0-5]\d)\.(\d\d)", value.strip())
+        if not match:
+            raise ValueError(f"Invalid ASS timestamp {value!r}. Expected H:MM:SS.cc.")
+        h, m, s, cs = map(int, match.groups())
+        return max(0, ((h * 60 + m) * 60 + s) * 100 + cs + round(delay * 100))
+
+    for line in script.lstrip("\ufeff \r\n\t").splitlines():
+        key = line.strip().lower()
+        if key.startswith("["):
+            events = key == "[events]"
+        original = key.startswith("comment:") and ",tts-source," in key
+        if events and (key.startswith("dialogue:") or original):
+            fields = line.split(":", 1)[1].split(",", 9)
+            if len(fields) != 10:
+                raise ValueError("Expected ASS v4+ dialogue fields including Start, End and Text.")
+            a, b = map(ticks, fields[1:3])
+            if not b:
+                continue
+            if b <= a:
+                raise ValueError("ASS dialogue must end after it starts.")
+            fields[1:3] = _time(a), _time(b)
+            line = ("Comment:" if original else "Dialogue:") + ",".join(fields)
+            text = (
+                re.sub(r"\{[^}]*\}", "", fields[9]).replace(r"\N", "\n").replace(r"\n", "\n").replace(r"\h", " ")
+            )
+            if original:
+                originals.append(SRTSubtitle(len(originals) + 1, a / 100, b / 100, text))
+            elif (a, b, text) not in seen:
+                cues.append(SRTSubtitle(len(cues) + 1, a / 100, b / 100, text))
+                seen.add((a, b, text))
+        lines.append(line)
+    if not cues:
+        raise ValueError("No visible ASS dialogue. Check the [Events] section and delay.")
+    return "\n".join(lines) + "\n", sorted(originals or cues, key=lambda c: c.start_time)
+
+
 def _key(text):
     return "".join(ch for ch in unicodedata.normalize("NFKC", text).casefold() if ch.isalnum())
 
@@ -71,8 +125,11 @@ def _word_index(data):
     if not data or not data.strip():
         return []
     try:
-        words = [(float(w["start"]), float(w["end"]), _key(w["text"]))
-                 for seg in json.loads(data)["segments"] for w in seg.get("words", [])]
+        words = [
+            (float(w["start"]), float(w["end"]), _key(w["text"]))
+            for seg in json.loads(data)["segments"]
+            for w in seg.get("words", [])
+        ]
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ValueError("Connect ASR Transcribe's asr_timing_data JSON with timestamps set to word.") from exc
     return sorted((a, b, key) for a, b, key in words if key and 0 <= a < b and math.isfinite(b))
@@ -82,10 +139,36 @@ def _spans(cue, tokens, words):
     """Prefer an exact cue match. Never assign timings from a different sentence."""
     start, end = cue.start_time, cue.end_time
     i = bisect_left(words, (max(0, start - 0.1),))
-    aligned = words[i:i + len(tokens)]
-    if (aligned and [w[2] for w in aligned] == [_key(t.group()) for t in tokens]
-            and all(a < end and b > start for a, b, _ in aligned)):
-        return [(max(a, start), min(b, end)) for a, b, _ in aligned], True
+    keys = [_key(t.group()) for t in tokens]
+    # ASR may group several unspaced characters into a word. Distribute only
+    # that word's interval among its characters, retaining inter-word pauses.
+    if len(tokens) == 1 and len(split_tokens(tokens[0].string)) > 1:
+        text = keys[0]
+        for j in range(i, len(words)):
+            if words[j][0] >= end:
+                break
+            if words[j][1] <= start:
+                continue
+            offset, times = 0, []
+            for a, b, key in words[j : j + len(text)]:
+                if a >= end or not text.startswith(key, offset):
+                    break
+                a, b = max(a, start), min(b, end)
+                times.extend(
+                    (a + (b - a) * n / len(key), a + (b - a) * (n + 1) / len(key)) for n in range(len(key))
+                )
+                offset += len(key)
+                if offset == len(text):
+                    pieces = split_tokens(tokens[0].string)
+                    if len(times) == len(pieces):
+                        tokens[:] = pieces
+                        return times, True
+                    break
+    while i < len(words) and words[i][0] < end:
+        aligned = words[i : i + len(tokens)]
+        if [w[2] for w in aligned] == keys and all(a < end and b > start for a, b, _ in aligned):
+            return [(max(a, start), min(b, end)) for a, b, _ in aligned], True
+        i += 1
 
     weights = [max(1, len(_key(t.group()))) for t in tokens]
     total = sum(weights)
@@ -97,13 +180,42 @@ def _spans(cue, tokens, words):
 
 def _escape(text):
     # Do not let pasted captions introduce ASS overrides, line breaks or drawings.
-    return (text.replace("\\", "\\\u200b").replace("{", "\\{").replace("}", "\\}")
-            .replace("\n", r"\N").replace("\x00", ""))
+    return (
+        text.replace("\\", "\\\u200b")
+        .replace("{", "\\{")
+        .replace("}", "\\}")
+        .replace("\n", r"\N")
+        .replace("\x00", "")
+    )
 
 
-def make_ass(cues, delay, width, height, font, font_size, text_color, background_color,
-             background_opacity, position, horizontal_margin, vertical_margin, highlight_words, highlight_color, asr_timing_data=None,
-             bold=True, italic=False, underline=False, outline=1.5, shadow=0):
+def make_ass(
+    cues,
+    delay,
+    width,
+    height,
+    font,
+    font_size,
+    text_color,
+    background_color,
+    background_opacity,
+    position,
+    horizontal_margin,
+    vertical_margin,
+    highlight_words,
+    highlight_color,
+    asr_timing_data=None,
+    bold=True,
+    italic=False,
+    underline=False,
+    outline=1.5,
+    shadow=0,
+    effects=None,
+    depth_3d=None,
+):
+    depth = depth_3d if depth_3d and depth_3d["enabled"] else None
+    if depth and not effects:
+        effects = dict(DEFAULT, entrance="None", exit="None", effect="Highlight" if highlight_words else "None")
     if not font.strip() or re.search(r"[,\r\n\x00]", font):
         raise ValueError("Enter a font family name without commas or line breaks.")
     fill, back, accent = map(_color, (text_color, background_color, highlight_color))
@@ -132,7 +244,7 @@ Style: Box,{font.strip()},{font_size},&HFF{fill},&HFF{fill},&HFF000000,&H{alpha:
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"""
     lines = [header]
-    words = _word_index(asr_timing_data) if highlight_words else []
+    words = _word_index(asr_timing_data) if highlight_words or effects else []
     matched = estimated = 0
 
     def emit(start, end, body, layer=1, style="Default"):
@@ -144,7 +256,42 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
         if cue.end_time + delay <= 0:
             continue
         text = html.unescape(re.sub(r"</?(?:[bius]|font)(?:\s[^>]*)?>", "", cue.text, flags=re.I))
-        tokens = list(re.finditer(r"\S+", text)) if highlight_words else []
+        tokens = list(re.finditer(r"\S+", text)) if highlight_words or effects else []
+        if effects and tokens:
+            a, b = (max(0, round((t + delay) * 100)) for t in (cue.start_time, cue.end_time))
+            lines.append(f"Comment: 0,{_time(a)},{_time(b)},Default,TTS-source,0,0,0,,{_escape(text)}")
+            spans, exact = _spans(cue, tokens, words)
+            if not exact:
+                tokens = split_tokens(text)
+                spans, _ = _spans(cue, tokens, [])
+            matched += int(exact)
+            estimated += int(not exact)
+            animate(
+                emit,
+                _escape,
+                cue,
+                delay,
+                tokens,
+                spans,
+                effects,
+                font,
+                font_size,
+                bold,
+                italic,
+                res_x,
+                side,
+                align,
+                left,
+                right,
+                my,
+                fill,
+                accent,
+                back,
+                alpha,
+                outline,
+                depth,
+            )
+            continue
         normal = _escape(text)
         if background_opacity:
             emit(cue.start_time, cue.end_time, normal, 0, "Box")
@@ -160,8 +307,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             if end <= start:
                 continue
             emit(cursor, start, normal)
-            body = (_escape(text[:token.start()]) + r"{\1c&H" + accent + "&}" +
-                    _escape(token.group()) + r"{\1c}" + _escape(text[token.end():]))
+            body = (
+                _escape(text[: token.start()])
+                + r"{\1c&H"
+                + accent
+                + "&}"
+                + _escape(token.group())
+                + r"{\1c}"
+                + _escape(text[token.end() :])
+            )
             emit(start, end, body)
             cursor = end
         emit(cursor, cue.end_time, normal)
