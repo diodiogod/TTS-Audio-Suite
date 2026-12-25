@@ -314,6 +314,21 @@ For comprehensive technical information, refer to the [SRT_IMPLEMENTATION.md](do
 </details>
 
 <details>
+<summary><h3>Preview Video + SRT Overlay and Subtitle Style</h3></summary>
+
+[Open the example workflow](example_workflows/Preview%20Video%20and%20Subtitle%20Style.json) to try a four-second silent clip with no model or media downloads.
+
+Connect **Load Video** or **Create Video** to **🎬 Preview Video + SRT Overlay** and run. Only video is required. Compatible MP4 and WebM files play directly. Other previews use temporary files. Connect **Save Video** downstream only when you want to keep the result. For an embedded subtitle track, use the default **auto** format and codec.
+
+* **Audio** — Connect a clip to replace the soundtrack from the beginning. Longer audio is trimmed to the video length. Leave it disconnected to keep the source audio.
+* **Subtitles** — Paste SRT or connect `Adjusted_SRT` from **TTS SRT**. A `delay_ms` of 500 displays every cue half a second later. Use -500 for earlier. Audio stays in place. The `shifted_srt` output drops cues ending before zero and clips cues crossing zero.
+* **Burn in** draws permanent captions using FFmpeg with libass. Optionally connect **🎨 Subtitle Style** to choose a preset, font, colors, background opacity, position, horizontal and vertical margins, outline and shadow. Each margin moves the caption inward from the selected edge. A centered axis disables its slider. The live sample uses browser fonts and approximates the result. Run again to render with the server fonts.
+* **Word highlighting** works in Burn in mode. It uses matching word timestamps from **ASR Transcribe** (`asr_timing_data` for the same audio) or estimates timing by word length within each cue. Check `info` for the counts.
+* **Selectable track** embeds switchable MP4 captions. The player controls their appearance. Styling and word highlighting are ignored. Compatible H.264 video can be copied without re-encoding when replacing audio or embedding text.
+
+</details>
+
+<details>
 <summary><h3>Runtime Isolation + Transformers 5 Main Environment</h3></summary>
 
 This is the new architectural baseline for the suite.
