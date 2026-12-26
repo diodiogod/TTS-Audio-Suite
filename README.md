@@ -227,6 +227,18 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## 🎥 Demo Videos
 
 <div align="center">
+  <a href="docs/media/video-subtitles/walkthrough.mp4?raw=true">
+    <img src="docs/media/video-subtitles/preview.jpg" width="640" alt="ComfyUI Subtitle Effects and the rendered Neon preset">
+  </a>
+  <br>
+  <strong><a href="docs/media/video-subtitles/walkthrough.mp4?raw=true">▶ Video subtitles in ComfyUI (2 min)</a></strong>
+  <br>
+  <a href="docs/VIDEO_SUBTITLES.md">Subtitle guide and animated examples</a> · <a href="example_workflows/Subtitle%20Effects.json">Try the workflow</a>
+</div>
+
+<br>
+
+<div align="center">
   <a href="https://youtu.be/aHz1mQ2bvEY">
     <img src="https://img.youtube.com/vi/aHz1mQ2bvEY/maxresdefault.jpg" width="400" alt="ChatterBox SRT Voice v3.2 - F5-TTS Integration & Features Overview">
   </a>
@@ -316,47 +328,13 @@ For comprehensive technical information, refer to the [SRT_IMPLEMENTATION.md](do
 <details>
 <summary><h3>Preview Video + SRT Overlay, Subtitle Style and Subtitle Effects</h3></summary>
 
-[Open the example workflow](example_workflows/Preview%20Video%20and%20Subtitle%20Style.json) to try a four-second silent clip with no model or media downloads.
+[![Neon subtitle animation on a transparent background](docs/media/video-subtitles/neon.gif)](docs/VIDEO_SUBTITLES.md#motion-presets)
 
-Connect **Load Video** or **Create Video** to **🎬 Preview Video + SRT Overlay** and run. Only video is required. Compatible MP4 and WebM files play directly. Other previews use temporary files. Connect **Save Video** downstream only when you want to keep the result. For an embedded subtitle track, use the default **auto** format and codec.
+Connect **Load Video** to **🎬 Preview Video + SRT Overlay** and run to preview without saving. Right-click the preview node to import SRT or ASS. For SRT, choose **Burn in** and connect **Subtitle Style** and **Subtitle Effects** to customize placement, 3D lettering and animation. Set background **Opacity** to **0%** to remove the box.
 
-* **Audio** — Connect a clip to replace the soundtrack from the beginning. Longer audio is trimmed to the video length. Leave it disconnected to keep the source audio.
-* **Subtitles** — Paste SRT or connect `Adjusted_SRT` from **TTS SRT**. A `delay_ms` of 500 displays every cue half a second later. Use -500 for earlier. Audio stays in place. The `shifted_srt` output drops cues ending before zero and clips cues crossing zero.
-* **Burn in** draws permanent captions using FFmpeg with libass. Optionally connect **🎨 Subtitle Style** to choose a preset, font, colors, background opacity, position, horizontal and vertical margins, outline and shadow. Each margin moves the caption inward from the selected edge. A centered axis disables its slider. The live sample uses browser fonts and approximates the result. Run again to render with the server fonts.
-* **Word highlighting** works in Burn in mode. It uses matching word timestamps from **ASR Transcribe** (`asr_timing_data` for the same audio) or estimates timing by word length within each cue. Check `info` for the counts.
-* **Selectable track** embeds switchable MP4 captions. The player controls their appearance. Styling and word highlighting are ignored. Compatible H.264 video can be copied without re-encoding when replacing audio or embedding text.
+Ordinary SRT works with estimated word timing. Connect matching ASR timestamps for closer sync. Save editable ASS, switchable MKV subtitles or a video with permanent captions.
 
-#### 3D lettering
-
-Open the [3D lettering example](example_workflows/Subtitle%203D%20Lettering.json) or select **3D & depth** in **Subtitle Style**. Choose **Extruded**, **Gold**, **Chrome** or **Neon** to apply a complete look. The presets use Arial Black when available, set the outline and face color, and remove the background box. You can then change the font or restore a background under **Text & layout**.
-
-For custom styling, enable 3D and use the **Finish** menu. Matte and Neon use your text color. Gold, Silver and Chrome replace the face color and retain the active highlight color. Disconnect **Subtitle Effects** and disable word highlighting to see the full-detail static lettering. The small browser sample approximates the final render.
-
-* Set **Depth** and click an **Extrusion** arrow to choose where the sides extend. Pick the side color with **Depth color**.
-* Adjust **Bevel** and choose the light source with **Lighting**. Use the two tilt sliders for perspective.
-* Switch to **Text & layout** to adjust fonts, spacing and colors. Turn off **Enable 3D** to keep the settings for later.
-
-The renderer simulates depth with ASS layers. Static lines share one stack of layers. Per-letter animations use fewer layers per character to limit rendering cost. FFmpeg draws captions with libass on the CPU, so complex animations can slow rendering even with a fast GPU. Use **Burn in** or **Save Subtitles** in ASS or MKV mode to preserve the look.
-
-#### Animated subtitles
-
-Load the [Subtitle Effects workflow](example_workflows/Subtitle%20Effects.json) and run it. It makes a silent four-second video. Saving is muted by default.
-
-1. Connect **✨ Subtitle Effects** to `subtitle_fx` on **Preview Video + SRT Overlay**. Select **Burn in** to see the animation. Effects take over from `highlight_words`. **Subtitle Style** controls font, colors, position and background.
-2. Choose Anime Opening, Anime Ending, Neon, Cinematic, Social Media, Karaoke Classic, Typewriter, Comic Book, Wave or Stardust. Adjust entrance, exit, timing, active word, scale, bounce, glow, double outline, gradient and particles. **Replay** shows a browser sample. Run the workflow for the actual video.
-3. Ordinary SRT is enough. The renderer divides each cue by word length, then estimates letter timing inside each word. Matching ASR word timestamps preserve pauses. The `info` output reports measured and estimated cue counts. Estimates can drift from the vocals, especially in songs.
-
-To use your own subtitles, right-click **Preview Video** and select **Import subtitles (.srt / .ass)** or paste UTF-8 text into `srt`. An ASS script starting with `[Script Info]` keeps its own styles, layering and animation. Only the global delay applies. Conversion of complex ASS to plain SRT is approximate.
-
-| Desired result | Connection |
-| --- | --- |
-| Timing and caption statistics | Connect `info` to **Preview as Text** |
-| Inspect ASS text | `ass` shows the video-range script for SRT input. Above 65,536 characters or 1,000 lines it returns a labeled excerpt to protect the browser. Use `subtitle_export` for complete files. |
-| ASS file for Aegisub | Connect `subtitle_export` to **Save Subtitles (ASS / MKV)** and choose **ASS** |
-| Switchable animated subtitles | Choose **MKV** or **ASS + MKV** in **Save Subtitles**. This uses the original picture and the selected soundtrack. Use an ASS-capable player with the same fonts installed. |
-| Permanent animation | Connect the preview's `video` output in **Burn in** mode to **Save Video** |
-
-Letter effects generate many positioned ASS events and can make large files. When SRT is longer than the video, only overlapping cues are animated for preview and MKV. Saving a standalone ASS file includes the entire shifted timeline. For scripts with joined letters or right-to-left text, check the rendered video before exporting. Use authored ASS for precise placement and syllable timing.
+[Watch the walkthrough](docs/media/video-subtitles/walkthrough.mp4?raw=true) · [Compare all 10 presets](docs/VIDEO_SUBTITLES.md#motion-presets) · [Try the four-second workflow](example_workflows/Subtitle%20Effects.json)
 
 </details>
 
@@ -1781,6 +1759,14 @@ Your support helps maintain and improve this project for the entire community!
 ## 📁 Example Workflows
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
+
+### 🎬 Video subtitles
+
+Try a four-second clip without downloading a model or supplying a video. [Open the guide](docs/VIDEO_SUBTITLES.md) for timing and export options.
+
+* [Preview Video and Subtitle Style](example_workflows/Preview%20Video%20and%20Subtitle%20Style.json) — Position and style captions.
+* [Subtitle Effects](example_workflows/Subtitle%20Effects.json) — Compare ten motion presets.
+* [Subtitle 3D Lettering](example_workflows/Subtitle%203D%20Lettering.json) — Adjust depth, finish and lighting.
 
 ### ⚙️ Audio.cpp Integration
 
