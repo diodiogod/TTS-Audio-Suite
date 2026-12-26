@@ -227,6 +227,18 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## 🎥 Demo Videos
 
 <div align="center">
+  <a href="docs/media/character-switching/walkthrough.mp4?raw=true">
+    <img src="docs/media/character-switching/preview.png" width="640" alt="The last train, a six-line dialogue with the active voice highlighted">
+  </a>
+  <br>
+  <strong><a href="docs/media/character-switching/walkthrough.mp4?raw=true">▶ Two characters and a narrator in one TTS Text node (1:59)</a></strong>
+  <br>
+  <a href="docs/CHARACTER_SWITCHING_GUIDE.md">Illustrated guide</a> · <a href="docs/media/character-switching/dialogue.mp3?raw=true">Hear the scene (11s)</a> · <a href="example_workflows/Character%20Switching.json">Try the workflow</a>
+</div>
+
+<br>
+
+<div align="center">
   <a href="docs/media/video-subtitles/walkthrough.mp4?raw=true">
     <img src="docs/media/video-subtitles/preview.jpg" width="640" alt="ComfyUI Subtitle Effects and the rendered Neon preset">
   </a>
@@ -542,7 +554,11 @@ VibeVoice and KugelAudio run directly in the suite's Transformers 5 main environ
 <details>
 <summary><h3>Character and Narrator Switching</h3></summary>
 
-Use shared `[CharacterName]` tags in TTS Text and TTS SRT to switch between saved voices. Engine and mode determine reference requirements and supported languages.
+Use `[CharacterName]` tags in **TTS Text** or **TTS SRT** to switch between saved voices. Each new line starts with the narrator. The [example workflow](example_workflows/Character%20Switching.json) uses OmniVoice and three bundled recordings.
+
+[![The highlighted line follows the active speaker](docs/media/character-switching/dialogue.gif)](docs/media/character-switching/walkthrough.mp4?raw=true)
+
+[Hear one narrator](docs/media/character-switching/narrator.mp3?raw=true) · [Hear the full cast](docs/media/character-switching/dialogue.mp3?raw=true)
 
 * **Multi-Character Support**: Use `[CharacterName]` tags to switch between different voices
 * **Voice Folder Integration**: Organized character voice management system
@@ -1759,6 +1775,10 @@ Your support helps maintain and improve this project for the entire community!
 ## 📁 Example Workflows
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
+
+### 🎭 Character switching
+
+[Character Switching](example_workflows/Character%20Switching.json) — Run a short conversation with two speakers and a narrator using OmniVoice. [Follow the illustrated guide](docs/CHARACTER_SWITCHING_GUIDE.md) to add your own voices.
 
 ### 🎬 Video subtitles
 

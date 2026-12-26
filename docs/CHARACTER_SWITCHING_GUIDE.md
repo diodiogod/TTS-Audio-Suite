@@ -2,6 +2,23 @@
 
 Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select character voices. This is shared TTS Audio Suite syntax; reference requirements, languages, and native multi-speaker modes depend on the selected engine.
 
+[![Character switching walkthrough with the current speaker highlighted](media/character-switching/preview.png)](media/character-switching/walkthrough.mp4?raw=true)
+
+**[Watch the walkthrough (1:59)](media/character-switching/walkthrough.mp4?raw=true)** · [English captions](media/character-switching/walkthrough.en.srt) · [Example workflow](../example_workflows/Character%20Switching.json)
+
+<details>
+<summary>Follow along with the OmniVoice example and compare the voices</summary>
+
+[One narrator (4 seconds)](media/character-switching/narrator.mp3?raw=true) · [Full scene (11 seconds)](media/character-switching/dialogue.mp3?raw=true)
+
+![OmniVoice Engine connected to TTS Text and Preview Audio](../example_workflows/Character%20Switching.jpg)
+
+![Three bundled recordings and their roles in the example](media/character-switching/voices.png)
+
+![The highlight follows each speaker and returns to the narrator on line five](media/character-switching/dialogue.gif)
+
+</details>
+
 ## Add character voices
 
 Save your voices under `ComfyUI/models/voices/`:
