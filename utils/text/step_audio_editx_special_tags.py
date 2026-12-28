@@ -450,7 +450,10 @@ def parse_edit_tags_with_iterations(text: str) -> Tuple[str, List[EditTag]]:
     # Collapse multiple spaces to single space and track position shifts
     # We need to adjust tag positions after collapsing spaces
     clean_text = clean_text_before_collapse
-    position_adjustments = {}  # Maps original position to adjustment amount
+    # Only paralinguistic tags hold a text position; restore tags reuse the field
+    # for their reference iteration, which must not be shifted
+    positioned_tags = [tag for tag in edit_tags if tag.edit_type == "paralinguistic"]
+    position_adjustments = [0] * len(positioned_tags)
 
     # Find all multi-space sequences and calculate adjustments
     adjustment = 0
@@ -469,11 +472,10 @@ def parse_edit_tags_with_iterations(text: str) -> Tuple[str, List[EditTag]]:
             adjustment += spaces_removed
 
             # Track cumulative adjustment for positions after this multi-space
-            for tag in edit_tags:
-                if tag.position is not None and tag.position > i:
-                    if tag.position not in position_adjustments:
-                        position_adjustments[tag.position] = 0
-                    position_adjustments[tag.position] += spaces_removed
+            # (a tag inside this run only shifts back to the start of the run)
+            for tag_idx, tag in enumerate(positioned_tags):
+                if tag.position > i:
+                    position_adjustments[tag_idx] += min(spaces_removed, tag.position - i)
 
             i += space_count
         else:
@@ -483,17 +485,15 @@ def parse_edit_tags_with_iterations(text: str) -> Tuple[str, List[EditTag]]:
     clean_text = re.sub(r'  +', ' ', clean_text_before_collapse)
 
     # Apply position adjustments from space collapsing
-    for tag in edit_tags:
-        if tag.position is not None and tag.position in position_adjustments:
-            tag.position = max(0, tag.position - position_adjustments[tag.position])
+    for tag, adjusted_by in zip(positioned_tags, position_adjustments):
+        tag.position = max(0, tag.position - adjusted_by)
 
     # Adjust positions if we strip leading whitespace
     leading_spaces = len(clean_text) - len(clean_text.lstrip())
     if leading_spaces > 0:
         # Adjust all positions by subtracting leading spaces removed
-        for tag in edit_tags:
-            if tag.position is not None:
-                tag.position = max(0, tag.position - leading_spaces)
+        for tag in positioned_tags:
+            tag.position = max(0, tag.position - leading_spaces)
 
     clean_text = clean_text.strip()
 
