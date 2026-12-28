@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.6] - 2026-12-28
+
+### Fixed
+
+- Step Audio EditX now keeps the requested restore iteration and places inline effects at word boundaries when cleaning up extra spaces. Thanks to [@yunustopalogullari-sudo](https://github.com/yunustopalogullari-sudo) for [#406](https://github.com/diodiogod/TTS-Audio-Suite/pull/406).
+- Step Audio EditX now applies effects at the same position in written order, so `<Laughter|Sigh>` puts laughter before the sigh.
+
 ## [6.3.5] - 2026-12-24
 
 ### Fixed

@@ -516,8 +516,8 @@ def process_segments(
         # Apply all paralinguistic tags with proper iteration handling
         if paralinguistic_tags:
             try:
-                # Sort by position (descending) for insertion
-                sorted_para = sorted(paralinguistic_tags, key=lambda t: t.position or 0, reverse=True)
+                # Stable sort keeps tags at the same position in written order.
+                sorted_para = sorted(paralinguistic_tags, key=lambda t: t.position or 0)
                 max_iterations = max(tag.iterations for tag in paralinguistic_tags)
 
                 # Print what we're applying
@@ -535,11 +535,8 @@ def process_segments(
                     # Build audio_text with active tags (use angle brackets for Audio Editor)
                     audio_text = transcript
 
-                    # Since tags are sorted descending (high to low position), we insert from right to left
-                    # This means each insertion doesn't affect positions of tags that come before it
-                    # So we don't need position offset tracking
-
-                    for tag in active_tags:
+                    # Insert right to left, including ties, so earlier tags land first.
+                    for tag in reversed(active_tags):
                         position = tag.position if tag.position is not None else len(audio_text)
                         position = min(position, len(audio_text))
 
@@ -556,7 +553,7 @@ def process_segments(
 
                         audio_text = audio_text[:position] + tag_text + audio_text[position:]
 
-                    active_summary = ", ".join([t.value for t in reversed(active_tags)])
+                    active_summary = ", ".join([t.value for t in active_tags])
                     print(f"     → Iteration {iteration}/{max_iterations}: [{active_summary}]")
 
                     # Apply this iteration via Audio Editor node
