@@ -15,6 +15,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 import torch
 
+from utils.models.qwen3_paths import register_worker_tts_paths
 from utils.runtimes.protocol import RuntimeJobResponse
 
 
@@ -145,6 +146,7 @@ def main() -> int:
                 continue
 
             if action == "initialize":
+                register_worker_tts_paths(payload.get("tts_paths", []))
                 engine = Qwen3TTSEngine(
                     model_name=request.get("model_name") or "Qwen3-TTS-12Hz-1.7B-Base",
                     device=request.get("device") or "auto",

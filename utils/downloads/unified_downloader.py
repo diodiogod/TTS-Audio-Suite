@@ -6,14 +6,15 @@ Centralized downloading for all models (F5-TTS, ChatterBox, RVC, etc.) without c
 import os
 import requests
 import shutil
+import stat
 import subprocess
 import sys
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, Iterable, List
 from pathlib import Path
 import fnmatch
 import folder_paths
 
-from utils.hf_download_logging import print_model_download_banner
+from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 from utils.models.extra_paths import get_preferred_download_path, find_model_in_paths
 from utils.security.path_access import allowed_path, child_path
 
@@ -296,6 +297,21 @@ class UnifiedDownloader:
         
         return model_dir if success else None
 
+    @staticmethod
+    def missing_model_files(model_dir: str, required_files: Iterable[str]) -> List[str]:
+        """Reject directories and empty files as well as missing files."""
+        missing = []
+        for name in required_files:
+            path = os.path.join(model_dir, name)
+            try:
+                info = os.stat(path)
+                if stat.S_ISREG(info.st_mode) and info.st_size > 0:
+                    continue
+            except OSError:
+                pass
+            missing.append(name)
+        return missing
+
     def download_huggingface_snapshot(
         self,
         repo_id: str,
@@ -305,24 +321,48 @@ class UnifiedDownloader:
         required_files: Optional[List[str]] = None,
         force_download: bool = False,
         description: Optional[str] = None,
-    ) -> Optional[str]:
+        *,
+        use_hub: bool = False,
+    ) -> str:
         """
         Download an entire HuggingFace repo snapshot directly into target_dir without
         treating HuggingFace cache as the final storage location.
 
-        This is intended for folder-shaped artifacts such as PEFT/LoRA adapters.
+        Use the native Hub client for resumable snapshots with local metadata.
+        Existing direct downloads retain their per-file behavior.
         """
         target_dir = allowed_path(target_dir)
+        os.makedirs(target_dir, exist_ok=True)
+        label = description or repo_id
+        print(f"📥 Downloading snapshot for {label} directly into {target_dir}")
+
+        if use_hub:
+            from huggingface_hub import snapshot_download
+
+            with quiet_hf_download_logs():
+                snapshot_download(
+                    repo_id=repo_id, local_dir=target_dir, revision=revision,
+                    allow_patterns=allow_patterns, force_download=force_download,
+                )
+        else:
+            self._download_snapshot_files(repo_id, target_dir, revision, allow_patterns, force_download, label)
+
+        missing_required = self.missing_model_files(target_dir, required_files or [])
+        if missing_required:
+            raise RuntimeError(
+                f"Downloaded snapshot for {repo_id} is incomplete. Missing required files: {missing_required}"
+            )
+
+        print(f"✅ Snapshot ready: {target_dir}")
+        return target_dir
+
+    def _download_snapshot_files(self, repo_id, target_dir, revision, allow_patterns, force_download, label):
         try:
             from huggingface_hub import HfApi
         except Exception as e:
             raise RuntimeError(
                 "huggingface_hub is required for snapshot-style downloads."
             ) from e
-
-        os.makedirs(target_dir, exist_ok=True)
-        label = description or repo_id
-        print(f"📥 Downloading snapshot for {label} directly into {target_dir}")
 
         api = HfApi()
         try:
@@ -368,18 +408,6 @@ class UnifiedDownloader:
                 f"Failed to download {len(failed_files)} file(s) from {repo_id}: {failed_files[:10]}"
             )
 
-        missing_required = []
-        for rel_path in required_files or []:
-            if not os.path.exists(os.path.join(target_dir, rel_path)):
-                missing_required.append(rel_path)
-        if missing_required:
-            raise RuntimeError(
-                f"Downloaded snapshot for {repo_id} is incomplete. Missing required files: {missing_required}"
-            )
-
-        print(f"✅ Snapshot ready: {target_dir}")
-        return target_dir
-    
     def download_chatterbox_model(self, repo_id: str, model_name: str, subdirectory: str = None, 
                                 files: List[str] = None) -> Optional[str]:
         """

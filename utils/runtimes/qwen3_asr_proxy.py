@@ -15,6 +15,7 @@ import numpy as np
 import torch
 
 from utils.models.factory_config import ModelLoadConfig
+from utils.models.qwen3_paths import worker_tts_paths
 from .bootstrap import PROJECT_ROOT, ensure_runtime
 from .launcher import IsolatedRuntimeLauncher
 from .profiles import RuntimeProfile, get_runtime_profile
@@ -147,6 +148,7 @@ class Qwen3ASRIsolatedProxy:
                     "forced_aligner": self.config.additional_params.get("forced_aligner"),
                     "forced_aligner_kwargs": self.config.additional_params.get("forced_aligner_kwargs"),
                     "model_path": self.current_model_path,
+                    "tts_paths": worker_tts_paths(),
                     "model_type": self.model_type,
                 },
                 request_id=str(uuid.uuid4()),

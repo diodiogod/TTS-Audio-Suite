@@ -14,6 +14,7 @@ import numpy as np
 import torch
 
 from utils.models.factory_config import ModelLoadConfig
+from utils.models.qwen3_paths import worker_tts_paths
 from .bootstrap import PROJECT_ROOT, ensure_runtime
 from .launcher import IsolatedRuntimeLauncher
 from .profiles import RuntimeProfile, get_runtime_profile
@@ -114,6 +115,7 @@ class Qwen3TTSIsolatedProxy:
                     "dtype": self.config.additional_params.get("dtype", "auto"),
                     "attn_implementation": self.attn_implementation,
                     "model_path": self.current_model_path,
+                    "tts_paths": worker_tts_paths(),
                 },
                 request_id=str(uuid.uuid4()),
             )
