@@ -16,7 +16,7 @@ project_root = os.path.dirname(engines_dir)
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from utils.models.extra_paths import get_preferred_download_path
+from utils.models.extra_paths import get_all_tts_model_paths, get_preferred_download_path
 from utils.hf_download_logging import print_model_download_banner, quiet_hf_download_logs
 import folder_paths
 
@@ -45,6 +45,7 @@ class Qwen3ASRDownloader:
     }
 
     def __init__(self, base_path: Optional[str] = None):
+        self._explicit_base = base_path is not None
         if base_path is None:
             try:
                 # Keep Qwen3 family unified under the same TTS engine folder
@@ -57,9 +58,45 @@ class Qwen3ASRDownloader:
 
         os.makedirs(self.base_path, exist_ok=True)
 
+    def _get_search_roots(self) -> list[str]:
+        base = os.path.normpath(self.base_path)
+        if self._explicit_base:
+            return [base]
+
+        roots = {os.path.normcase(base): base}
+        try:
+            for path in get_all_tts_model_paths('TTS'):
+                for folder in ("qwen3_tts", "Qwen3-TTS"):
+                    root = os.path.normpath(os.path.join(path, folder, "asr"))
+                    roots.setdefault(os.path.normcase(root), root)
+        except (OSError, AttributeError, TypeError, ValueError, RuntimeError):
+            return [base]
+        return list(roots.values())
+
+    def _find_existing_model(self, model_name: str) -> str | None:
+        for index, root in enumerate(self._get_search_roots()):
+            model_dir = os.path.join(root, model_name)
+            if not os.path.isdir(model_dir):
+                continue
+            try:
+                entries = os.listdir(model_dir)
+            except OSError:
+                if index == 0:
+                    raise
+                continue
+            if entries:
+                return model_dir
+        return None
+
     def download_model(self, model_name: str, force: bool = False) -> str:
         if model_name not in self.MODELS:
             raise ValueError(f"Unknown model: {model_name}. Available: {list(self.MODELS.keys())}")
+
+        if not force:
+            existing = self._find_existing_model(model_name)
+            if existing:
+                print(f"✅ Model already downloaded: {existing}")
+                return existing
 
         model_info = self.MODELS[model_name]
         repo_id = model_info["repo_id"]
@@ -70,10 +107,6 @@ class Qwen3ASRDownloader:
         print_model_download_banner(
             model_name, repo_id, model_dir, title="Qwen3-ASR Model Download", description=description,
         )
-
-        if not force and os.path.exists(model_dir) and os.listdir(model_dir):
-            print(f"✅ Model already downloaded: {model_dir}")
-            return model_dir
 
         try:
             print(f"📥 Downloading {model_name} from Hugging Face...")
@@ -102,14 +135,20 @@ class Qwen3ASRDownloader:
 
         if model_identifier.startswith("local:"):
             model_name = model_identifier[6:]
-            local_path = os.path.join(self.base_path, model_name)
-            if os.path.exists(local_path):
-                return local_path
+            for root in self._get_search_roots():
+                local_path = os.path.join(root, model_name)
+                if os.path.exists(local_path):
+                    return local_path
             raise FileNotFoundError(f"Local Qwen3-ASR model '{model_name}' not found in {self.base_path}")
 
-        model_dir = os.path.join(self.base_path, model_identifier)
-        if os.path.exists(model_dir) and os.listdir(model_dir):
-            return model_dir
+        if model_identifier in self.MODELS:
+            existing = self._find_existing_model(model_identifier)
+            if existing:
+                return existing
+        else:
+            model_dir = os.path.join(self.base_path, model_identifier)
+            if os.path.exists(model_dir) and os.listdir(model_dir):
+                return model_dir
 
         # Legacy fallback: reference node used diffusion_models/Qwen3-ASR
         try:

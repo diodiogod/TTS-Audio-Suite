@@ -164,6 +164,7 @@ class Qwen3TTSDownloader:
         Args:
             base_path: Base directory for Qwen3-TTS models (auto-detected if None)
         """
+        self._explicit_base = base_path is not None
         if base_path is None:
             # Use extra_model_paths configuration for downloads (respects YAML paths)
             try:
@@ -176,6 +177,28 @@ class Qwen3TTSDownloader:
 
         # Ensure base directory exists
         os.makedirs(self.base_path, exist_ok=True)
+
+    def _get_search_roots(self) -> list[str]:
+        base = os.path.normpath(self.base_path)
+        if self._explicit_base:
+            return [base]
+
+        roots = {os.path.normcase(base): base}
+        try:
+            for path in get_all_tts_model_paths('TTS'):
+                for folder in ("qwen3_tts", "Qwen3-TTS"):
+                    root = os.path.normpath(os.path.join(path, folder))
+                    roots.setdefault(os.path.normcase(root), root)
+        except (OSError, AttributeError, TypeError, ValueError, RuntimeError):
+            return [base]
+        return list(roots.values())
+
+    def _find_existing_model(self, model_name: str) -> str | None:
+        for root in self._get_search_roots():
+            model_dir = os.path.join(root, model_name)
+            if self._is_model_complete(model_name, model_dir):
+                return model_dir
+        return None
 
     def download_model(self, model_name: str, force: bool = False) -> str:
         """
@@ -191,6 +214,12 @@ class Qwen3TTSDownloader:
         if model_name not in self.MODELS:
             raise ValueError(f"Unknown model: {model_name}. Available: {list(self.MODELS.keys())}")
 
+        if not force:
+            existing = self._find_existing_model(model_name)
+            if existing:
+                print(f"✅ Model already downloaded: {existing}")
+                return existing
+
         model_info = self.MODELS[model_name]
         repo_id = model_info["repo_id"]
         files = model_info["files"]
@@ -202,13 +231,6 @@ class Qwen3TTSDownloader:
         print_model_download_banner(
             model_name, repo_id, model_dir, title="Qwen3-TTS Model Download", description=description,
         )
-
-        # Check if already downloaded (basic check - directory exists with files)
-        if not force and os.path.exists(model_dir):
-            # Basic completeness check - if directory has files, assume complete
-            if os.listdir(model_dir):
-                print(f"✅ Model already downloaded: {model_dir}")
-                return model_dir
 
         # Download using HuggingFace snapshot_download (download entire repo)
         try:
@@ -298,13 +320,11 @@ class Qwen3TTSDownloader:
         if model_identifier.startswith("local:"):
             local_name = model_identifier[6:]  # Remove "local:" prefix
 
-            # Search in all configured TTS paths
-            for base_tts_path in get_all_tts_model_paths('TTS'):
-                for folder_name in ["qwen3_tts", "Qwen3-TTS"]:
-                    local_path = os.path.join(base_tts_path, folder_name, local_name)
-                    if os.path.exists(local_path):
-                        print(f"📁 Using local Qwen3-TTS model: {local_path}")
-                        return local_path
+            for root in self._get_search_roots():
+                local_path = os.path.join(root, local_name)
+                if os.path.exists(local_path):
+                    print(f"📁 Using local Qwen3-TTS model: {local_path}")
+                    return local_path
 
             # If not found, raise error
             raise FileNotFoundError(f"Local Qwen3-TTS model not found: {local_name}")
@@ -330,13 +350,15 @@ class Qwen3TTSDownloader:
 
         # Auto-download if missing
         if model_name in self.MODELS:
-            if not os.path.exists(model_dir) or not os.listdir(model_dir):
-                print(f"📥 Model not found, downloading {model_name}...")
-                return self.download_model(model_name)
-            if not self._is_model_complete(model_name, model_dir):
+            existing = self._find_existing_model(model_name)
+            if existing:
+                return existing
+            if os.path.exists(model_dir):
                 print(f"⚠️ Incomplete Qwen3-TTS model detected: {model_dir}")
                 print(f"📥 Re-downloading {model_name} to fix missing files...")
                 return self.download_model(model_name, force=True)
+            print(f"📥 Model not found, downloading {model_name}...")
+            return self.download_model(model_name)
         elif not os.path.exists(model_dir):
             raise FileNotFoundError(f"Model not found: {model_name}")
 
