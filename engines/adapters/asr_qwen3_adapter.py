@@ -15,6 +15,41 @@ from engines.qwen3_asr.prompting import DEFAULT_TRANSLATE_INSTRUCTION_TEMPLATE
 from utils.asr.types import ASRRequest, ASRResult, ASRSegment, ASRWord
 
 
+def _trim_aligned_overlap(previous: List[ASRSegment], text: str, words: List[ASRWord]):
+    """Match a timed suffix to a prefix across a chunk boundary."""
+    if not previous or not words or not text or words[0].start >= previous[-1].end:
+        return text, words
+
+    # A phrase spoken again later must survive, even when the words are identical.
+    for count in range(min(len(previous), len(words)), 1, -1):
+        if previous[-count].end <= words[0].start:
+            continue
+        # Match the subtitle builder's default overlap threshold for the new phrase.
+        shared = min(previous[-1].end, words[count - 1].end) - max(previous[-count].start, words[0].start)
+        if shared < 0.6 * (words[count - 1].end - words[0].start):
+            continue
+        if not all(
+            left.text.casefold() == right.text.casefold()
+            and max(left.start, right.start) < min(left.end, right.end)
+            for left, right in zip(previous[-count:], words)
+        ):
+            continue
+
+        # Qwen strips punctuation and can split CJK characters. Locate the cut
+        # in the original text, keeping both outputs intact if alignment fails.
+        letters = [i for i, c in enumerate(text) if c.isalnum()]
+        aligned = ["".join(c for c in w.text if c.isalnum()) for w in words]
+        if not all(aligned) or "".join(text[i] for i in letters) != "".join(aligned):
+            break
+        if count == len(words):
+            return "", []
+        prefix_length = sum(len(token) for token in aligned[:count])
+        cut = letters[prefix_length - 1] + 1
+        return text[cut:].lstrip(" \t\r\n.,!?;:…。！？，、；："), words[count:]
+
+    return text, words
+
+
 class Qwen3ASREngineAdapter:
     def __init__(self, engine_data: Dict[str, Any]):
         self.engine_data = engine_data
@@ -193,23 +228,20 @@ class Qwen3ASREngineAdapter:
                     return_time_stamps=return_ts,
                 )
                 res = results[0]
-                full_text_parts.append(res.text)
+                chunk_text = res.text
                 chunk_offset = start / sample_rate
 
                 if return_ts and hasattr(res, "time_stamps") and res.time_stamps:
-                    for ts in res.time_stamps:
-                        word = ASRWord(
-                            start=ts.start_time + chunk_offset,
-                            end=ts.end_time + chunk_offset,
-                            text=ts.text,
-                        )
-                        seg = ASRSegment(
-                            start=word.start,
-                            end=word.end,
-                            text=word.text,
-                            words=[word],
-                        )
-                        segments.append(seg)
+                    words = [
+                        ASRWord(start=ts.start_time + chunk_offset, end=ts.end_time + chunk_offset, text=ts.text)
+                        for ts in res.time_stamps
+                    ]
+                    if overlap > 0:
+                        chunk_text, words = _trim_aligned_overlap(segments, chunk_text, words)
+                    segments.extend(
+                        ASRSegment(start=w.start, end=w.end, text=w.text, words=[w]) for w in words
+                    )
+                full_text_parts.append(chunk_text)
 
                 try:
                     chunk_progress_bar.update(1)
