@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.7] - 2026-12-29
+
+### Fixed
+
+- Qwen3-TTS, Qwen3-ASR and the forced aligner now reuse models across folders configured in `extra_model_paths.yaml`, including in Shared Runtime. Thanks to [@kiqicc](https://github.com/kiqicc) for [#407](https://github.com/diodiogod/TTS-Audio-Suite/pull/407), addressing [#383](https://github.com/diodiogod/TTS-Audio-Suite/issues/383).
+- Qwen3 skips incomplete copies when a complete model is available elsewhere. Standard model selections can repair missing files without forcing a full download.
+
 ## [6.3.6] - 2026-12-28
 
 ### Fixed

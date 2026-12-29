@@ -16,6 +16,7 @@ QWEN3_ASR_IMPL = PROJECT_ROOT / "engines" / "qwen3_asr" / "impl"
 if str(QWEN3_ASR_IMPL) not in sys.path:
     sys.path.insert(1, str(QWEN3_ASR_IMPL))
 
+from utils.models.qwen3_paths import register_worker_tts_paths
 from utils.runtimes.protocol import RuntimeJobResponse
 
 
@@ -148,6 +149,7 @@ def main() -> int:
                 continue
 
             if action == "initialize":
+                register_worker_tts_paths(payload.get("tts_paths", []))
                 downloader = Qwen3ASRDownloader()
                 resolved_model_path = downloader.resolve_model_path(payload.get("model_path") or request.get("model_name"))
                 device = request.get("device") or "auto"

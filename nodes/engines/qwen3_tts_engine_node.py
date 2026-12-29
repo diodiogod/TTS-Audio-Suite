@@ -27,10 +27,10 @@ base_spec.loader.exec_module(base_module)
 # Import the base class
 BaseTTSNode = base_module.BaseTTSNode
 
-import folder_paths
 from engines.qwen3_asr.prompting import DEFAULT_TRANSLATE_INSTRUCTION_TEMPLATE
 from engines.qwen3_tts.qwen3_tts_downloader import Qwen3TTSDownloader
 from utils.models.extra_paths import get_all_tts_model_paths
+from utils.models.qwen3_paths import qwen3_search_roots
 from utils.models.factory_config import (
     RUNTIME_MODE_MAIN,
     RUNTIME_MODE_SHARED,
@@ -62,15 +62,9 @@ class Qwen3TTSEngineNode(BaseTTSNode):
     @classmethod
     def _find_local_model(cls, model_name: str) -> str:
         try:
-            for base_path in get_all_tts_model_paths("TTS"):
-                candidates = (
-                    os.path.join(base_path, "qwen3_tts", model_name),
-                    os.path.join(base_path, "Qwen3-TTS", model_name),
-                    os.path.join(base_path, model_name),
-                )
-                for candidate in candidates:
-                    if os.path.isdir(candidate) and os.path.exists(os.path.join(candidate, "config.json")):
-                        return f"local:{model_name}"
+            for root in qwen3_search_roots(None, get_all_tts_model_paths("TTS")):
+                if Qwen3TTSDownloader.is_model_complete(model_name, os.path.join(root, model_name)):
+                    return f"local:{model_name}"
         except Exception:
             pass
         return ""
