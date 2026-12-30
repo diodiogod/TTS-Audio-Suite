@@ -254,7 +254,7 @@ class GraniteASREngineAdapter:
             return None
         return normalized
 
-    def _get_model(self):
+    def _get_model(self, *, use_aligner: bool):
         from utils.models.unified_model_interface import unified_model_interface, ModelLoadConfig
         from utils.device import resolve_torch_device
 
@@ -275,7 +275,7 @@ class GraniteASREngineAdapter:
                 "attn_implementation": self.config.get("attn_implementation", "auto"),
             },
         )
-        return unified_model_interface.load_model(config)
+        return unified_model_interface.load_model(config, keep_aligner=use_aligner)
 
     def _get_forced_aligner(self):
         from utils.models.unified_model_interface import unified_model_interface, ModelLoadConfig
@@ -492,7 +492,6 @@ class GraniteASREngineAdapter:
     def transcribe(self, req: ASRRequest) -> ASRResult:
         model_management.throw_exception_if_processing_interrupted()
 
-        runtime = self._get_model()
         waveform = self._prepare_audio(req.audio)
         wav_np = waveform.cpu().numpy()
         sample_rate = 16000
@@ -537,6 +536,7 @@ class GraniteASREngineAdapter:
 
         use_native_timestamps = is_plus and req.timestamps == "word" and req.task == "transcribe" and not diarization_requested
         use_aligner = not use_native_timestamps and self._can_use_aligner(req, normalized_language, warnings)
+        runtime = self._get_model(use_aligner=use_aligner)
         aligner = self._get_forced_aligner() if use_aligner else None
 
         ranges = chunk_ranges(wav_np, sample_rate, req.chunk_size, req.overlap)

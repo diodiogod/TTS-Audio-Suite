@@ -13,6 +13,7 @@ from .qwen3_tts_handler import Qwen3TTSHandler
 from .moss_tts_handler import MossTTSHandler
 from .direct_release_handler import DirectReleaseHandler
 from .moss_soundeffect_v2_handler import MossSoundEffectV2Handler
+from .qwen3_asr_handler import Qwen3ASRHandler
 from .gigaam_asr_handler import GigaAMASRHandler
 
 
@@ -45,6 +46,8 @@ def get_engine_handler(engine: str) -> BaseEngineHandler:
     elif engine == "moss_tts":
         # Large MOSS checkpoints must be released, not copied into system RAM.
         return MossTTSHandler()
+    elif engine == "qwen3_asr":
+        return Qwen3ASRHandler()
     elif engine == "gigaam_asr":
         return GigaAMASRHandler()
     elif engine in ("moss_soundeffect_v2", "higgs_audio_v3"):
@@ -67,6 +70,7 @@ __all__ = [
     'MossTTSHandler',
     'DirectReleaseHandler',
     'MossSoundEffectV2Handler',
+    'Qwen3ASRHandler',
     'GigaAMASRHandler',
     'get_engine_handler'
 ]

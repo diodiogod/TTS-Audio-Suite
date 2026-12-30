@@ -39,10 +39,8 @@ class GenericHandler(BaseEngineHandler):
                     print(f"🔄 Moved {wrapper.model_info.model_type} model ({wrapper.model_info.engine}) to CPU, freed {freed_memory // 1024 // 1024}MB")
                 except Exception as e:
                     print(f"⚠️ Failed to move {wrapper.model_info.model_type} model to CPU: {e}")
-                    # Still mark as unloaded if the model reported an error moving to CPU
-                    wrapper.current_device = 'cpu'
-                    wrapper._is_loaded_on_gpu = False
-                    freed_memory = wrapper._memory_size
+                    # The manager can evict a model that failed to move. Do not claim its VRAM.
+                    return 0
                 
             # Handle nested models (like ChatterBox with multiple components)
             elif hasattr(model, '__dict__'):

@@ -111,13 +111,14 @@ class UnifiedModelInterface:
             print(f"⚠️ PyTorch consistency check failed: {e}")
             self._pytorch_warning_shown = True
 
-    def load_model(self, config: ModelLoadConfig, force_reload: bool = False) -> Any:
+    def load_model(self, config: ModelLoadConfig, force_reload: bool = False, *, keep_aligner: bool = False) -> Any:
         """
         Load a model using the unified interface.
 
         Args:
             config: Model configuration (ModelLoadConfig)
             force_reload: Force reload even if cached
+            keep_aligner: Granite will request its companion aligner for this job.
 
         Returns:
             The loaded model (unwrapped from ComfyUI wrapper)
@@ -129,10 +130,15 @@ class UnifiedModelInterface:
         # Check PyTorch consistency on first model load
         self._check_pytorch_consistency()
 
-        if runtime_uses_isolation(config.runtime_mode):
-            return self._load_isolated_model(config, force_reload=force_reload)
-
-        self._clear_conflicting_isolated_models(config)
+        cache_key = self._generate_cache_key(config)
+        isolated = runtime_uses_isolation(config.runtime_mode)
+        # A cache hit can be the first use after another engine ran.
+        self.prepare_gpu(
+            config.engine_name, config.model_type, config.device, cache_key,
+            isolated=isolated, keep_aligner=keep_aligner,
+        )
+        if isolated:
+            return self._load_isolated_model(config, cache_key, force_reload=force_reload)
 
         # Apply transformers compatibility patches
         try:
@@ -141,9 +147,6 @@ class UnifiedModelInterface:
                 tts_suite_init._apply_transformers_patches_once()
         except ImportError:
             pass
-
-        # Generate unique cache key
-        cache_key = self._generate_cache_key(config)
 
         # Check if force reload is needed
         if force_reload:
@@ -194,8 +197,9 @@ class UnifiedModelInterface:
                 )
 
                 # Reload if device mismatch (handles both explicit devices and "auto" resolution)
-                if wrapper_device_resolved != target_device:
-                    wrapper.model_load(target_device)
+                needs_gpu = str(target_device).startswith("cuda") and not wrapper._is_loaded_on_gpu
+                if wrapper_device_resolved != target_device or needs_gpu:
+                    wrapper.model_load(target_device, _from_ensure_device=True)
                 return wrapper
 
         # Find appropriate factory
@@ -218,12 +222,7 @@ class UnifiedModelInterface:
 
         return wrapper
 
-    def _load_isolated_model(self, config: ModelLoadConfig, force_reload: bool = False) -> Any:
-        cache_key = self._generate_cache_key(config)
-
-        self._clear_conflicting_isolated_models(config)
-        self._clear_conflicting_embedded_models(config, keep_cache_key=cache_key)
-
+    def _load_isolated_model(self, config: ModelLoadConfig, cache_key: str, force_reload: bool = False) -> Any:
         if force_reload:
             self._remove_isolated_model(cache_key)
 
@@ -300,48 +299,51 @@ class UnifiedModelInterface:
         invalidate_all_caches()
         return True
 
-    def _clear_conflicting_isolated_models(self, config: ModelLoadConfig) -> None:
-        if config.model_type != "tts" or not str(config.device).startswith("cuda"):
+    def prepare_gpu(self, engine, model_type, device, cache_key, *, isolated=False, keep_aligner=True):
+        """Make room before creating, reusing or restoring a Suite speech model."""
+        speech_types = {"tts", "asr", "aligner"}
+        if model_type not in speech_types or not str(device).startswith("cuda"):
             return
 
-        keep_cache_key = self._generate_cache_key(config)
-        keys_to_remove = [
-            cache_key
-            for cache_key in list(self._isolated_model_cache.keys())
-            if "_tts_" in cache_key and cache_key != keep_cache_key
-        ]
-        if not keys_to_remove:
-            return
+        target = torch.device(device)
+        gpu = target.index if target.index is not None else torch.cuda.current_device()
 
-        print(
-            f"🗑️ Shutting down {len(keys_to_remove)} isolated runtime TTS model(s) "
-            f"before loading {config.engine_name}"
-        )
-        for cache_key in keys_to_remove:
-            self._remove_isolated_model(cache_key)
+        def conflicts(other_engine, other_type, other_device):
+            if other_type not in speech_types or not str(other_device).startswith("cuda"):
+                return False
+            index = torch.device(other_device).index
+            if (index if index is not None else torch.cuda.current_device()) != gpu:
+                return False
+            # Granite runs both models for each chunk. Qwen ASR's own aligner
+            # lives inside its ASR instance and is not a standalone companion.
+            granite = ("granite_asr", "asr")
+            aligner = ("qwen3_asr", "aligner")
+            requested, existing = (engine, model_type), (other_engine, other_type)
+            if requested == aligner and existing == granite:
+                return False
+            if requested == granite and existing == aligner:
+                return not keep_aligner
+            return True
 
-    def _clear_conflicting_embedded_models(self, config: ModelLoadConfig, keep_cache_key: Optional[str] = None) -> None:
-        if config.model_type != "tts" or not str(config.device).startswith("cuda"):
-            return
-
-        keys_to_remove = []
-        for cache_key, wrapper in list(tts_model_manager._model_cache.items()):
-            if wrapper.model_info.model_type != "tts":
+        for key, proxy in list(self._isolated_model_cache.items()):
+            if isolated and key == cache_key:
                 continue
-            if keep_cache_key is not None and cache_key == keep_cache_key:
+            if conflicts(proxy.config.engine_name, proxy.config.model_type, proxy.config.device):
+                print(f"🗑️ Closing {proxy.config.engine_name} {proxy.config.model_type} worker for {engine}")
+                self._remove_isolated_model(key)
+
+        for key, wrapper in list(tts_model_manager._model_cache.items()):
+            if not isolated and key == cache_key:
                 continue
-            keys_to_remove.append(cache_key)
+            info = wrapper.model_info
+            if not wrapper._is_loaded_on_gpu or not conflicts(info.engine, info.model_type, wrapper.current_device):
+                continue
+            if isolated and model_type == "tts" and info.model_type == "tts":
+                # Preserve permanent eviction for isolated TTS startup.
+                tts_model_manager.remove_model(key)
+            else:
+                tts_model_manager.offload_model(key)
 
-        if not keys_to_remove:
-            return
-
-        print(
-            f"🗑️ Unloading {len(keys_to_remove)} embedded TTS model(s) "
-            f"before starting isolated runtime for {config.engine_name}"
-        )
-        for cache_key in keys_to_remove:
-            tts_model_manager.remove_model(cache_key)
-    
     def unload_model(self, config: ModelLoadConfig) -> bool:
         """
         Unload a specific model.

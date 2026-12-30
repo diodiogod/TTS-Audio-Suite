@@ -95,6 +95,12 @@ class Qwen3ASRIsolatedProxy:
             return torch.float32
         return torch.float16
 
+    def _ensure_comfy_model_registration(self):
+        self.to(self.config.device)
+        tracked = getattr(self._comfy_model_management, "current_loaded_models", ())
+        if self._comfy_loaded_model not in tracked:
+            self._register_with_comfy_model_management()
+
     def _register_with_comfy_model_management(self) -> None:
         try:
             import comfy.model_management as model_management
@@ -298,6 +304,9 @@ class Qwen3ASRIsolatedProxy:
             ]
 
     def to(self, device):
+        # The CUDA allocations belong to the child. Restart lazily on device changes.
+        if str(device) != str(self.device) and self._initialized:
+            self.cleanup(unregister=False)
         self.device = str(device)
         self.current_device = self.device
         self.load_device = self.current_loaded_device()
@@ -307,7 +316,7 @@ class Qwen3ASRIsolatedProxy:
         return self
 
     def loaded_size(self) -> int:
-        return self._estimated_memory_size if str(self.device).startswith("cuda") else 0
+        return self._estimated_memory_size if self._initialized and str(self.device).startswith("cuda") else 0
 
     def model_size(self) -> int:
         return self._estimated_memory_size
@@ -319,7 +328,7 @@ class Qwen3ASRIsolatedProxy:
         return self._estimated_memory_size
 
     def model_offloaded_memory(self) -> int:
-        return 0 if str(self.device).startswith("cuda") else self._estimated_memory_size
+        return self._estimated_memory_size - self.loaded_size()
 
     def model_mmap_residency(self, free: bool = False) -> tuple[int, int]:
         return 0, self._estimated_memory_size
@@ -343,7 +352,7 @@ class Qwen3ASRIsolatedProxy:
         if isinstance(target, torch.dtype):
             self.dtype = target
         elif isinstance(target, torch.device):
-            self.device = str(target)
+            self.to(target)
 
     def current_loaded_device(self) -> torch.device:
         if str(self.device).startswith("cuda") and torch.cuda.is_available():
@@ -358,7 +367,7 @@ class Qwen3ASRIsolatedProxy:
         return self.partially_unload("cpu", ram_to_unload)
 
     def partially_unload(self, device: str, memory_to_free: int) -> int:
-        freed = self._estimated_memory_size if str(self.device).startswith("cuda") else 0
+        freed = self.loaded_size()
         self.cleanup(unregister=False)
         return freed
 

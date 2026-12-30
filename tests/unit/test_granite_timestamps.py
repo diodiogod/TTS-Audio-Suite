@@ -247,7 +247,7 @@ def test_diarization_fallback_warning():
         def transcribe(self, *args, **kwargs):
             return {"text": "hello", "language": "en"}
             
-    adapter._get_model = lambda: MockRuntime()
+    adapter._get_model = lambda *, use_aligner: MockRuntime()
     adapter._prepare_audio = lambda x: torch.zeros(16000)
     
     req = ASRRequest(
@@ -299,7 +299,7 @@ def test_diarization_qwen_realignment_transcribe():
                 MockAlignerItem("hi", 1.2, 1.4)
             ]]
 
-    adapter._get_model = lambda: MockRuntime()
+    adapter._get_model = lambda *, use_aligner: MockRuntime()
     adapter._get_forced_aligner = lambda: MockAligner()
     adapter._prepare_audio = lambda x: torch.zeros(16000)
     adapter._can_use_aligner = lambda *args: True

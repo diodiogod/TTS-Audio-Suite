@@ -19,47 +19,16 @@ class ComfyUITTSModelManager:
     def __init__(self):
         self._model_cache: Dict[str, ComfyUIModelWrapper] = {}
 
-    def _offload_conflicting_tts_models(self, engine: str, target_device: str, keep_model_key: Optional[str] = None) -> int:
-        """
-        Move conflicting GPU-resident TTS models to CPU before loading/moving another one.
+    def offload_model(self, key: str) -> None:
+        """Keep reusable models in RAM. Release engines that cannot be moved."""
+        wrapper = self._model_cache[key]
+        try:
+            wrapper.partially_unload("cpu", wrapper._memory_size)
+        except Exception as exc:
+            print(f"⚠️ Cannot offload {wrapper.model_info.engine}: {exc}")
+        if wrapper._is_loaded_on_gpu:
+            self.remove_model(key)
 
-        This keeps fresh load_model() behavior aligned with ensure_device(): if a new
-        TTS model wants CUDA, other cached TTS engines should not stay in VRAM.
-        """
-        if not str(target_device).startswith('cuda'):
-            return 0
-
-        models_to_offload = []
-        for cache_key, wrapper in list(self._model_cache.items()):
-            should_offload = (
-                wrapper.model_info.model_type == "tts" and
-                wrapper._is_loaded_on_gpu and
-                (wrapper.model_info.engine != engine or
-                 (keep_model_key is not None and cache_key != keep_model_key))
-            )
-            if should_offload:
-                models_to_offload.append((cache_key, wrapper))
-
-        if not models_to_offload:
-            return 0
-
-        print(f"🗑️ Moving {len(models_to_offload)} TTS model(s) to CPU to make room for {engine}")
-        for cache_key, wrapper in models_to_offload:
-            try:
-                wrapper.partially_unload('cpu', wrapper._memory_size)
-            except Exception as e:
-                print(f"⚠️ Failed to move {wrapper.model_info.engine} to CPU, removing instead: {e}")
-                self.remove_model(cache_key)
-
-        import torch
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-            torch.cuda.empty_cache()
-            import time
-            time.sleep(0.1)
-
-        return len(models_to_offload)
-        
     def load_model(self, 
                    model_factory_func, 
                    model_key: str,
@@ -82,7 +51,11 @@ class ComfyUITTSModelManager:
         Returns:
             ComfyUI-wrapped model
         """
-        # No more shadow storage - if model was destroyed, create completely fresh
+        # Legacy callers can bypass UnifiedModelInterface.load_model.
+        if "config" not in factory_kwargs and str(device).startswith("cuda"):
+            from utils.models.unified_model_interface import unified_model_interface
+            unified_model_interface.prepare_gpu(engine, model_type, device, model_key)
+
         # Check if already cached
         if model_key in self._model_cache and not force_reload:
             wrapper = self._model_cache[model_key]
@@ -163,25 +136,6 @@ class ComfyUITTSModelManager:
             else:
                 print(f"♻️ Reusing valid cached model: {model_type} ({engine})")
 
-                # Before loading to GPU, clear other models to make room
-                if wrapper.current_device != device and device != 'auto' and device.startswith('cuda'):
-                    # Clear models from different engines to free VRAM
-                    cached_models = list(self._model_cache.keys())
-                    models_to_clear = []
-
-                    for cache_key in cached_models:
-                        cached_wrapper = self._model_cache[cache_key]
-                        # Clear TTS models from different engines that are on GPU
-                        if (cached_wrapper.model_info.engine != engine and
-                            cached_wrapper.model_info.model_type == "tts" and
-                            cached_wrapper._is_loaded_on_gpu):
-                            models_to_clear.append(cache_key)
-
-                    if models_to_clear:
-                        print(f"🗑️ Clearing {len(models_to_clear)} TTS models to free VRAM for reused model")
-                        for key in models_to_clear:
-                            self.remove_model(key)
-
                 # Ensure model is loaded on correct device
                 if wrapper.current_device != device and device != 'auto':
                     wrapper.model_load(device)
@@ -256,9 +210,6 @@ class ComfyUITTSModelManager:
                 # Silently ignore memory management errors to avoid spam
                 pass
 
-        if model_type == "tts" and engine != "" and str(device).startswith('cuda'):
-            self._offload_conflicting_tts_models(engine, device, keep_model_key=model_key)
-        
         # Create the model
         # print(f"🔧 Creating new {model_type} model ({engine}) on {device} - fresh instance after cache invalidation")
         
@@ -283,6 +234,8 @@ class ComfyUITTSModelManager:
         
         # Calculate memory usage
         memory_size = ComfyUIModelWrapper.calculate_model_memory(model)
+        if engine == "qwen3_asr" and getattr(model, "forced_aligner", None) is not None:
+            memory_size += ComfyUIModelWrapper.calculate_model_memory(model.forced_aligner)
         
         # Create model info - for stateless wrappers, use a generic engine name to prevent CUDA graph handling
         actual_engine = engine
@@ -447,39 +400,23 @@ class ComfyUITTSModelManager:
         Returns:
             True if successful, False otherwise
         """
-        # Before moving to GPU, ALWAYS move other TTS models to CPU to free VRAM
-        # (Don't delete them - keep in cache for fast reload)
-        if target_device.startswith('cuda'):
-            cleared = self._offload_conflicting_tts_models(
-                engine_name,
-                target_device,
-                keep_model_key=model_cache_key,
-            )
-            if cleared:
-                print(f"✅ CLEARING COMPLETE: VRAM freed and ready for {engine_name}")
-
-        # Find the model for this engine
-        wrapper = None
-        if model_cache_key:
-            # If specific cache key provided, use it directly
-            wrapper = self._model_cache.get(model_cache_key)
-            if not wrapper:
-                print(f"⚠️ ensure_device: Specified model cache key not found: {model_cache_key[:60]}...")
-                return False
-        else:
-            # Fallback: find first model with matching engine (old behavior)
-            for cache_key, cached_wrapper in self._model_cache.items():
-                if cached_wrapper.model_info.engine == engine_name:
-                    wrapper = cached_wrapper
+        wrapper = self._model_cache.get(model_cache_key)
+        if model_cache_key is None:
+            for key, candidate in self._model_cache.items():
+                if candidate.model_info.engine == engine_name:
+                    model_cache_key, wrapper = key, candidate
                     break
+        if wrapper is None and model_cache_key is not None:
+            return False
+        if str(target_device).startswith("cuda"):
+            from utils.models.unified_model_interface import unified_model_interface
+            model_type = wrapper.model_info.model_type if wrapper else "tts"
+            unified_model_interface.prepare_gpu(engine_name, model_type, target_device, model_cache_key)
 
-            if not wrapper:
-                # Model not in unified cache - engine must be managing it itself
-                # We've already cleared other models, so return False to let engine handle movement
-                return False
-
-        # Check if already on target device
-        if wrapper.current_device == target_device:
+        if wrapper is None:
+            return False
+        needs_gpu = str(target_device).startswith("cuda") and not wrapper._is_loaded_on_gpu
+        if wrapper.current_device == target_device and not needs_gpu:
             return True
 
         # Move the model to target device
