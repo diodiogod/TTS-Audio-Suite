@@ -1,17 +1,17 @@
 # Video subtitles in ComfyUI
 
-[![Subtitle Effects beside a rendered Neon caption](media/video-subtitles/preview.jpg)](media/video-subtitles/walkthrough.mp4?raw=true)
+[![Subtitle Effects beside a rendered Neon caption](media/video-subtitles/preview.jpg)](https://youtu.be/d-Ij6r7PW6A)
 
-**[Watch or download the two-minute walkthrough](media/video-subtitles/walkthrough.mp4?raw=true)** · [English captions](media/video-subtitles/walkthrough.en.srt) · [Preset gallery](#motion-presets) · [Export options](#choose-an-output)
+**[Watch on YouTube (2 min)](https://youtu.be/d-Ij6r7PW6A)** · [Download MP4](media/video-subtitles/walkthrough.mp4?raw=true) · [English captions](media/video-subtitles/walkthrough.en.srt) · [Preset gallery](#motion-presets) · [Export options](#choose-an-output)
 
 | Time | In the walkthrough |
 | --- | --- |
-| 0:00 | Connect a video, import captions and play the result |
-| 0:20 | Compare plain subtitles and a karaoke sweep over the same speech |
-| 0:46 | Change background opacity, size, position and margins |
-| 1:04 | Compare six animation presets |
-| 1:34 | Change extrusion, finish and lighting |
-| 1:48 | Save editable subtitles, a switchable track or a finished video |
+| [0:00](https://youtu.be/d-Ij6r7PW6A?t=0) | Connect a video, import captions and play the result |
+| [0:20](https://youtu.be/d-Ij6r7PW6A?t=20) | Compare plain subtitles and a karaoke sweep over the same speech |
+| [0:46](https://youtu.be/d-Ij6r7PW6A?t=46) | Change background opacity, size, position and margins |
+| [1:04](https://youtu.be/d-Ij6r7PW6A?t=64) | Compare six animation presets |
+| [1:34](https://youtu.be/d-Ij6r7PW6A?t=94) | Change extrusion, finish and lighting |
+| [1:48](https://youtu.be/d-Ij6r7PW6A?t=108) | Save editable subtitles, a switchable track or a finished video |
 
 ## Try it without a model
 

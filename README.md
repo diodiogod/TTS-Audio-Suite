@@ -227,11 +227,11 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## 🎥 Demo Videos
 
 <div align="center">
-  <a href="docs/media/character-switching/walkthrough.mp4?raw=true">
-    <img src="docs/media/character-switching/preview.png" width="640" alt="The last train, a six-line dialogue with the active voice highlighted">
+  <a href="https://youtu.be/igeA0RDZzRA">
+    <img src="https://img.youtube.com/vi/igeA0RDZzRA/maxresdefault.jpg" width="640" alt="Character switching in ComfyUI with TTS Audio Suite">
   </a>
   <br>
-  <strong><a href="docs/media/character-switching/walkthrough.mp4?raw=true">▶ Two characters and a narrator in one TTS Text node (1:59)</a></strong>
+  <strong><a href="https://youtu.be/igeA0RDZzRA">▶ Character switching in ComfyUI · Create voices and switch languages (4:28)</a></strong>
   <br>
   <a href="docs/CHARACTER_SWITCHING_GUIDE.md">Illustrated guide</a> · <a href="docs/media/character-switching/dialogue.mp3?raw=true">Hear the scene (11s)</a> · <a href="example_workflows/Character%20Switching.json">Try the workflow</a>
 </div>
@@ -239,11 +239,11 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 <br>
 
 <div align="center">
-  <a href="docs/media/video-subtitles/walkthrough.mp4?raw=true">
-    <img src="docs/media/video-subtitles/preview.jpg" width="640" alt="ComfyUI Subtitle Effects and the rendered Neon preset">
+  <a href="https://youtu.be/d-Ij6r7PW6A">
+    <img src="https://img.youtube.com/vi/d-Ij6r7PW6A/maxresdefault.jpg" width="640" alt="Animated SRT subtitles in ComfyUI with TTS Audio Suite">
   </a>
   <br>
-  <strong><a href="docs/media/video-subtitles/walkthrough.mp4?raw=true">▶ Video subtitles in ComfyUI (2 min)</a></strong>
+  <strong><a href="https://youtu.be/d-Ij6r7PW6A">▶ Animated SRT subtitles in ComfyUI (2 min)</a></strong>
   <br>
   <a href="docs/VIDEO_SUBTITLES.md">Subtitle guide and animated examples</a> · <a href="example_workflows/Subtitle%20Effects.json">Try the workflow</a>
 </div>
@@ -346,7 +346,7 @@ Connect **Load Video** to **🎬 Preview Video + SRT Overlay** and run to previe
 
 Ordinary SRT works with estimated word timing. Connect matching ASR timestamps for closer sync. Save editable ASS, switchable MKV subtitles or a video with permanent captions.
 
-[Watch the walkthrough](docs/media/video-subtitles/walkthrough.mp4?raw=true) · [Compare all 10 presets](docs/VIDEO_SUBTITLES.md#motion-presets) · [Try the four-second workflow](example_workflows/Subtitle%20Effects.json)
+[Watch on YouTube](https://youtu.be/d-Ij6r7PW6A) · [Compare all 10 presets](docs/VIDEO_SUBTITLES.md#motion-presets) · [Try the four-second workflow](example_workflows/Subtitle%20Effects.json)
 
 </details>
 
@@ -556,9 +556,9 @@ VibeVoice and KugelAudio run directly in the suite's Transformers 5 main environ
 
 Use `[CharacterName]` tags in **TTS Text** or **TTS SRT** to switch between saved voices. Each new line starts with the narrator. The [example workflow](example_workflows/Character%20Switching.json) uses OmniVoice and three bundled recordings.
 
-[![The highlighted line follows the active speaker](docs/media/character-switching/dialogue.gif)](docs/media/character-switching/walkthrough.mp4?raw=true)
+[![The highlighted line follows the active speaker](docs/media/character-switching/dialogue.gif)](https://youtu.be/igeA0RDZzRA)
 
-[Hear one narrator](docs/media/character-switching/narrator.mp3?raw=true) · [Hear the full cast](docs/media/character-switching/dialogue.mp3?raw=true)
+[Watch on YouTube](https://youtu.be/igeA0RDZzRA) · [Hear one narrator](docs/media/character-switching/narrator.mp3?raw=true) · [Hear the full cast](docs/media/character-switching/dialogue.mp3?raw=true)
 
 * **Multi-Character Support**: Use `[CharacterName]` tags to switch between different voices
 * **Voice Folder Integration**: Organized character voice management system

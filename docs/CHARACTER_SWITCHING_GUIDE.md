@@ -2,12 +2,24 @@
 
 Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select character voices. This is shared TTS Audio Suite syntax; reference requirements, languages, and native multi-speaker modes depend on the selected engine.
 
-[![Character switching walkthrough with the current speaker highlighted](media/character-switching/preview.png)](media/character-switching/walkthrough.mp4?raw=true)
+[![Character switching walkthrough with the current speaker highlighted](media/character-switching/preview.png)](https://youtu.be/igeA0RDZzRA)
 
-**[Watch the walkthrough (1:59)](media/character-switching/walkthrough.mp4?raw=true)** · [English captions](media/character-switching/walkthrough.en.srt) · [Example workflow](../example_workflows/Character%20Switching.json)
+**[Watch on YouTube (4:28)](https://youtu.be/igeA0RDZzRA)** · [English captions](media/character-switching/full-walkthrough.en.srt) · [Example workflow](../example_workflows/Character%20Switching.json)
+
+| Time | In the walkthrough |
+| --- | --- |
+| [0:17](https://youtu.be/igeA0RDZzRA?t=17) | Connect OmniVoice and assign speakers with character tags |
+| [1:21](https://youtu.be/igeA0RDZzRA?t=81) | Preview a voice, trim the recording and edit its transcript |
+| [2:08](https://youtu.be/igeA0RDZzRA?t=128) | Check when the voice list and the engine need a transcript |
+| [2:27](https://youtu.be/igeA0RDZzRA?t=147) | Load your own recording and type or generate the transcript |
+| [2:58](https://youtu.be/igeA0RDZzRA?t=178) | Save a character and use the new voice in a script |
+| [3:27](https://youtu.be/igeA0RDZzRA?t=207) | Assign default languages and override one line |
+| [4:15](https://youtu.be/igeA0RDZzRA?t=255) | Use character tags in TTS SRT |
 
 <details>
 <summary>Follow along with the OmniVoice example and compare the voices</summary>
+
+[Download the short walkthrough (1:59)](media/character-switching/walkthrough.mp4?raw=true) · [Short version captions](media/character-switching/walkthrough.en.srt)
 
 [One narrator (4 seconds)](media/character-switching/narrator.mp3?raw=true) · [Full scene (11 seconds)](media/character-switching/dialogue.mp3?raw=true)
 
@@ -21,7 +33,11 @@ Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select characte
 
 ## Add character voices
 
-Save your voices under `ComfyUI/models/voices/`:
+To [create a voice in ComfyUI](https://youtu.be/igeA0RDZzRA?t=147), set **Character Voices** to `none` and connect **Load Audio** to `opt_audio_input`. Type the words in the recording or send the same audio to **ASR Transcribe** and check the result. Connect `opt_narrator` to **Save Character Voice**, enter a name and run the workflow. Saving requires a transcript.
+
+To edit a library voice, preview the recording and drag the waveform handles to trim it. Update the text to match the remaining speech. These edits stay in the workflow. Clearing the field restores the saved transcript when the node runs. Save under a new name to keep the edited version.
+
+To add files manually, save your voices under `ComfyUI/models/voices/`:
 
 ```text
 ComfyUI/models/voices/
@@ -37,7 +53,7 @@ ComfyUI/models/voices/
 
 The suite also searches `models/TTS/voices/`, bundled `voices_examples/`, and voice paths configured in `extra_model_paths.yaml`. Supported audio formats include WAV, MP3, FLAC, OGG, M4A, and AAC.
 
-You can create library voices with **Save Character Voice**, using the `opt_narrator` output from **Character Voices** or **Voice Designer**.
+The **Character Voices** picker needs a matching, nonempty text file. A tag can still find the recording without one if the engine accepts audio alone. **Voice Designer** can also feed **Save Character Voice** through `opt_narrator`.
 
 ## Set the narrator and write your script
 
@@ -81,10 +97,20 @@ Alternatively, place `#character_alias_map.txt` in a voice-library root. For exa
 
 ```text
 Alice = female_01, de
-Bob = male_01, en
+Bob = male_01, fr
 ```
 
-`[Alice]` then selects `female_01` with German as its default language; `[en:Alice]` overrides that language. The language field is optional. Alias Manager user overrides take priority over mappings loaded from files.
+[Hear the bundled aliases in the walkthrough](https://youtu.be/igeA0RDZzRA?t=221).
+
+```text
+[Alice] Guten Morgen!
+[Bob] Bonjour, Alice !
+[en:Alice] How are you today?
+```
+
+The first two lines inherit German for Alice and French for Bob from the alias map. The `en` prefix switches Alice to English for the last line only. Her default stays German.
+
+The language field is optional. Alias Manager user overrides take priority over mappings loaded from files.
 
 ## If the wrong voice speaks
 
