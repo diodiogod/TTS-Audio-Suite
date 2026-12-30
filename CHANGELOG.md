@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.8] - 2026-12-30
+
+### Fixed
+
+- ASR Transcribe now removes repeated phrases from the transcript and word timings when overlapping chunks capture the same speech. Without word timings, it compares the text at each join and keeps ambiguous short repetitions. Thanks to [@Honorllq](https://github.com/Honorllq) for the Qwen3 timing fix in [#410](https://github.com/diodiogod/TTS-Audio-Suite/pull/410) and [@drswoboda](https://github.com/drswoboda) for the recording in [#409](https://github.com/diodiogod/TTS-Audio-Suite/issues/409).
+
+### Changed
+
+- Qwen3 ASR, Granite, audio.cpp and GigaAM ONNX now share pause detection for Suite-managed chunks. Qwen3, Granite and audio.cpp use the configured overlap only when no suitable pause is found. GigaAM ONNX keeps its non-overlapping chunks.
+
 ## [6.3.7] - 2026-12-29
 
 ### Fixed
