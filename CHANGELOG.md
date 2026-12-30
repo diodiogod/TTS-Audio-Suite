@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.9] - 2026-12-30
+
+### Fixed
+
+- Switching between speech generation and transcription now frees GPU memory held by competing models, including Qwen3 ASR workers in Shared Runtime. Repeated requests for the same model can still reuse it on the GPU. Thanks to [@drswoboda](https://github.com/drswoboda) for reporting [#408](https://github.com/diodiogod/TTS-Audio-Suite/issues/408).
+- Granite keeps its forced aligner available across consecutive transcription jobs that need it and releases it when word alignment is disabled.
+- In Main Environment, Qwen3 ASR now moves the recognizer and its optional aligner together during offload and reload. The model manager no longer counts a failed CPU transfer as freed GPU memory.
+
 ## [6.3.8] - 2026-12-30
 
 ### Fixed
