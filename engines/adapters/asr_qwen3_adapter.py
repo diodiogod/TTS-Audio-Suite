@@ -9,45 +9,11 @@ import torch
 import torch.nn.functional as F
 import comfy.model_management as model_management
 import comfy.utils
-import time
 
 from engines.qwen3_asr.prompting import DEFAULT_TRANSLATE_INSTRUCTION_TEMPLATE
-from utils.asr.types import ASRRequest, ASRResult, ASRSegment, ASRWord
-
-
-def _trim_aligned_overlap(previous: List[ASRSegment], text: str, words: List[ASRWord]):
-    """Match a timed suffix to a prefix across a chunk boundary."""
-    if not previous or not words or not text or words[0].start >= previous[-1].end:
-        return text, words
-
-    # A phrase spoken again later must survive, even when the words are identical.
-    for count in range(min(len(previous), len(words)), 1, -1):
-        if previous[-count].end <= words[0].start:
-            continue
-        # Match the subtitle builder's default overlap threshold for the new phrase.
-        shared = min(previous[-1].end, words[count - 1].end) - max(previous[-count].start, words[0].start)
-        if shared < 0.6 * (words[count - 1].end - words[0].start):
-            continue
-        if not all(
-            left.text.casefold() == right.text.casefold()
-            and max(left.start, right.start) < min(left.end, right.end)
-            for left, right in zip(previous[-count:], words)
-        ):
-            continue
-
-        # Qwen strips punctuation and can split CJK characters. Locate the cut
-        # in the original text, keeping both outputs intact if alignment fails.
-        letters = [i for i, c in enumerate(text) if c.isalnum()]
-        aligned = ["".join(c for c in w.text if c.isalnum()) for w in words]
-        if not all(aligned) or "".join(text[i] for i in letters) != "".join(aligned):
-            break
-        if count == len(words):
-            return "", []
-        prefix_length = sum(len(token) for token in aligned[:count])
-        cut = letters[prefix_length - 1] + 1
-        return text[cut:].lstrip(" \t\r\n.,!?;:…。！？，、；："), words[count:]
-
-    return text, words
+from utils.asr.chunking import chunk_ranges, iter_chunks
+from utils.asr.chunk_merger import Transcript
+from utils.asr.types import ASRRequest, ASRResult, ASRWord
 
 
 class Qwen3ASREngineAdapter:
@@ -182,117 +148,32 @@ class Qwen3ASREngineAdapter:
             if translate_mode else ""
         )
 
-        chunk_size = int(req.chunk_size)
-        overlap = int(req.overlap)
-
-        segments: List[ASRSegment] = []
-        full_text_parts: List[str] = []
         wav_np = waveform.cpu().numpy()
-        total_samples = len(wav_np)
-        progress_bar = None
+        ranges = chunk_ranges(wav_np, sample_rate, req.chunk_size, req.overlap)
+        transcript = Transcript()
+        if getattr(model, "backend", None) == "transformers":
+            from utils.asr.progress_callback import ASRProgressStreamer
+            total_tokens = int(self.config.get("max_new_tokens", 256)) * len(ranges)
+            model._streamer_factory = lambda max_new_tokens, pb: ASRProgressStreamer(
+                max_new_tokens or total_tokens, pb, label="ASR",
+            )
+            model._progress_bar = comfy.utils.ProgressBar(total_tokens)
 
-        if chunk_size > 0:
-            chunk_samples = chunk_size * sample_rate
-            overlap_samples = overlap * sample_rate
-            step_samples = max(1, chunk_samples - overlap_samples)
-            num_chunks = max(1, int((total_samples - overlap_samples + step_samples - 1) / step_samples))
-
-            if getattr(model, "backend", None) == "transformers":
-                try:
-                    from utils.asr.progress_callback import ASRProgressStreamer
-                    total_tokens = int(self.config.get("max_new_tokens", 256)) * num_chunks
-                    progress_bar = comfy.utils.ProgressBar(total_tokens)
-                    model._streamer_factory = lambda max_new_tokens, pb: ASRProgressStreamer(
-                        max_new_tokens or int(self.config.get("max_new_tokens", 256)),
-                        pb,
-                        label="ASR",
-                    )
-                    model._progress_bar = progress_bar
-                except Exception:
-                    pass
-
-            # Chunk-level fallback progress (matches TTS-style console line)
-            chunk_progress_bar = comfy.utils.ProgressBar(num_chunks)
-            start_time = time.time()
-            last_print = 0.0
-
-            for i in range(num_chunks):
-                model_management.throw_exception_if_processing_interrupted()
-                start = i * step_samples
-                end = min(start + chunk_samples, total_samples)
-                chunk_np = wav_np[start:end]
-                results = model.transcribe(
-                    audio=[(chunk_np, sample_rate)],
-                    context=[context],
-                    language=language,
-                    return_time_stamps=return_ts,
-                )
-                res = results[0]
-                chunk_text = res.text
-                chunk_offset = start / sample_rate
-
-                if return_ts and hasattr(res, "time_stamps") and res.time_stamps:
-                    words = [
-                        ASRWord(start=ts.start_time + chunk_offset, end=ts.end_time + chunk_offset, text=ts.text)
-                        for ts in res.time_stamps
-                    ]
-                    if overlap > 0:
-                        chunk_text, words = _trim_aligned_overlap(segments, chunk_text, words)
-                    segments.extend(
-                        ASRSegment(start=w.start, end=w.end, text=w.text, words=[w]) for w in words
-                    )
-                full_text_parts.append(chunk_text)
-
-                try:
-                    chunk_progress_bar.update(1)
-                    now = time.time()
-                    if now - last_print >= 0.5 or (i + 1) == num_chunks:
-                        elapsed = now - start_time
-                        its = (i + 1) / elapsed if elapsed > 0 else 0.0
-                        eta = (num_chunks - (i + 1)) / its if its > 0 else 0.0
-                        bar_width = 12
-                        filled = int(((i + 1) / num_chunks) * bar_width)
-                        bar = f"[{'█' * filled}{'░' * (bar_width - filled)}]"
-                        print(f"\r   Progress: {bar} {i+1}/{num_chunks} | {its:.1f} it/s | {elapsed:.0f}s | ETA {eta:.0f}s", end="", flush=True)
-                        last_print = now
-                except Exception:
-                    pass
-
-            try:
-                elapsed = time.time() - start_time
-                avg = (num_chunks / elapsed) if elapsed > 0 else 0.0
-                print(f"\r   Complete: {num_chunks} chunks in {elapsed:.1f}s (avg {avg:.1f} it/s)" + " " * 20)
-            except Exception:
-                pass
-
-        else:
-            if getattr(model, "backend", None) == "transformers":
-                try:
-                    from utils.asr.progress_callback import ASRProgressStreamer
-                    total_tokens = int(self.config.get("max_new_tokens", 256))
-                    progress_bar = comfy.utils.ProgressBar(total_tokens)
-                    model._streamer_factory = lambda max_new_tokens, pb: ASRProgressStreamer(
-                        max_new_tokens or total_tokens,
-                        pb,
-                        label="ASR",
-                    )
-                    model._progress_bar = progress_bar
-                except Exception:
-                    pass
+        for chunk, offset, overlap in iter_chunks(wav_np, sample_rate, ranges):
             results = model.transcribe(
-                audio=[(wav_np, sample_rate)],
+                audio=[(chunk, sample_rate)],
                 context=[context],
                 language=language,
                 return_time_stamps=return_ts,
             )
             res = results[0]
-            full_text_parts.append(res.text)
-            if return_ts and hasattr(res, "time_stamps") and res.time_stamps:
-                for ts in res.time_stamps:
-                    word = ASRWord(start=ts.start_time, end=ts.end_time, text=ts.text)
-                    segments.append(ASRSegment(start=word.start, end=word.end, text=word.text, words=[word]))
+            stamps = getattr(res, "time_stamps", None) if return_ts else None
+            words = [
+                ASRWord(ts.start_time + offset, ts.end_time + offset, ts.text)
+                for ts in (stamps or [])
+            ]
+            transcript.add_words(res.text, words, overlap)
 
-        text = " ".join([t for t in full_text_parts if t]).strip()
         output_language = getattr(results[0], "language", None)
         if translate_mode:
             output_language = target_language
@@ -305,4 +186,4 @@ class Qwen3ASREngineAdapter:
             if notes:
                 raw["notes"] = notes
 
-        return ASRResult(text=text, language=output_language, segments=segments, raw=raw)
+        return ASRResult(text=transcript.text, language=output_language, segments=transcript.segments, raw=raw)

@@ -8,11 +8,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 import torch.nn.functional as F
 import comfy.model_management as model_management
-import comfy.utils
-import time
 import re
 
 from engines.granite_asr.prompting import DEFAULT_TRANSLATE_INSTRUCTION_TEMPLATE
+from utils.asr.chunking import chunk_ranges, iter_chunks
+from utils.asr.chunk_merger import Transcript
 from utils.asr.types import ASRRequest, ASRResult, ASRSegment, ASRWord
 
 
@@ -539,168 +539,47 @@ class GraniteASREngineAdapter:
         use_aligner = not use_native_timestamps and self._can_use_aligner(req, normalized_language, warnings)
         aligner = self._get_forced_aligner() if use_aligner else None
 
-        chunk_size = int(req.chunk_size)
-        overlap = int(req.overlap)
-        total_samples = len(wav_np)
-
-        segments: List[ASRSegment] = []
-        full_text_parts: List[str] = []
+        ranges = chunk_ranges(wav_np, sample_rate, req.chunk_size, req.overlap)
+        transcript = Transcript()
         output_language = normalized_language
-
-        if chunk_size > 0:
-            chunk_samples = chunk_size * sample_rate
-            overlap_samples = overlap * sample_rate
-            step_samples = max(1, chunk_samples - overlap_samples)
-            num_chunks = max(1, int((total_samples - overlap_samples + step_samples - 1) / step_samples))
-
-            chunk_progress_bar = comfy.utils.ProgressBar(num_chunks)
-            start_time = time.time()
-            last_print = 0.0
-
-            for i in range(num_chunks):
-                model_management.throw_exception_if_processing_interrupted()
-                start = i * step_samples
-                end = min(start + chunk_samples, total_samples)
-                chunk_np = wav_np[start:end]
-                text, detected_language = self._run_chunk(
-                    runtime,
-                    chunk_np,
-                    req,
-                    normalized_language,
-                    target_language,
-                    translate_instruction_override,
-                    timestamps=use_native_timestamps,
-                    diarization=diarization_requested,
-                )
-                if detected_language and not output_language:
-                    output_language = detected_language
-
-                if diarization_requested:
-                    chunk_offset = start / sample_rate
-                    parsed_text, chunk_segments = parse_granite_diarization(text, chunk_offset, len(chunk_np) / sample_rate)
-                    if parsed_text:
-                        full_text_parts.append(format_granite_diarization_segments(chunk_segments))
-                    
-                    if aligner is not None and parsed_text:
-                        aligner_language = self._resolve_aligner_language(normalized_language, parsed_text, notes)
-                        word_segments = self._align_words(
-                            aligner=aligner,
-                            chunk_audio=chunk_np,
-                            transcript=parsed_text,
-                            language=aligner_language,
-                            chunk_offset=chunk_offset,
-                            warnings=warnings,
-                        )
-                        aligned_words = [seg.words[0] for seg in word_segments if seg.words]
-                        remap_words_to_speaker_segments(chunk_segments, aligned_words)
-                        
-                    for seg in chunk_segments:
-                        if seg.speaker:
-                            seg.text = f"[{seg.speaker}] {seg.text}"
-                    
-                    segments.extend(chunk_segments)
-                elif use_native_timestamps:
-                    chunk_offset = start / sample_rate
-                    parsed_text, chunk_segments = parse_granite_native_timestamps(text, chunk_offset)
-                    if parsed_text:
-                        full_text_parts.append(parsed_text)
-                    segments.extend(chunk_segments)
-                else:
-                    if text:
-                        full_text_parts.append(text)
-                    if aligner is not None and text:
-                        aligner_language = self._resolve_aligner_language(normalized_language, text, notes)
-                        chunk_offset = start / sample_rate
-                        segments.extend(
-                            self._align_words(
-                                aligner=aligner,
-                                chunk_audio=chunk_np,
-                                transcript=text,
-                                language=aligner_language,
-                                chunk_offset=chunk_offset,
-                                warnings=warnings,
-                            )
-                        )
-
-                try:
-                    chunk_progress_bar.update(1)
-                    now = time.time()
-                    if now - last_print >= 0.5 or (i + 1) == num_chunks:
-                        elapsed = now - start_time
-                        its = (i + 1) / elapsed if elapsed > 0 else 0.0
-                        eta = (num_chunks - (i + 1)) / its if its > 0 else 0.0
-                        bar_width = 12
-                        filled = int(((i + 1) / num_chunks) * bar_width)
-                        bar = f"[{'█' * filled}{'░' * (bar_width - filled)}]"
-                        print(f"\r   Progress: {bar} {i+1}/{num_chunks} | {its:.1f} it/s | {elapsed:.0f}s | ETA {eta:.0f}s", end="", flush=True)
-                        last_print = now
-                except Exception:
-                    pass
-
-            try:
-                elapsed = time.time() - start_time
-                avg = (num_chunks / elapsed) if elapsed > 0 else 0.0
-                print(f"\r   Complete: {num_chunks} chunks in {elapsed:.1f}s (avg {avg:.1f} it/s)" + " " * 20)
-            except Exception:
-                pass
-        else:
+        for chunk, offset, overlap in iter_chunks(wav_np, sample_rate, ranges):
             text, detected_language = self._run_chunk(
-                runtime,
-                wav_np,
-                req,
-                normalized_language,
-                target_language,
-                translate_instruction_override,
-                timestamps=use_native_timestamps,
+                runtime, chunk, req, normalized_language, target_language,
+                translate_instruction_override, timestamps=use_native_timestamps,
                 diarization=diarization_requested,
             )
-            output_language = detected_language or output_language
+            if detected_language and (not output_language or not req.chunk_size):
+                output_language = detected_language
 
+            segments = []
             if diarization_requested:
-                parsed_text, chunk_segments = parse_granite_diarization(text, 0.0, len(wav_np) / sample_rate)
-                if parsed_text:
-                    full_text_parts.append(format_granite_diarization_segments(chunk_segments))
-                
-                if aligner is not None and parsed_text:
-                    aligner_language = self._resolve_aligner_language(normalized_language, parsed_text, notes)
-                    word_segments = self._align_words(
-                        aligner=aligner,
-                        chunk_audio=wav_np,
-                        transcript=parsed_text,
-                        language=aligner_language,
-                        chunk_offset=0.0,
-                        warnings=warnings,
-                    )
-                    aligned_words = [seg.words[0] for seg in word_segments if seg.words]
-                    remap_words_to_speaker_segments(chunk_segments, aligned_words)
-                    
-                for seg in chunk_segments:
-                    if seg.speaker:
-                        seg.text = f"[{seg.speaker}] {seg.text}"
-                
-                segments.extend(chunk_segments)
+                text, segments = parse_granite_diarization(text, offset, len(chunk) / sample_rate)
             elif use_native_timestamps:
-                parsed_text, chunk_segments = parse_granite_native_timestamps(text, 0.0)
-                if parsed_text:
-                    full_text_parts.append(parsed_text)
-                segments.extend(chunk_segments)
-            else:
-                if text:
-                    full_text_parts.append(text)
-                if aligner is not None and text:
-                    aligner_language = self._resolve_aligner_language(normalized_language, text, notes)
-                    segments.extend(
-                        self._align_words(
-                            aligner=aligner,
-                            chunk_audio=wav_np,
-                            transcript=text,
-                            language=aligner_language,
-                            chunk_offset=0.0,
-                            warnings=warnings,
-                        )
-                    )
+                text, segments = parse_granite_native_timestamps(text, offset)
 
-        text = " ".join(part for part in full_text_parts if part).strip()
+            if aligner is not None and text:
+                aligned = self._align_words(
+                    aligner=aligner, chunk_audio=chunk, transcript=text,
+                    language=self._resolve_aligner_language(normalized_language, text, notes),
+                    chunk_offset=offset, warnings=warnings,
+                )
+                if diarization_requested:
+                    remap_words_to_speaker_segments(segments, [s.words[0] for s in aligned if s.words])
+                else:
+                    segments = aligned
+            if diarization_requested:
+                transcript.add_turns(segments, overlap)
+            else:
+                transcript.add(text, segments, overlap)
+
+        segments = transcript.segments
+        text = transcript.text
+        if diarization_requested:
+            text = format_granite_diarization_segments(segments)
+            for segment in segments:
+                if segment.speaker:
+                    segment.text = f"[{segment.speaker}] {segment.text}"
+
         raw = None
         if warnings or notes:
             raw = {}

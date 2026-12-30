@@ -131,11 +131,11 @@ class UnifiedASRTranscribeNode(BaseChatterBoxNode):
                 }),
                 "chunk_size": ("INT", {
                     "default": 30, "min": 0, "max": 600, "step": 1,
-                    "tooltip": "Chunk size in seconds. 0 = no chunking (use for short audio only). GigaAM PyTorch splits long recordings using its native voice activity detector."
+                    "tooltip": "Maximum Suite chunk duration in seconds. Cuts prefer quiet pauses. 0 passes the entire recording to the engine, subject to its limits. GigaAM PyTorch uses native voice detection."
                 }),
                 "overlap": ("INT", {
                     "default": 2, "min": 0, "max": 30, "step": 1,
-                    "tooltip": "Overlap between chunks (seconds). Helps preserve words across chunk boundaries where supported. GigaAM does not use this setting."
+                    "tooltip": "Fallback overlap in seconds when no pause is found. Must be smaller than chunk size. Matching words are merged where possible. Ignored for native chunking and GigaAM."
                 }),
                 "enable_asr_cache": ("BOOLEAN", {
                     "default": True,

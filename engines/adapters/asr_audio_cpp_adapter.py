@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 from typing import Any, Dict, Iterable, Mapping, Optional
 
 import torch
 
+from utils.asr.chunking import chunk_ranges
+from utils.asr.chunk_merger import Transcript
 from utils.asr.types import ASRRequest, ASRResult, ASRSegment, ASRWord
 from utils.audio.processing import AudioProcessingUtils
 
@@ -109,88 +110,6 @@ def _waveform_3d(audio: Mapping[str, Any]) -> tuple[torch.Tensor, int]:
     if waveform.shape[-1] <= 0:
         raise ValueError("audio.cpp ASR input audio is empty")
     return waveform.detach().cpu(), sample_rate
-
-
-def _chunk_ranges(
-    total_samples: int,
-    sample_rate: int,
-    chunk_size: int,
-    overlap: int,
-) -> list[tuple[int, int]]:
-    if chunk_size <= 0:
-        return [(0, total_samples)]
-    if overlap < 0:
-        raise ValueError("ASR overlap must be zero or greater")
-    if overlap >= chunk_size:
-        raise ValueError("ASR overlap must be smaller than chunk_size")
-
-    chunk_samples = chunk_size * sample_rate
-    if total_samples <= chunk_samples:
-        return [(0, total_samples)]
-    step_samples = (chunk_size - overlap) * sample_rate
-    ranges = []
-    start = 0
-    while start < total_samples:
-        end = min(start + chunk_samples, total_samples)
-        ranges.append((start, end))
-        if end >= total_samples:
-            break
-        start += step_samples
-    return ranges
-
-
-def _normalized_token(value: str) -> str:
-    return re.sub(r"[^\w]+", "", value, flags=re.UNICODE).casefold()
-
-
-def _merge_transcript(parts: Iterable[str]) -> str:
-    merged: list[str] = []
-    for part in parts:
-        incoming = str(part or "").strip().split()
-        if not incoming:
-            continue
-        if not merged:
-            merged.extend(incoming)
-            continue
-        limit = min(len(merged), len(incoming), 80)
-        duplicate_count = 0
-        for size in range(limit, 0, -1):
-            left = [_normalized_token(token) for token in merged[-size:]]
-            right = [_normalized_token(token) for token in incoming[:size]]
-            if all(left) and left == right:
-                duplicate_count = size
-                break
-        merged.extend(incoming[duplicate_count:])
-    return " ".join(merged).strip()
-
-
-def _offset_words(
-    words: Iterable[ASRWord], offset: float, unique_after: Optional[float]
-) -> list[ASRWord]:
-    shifted = []
-    for word in words:
-        item = ASRWord(start=word.start + offset, end=word.end + offset, text=word.text)
-        if unique_after is not None and (item.start + item.end) / 2.0 < unique_after:
-            continue
-        shifted.append(item)
-    return shifted
-
-
-def _offset_segments(
-    segments: Iterable[ASRSegment], offset: float, unique_after: Optional[float]
-) -> list[ASRSegment]:
-    shifted = []
-    for segment in segments:
-        item = ASRSegment(
-            start=segment.start + offset,
-            end=segment.end + offset,
-            text=segment.text,
-            speaker=segment.speaker,
-        )
-        if unique_after is not None and (item.start + item.end) / 2.0 < unique_after:
-            continue
-        shifted.append(item)
-    return shifted
 
 
 def _seconds(value: Any, sample_rate: int) -> float:
@@ -313,8 +232,8 @@ class AudioCppASREngineAdapter:
         ranges = (
             [(0, waveform.shape[-1])]
             if native_diarization
-            else _chunk_ranges(
-                waveform.shape[-1], source_rate, int(req.chunk_size), int(req.overlap)
+            else chunk_ranges(
+                waveform[0].float().mean(dim=0).numpy(), source_rate, req.chunk_size, req.overlap
             )
         )
         session = _session(config)
@@ -359,8 +278,8 @@ class AudioCppASREngineAdapter:
         print(f"🎧 audio.cpp ASR: Transcribing with {display_family}...")
         if len(ranges) > 1:
             notes.append(
-                f"Suite-side ASR chunking used {len(ranges)} windows of "
-                f"{int(req.chunk_size)}s with {int(req.overlap)}s overlap."
+                f"Suite-side ASR chunking used {len(ranges)} windows of up to "
+                f"{int(req.chunk_size)}s with up to {int(req.overlap)}s overlap."
             )
             print(
                 f"🧩 audio.cpp ASR: {len(ranges)} chunks "
@@ -420,41 +339,39 @@ class AudioCppASREngineAdapter:
                     f"({chunk_chars} chars, RMS {chunk_rms:.4f}, peak {chunk_peak:.4f})"
                 )
 
-        words: list[ASRWord] = []
-        speaker_segments: list[ASRSegment] = []
-        plain_segments: list[ASRSegment] = []
-        overlap_seconds = float(req.overlap) if len(ranges) > 1 else 0.0
+        # Keep audio.cpp's existing single-word matching for text-only results.
+        transcript = Transcript(min_words=1)
+        turns = Transcript()
+        plain = Transcript(min_words=1)
         for index, ((start, _end), payload) in enumerate(zip(ranges, payloads)):
             offset = start / source_rate
-            unique_after = offset + overlap_seconds if index > 0 else None
-            words.extend(_offset_words(_words(payload, source_rate), offset, unique_after))
-            speaker_segments.extend(
-                _offset_segments(
-                    _speaker_segments(payload, source_rate), offset, unique_after
-                )
-            )
-            plain_segments.extend(
-                _offset_segments(_plain_segments(payload, source_rate), offset, unique_after)
-            )
+            overlap = (ranges[index - 1][1] - start) / source_rate if index else 0
+            words = _words(payload, source_rate)
+            speakers = _speaker_segments(payload, source_rate)
+            segments = _plain_segments(payload, source_rate)
+            for item in (*words, *speakers, *segments):
+                item.start += offset
+                item.end += offset
+            transcript.add_words(payload.get("text", ""), words, overlap)
+            _attach_words(speakers, words)
+            turns.add_turns(speakers, overlap)
+            plain.add_turns(segments, overlap)
 
+        speaker_segments = turns.segments
         if req.diarization and not speaker_segments:
             warnings.append(
                 f"audio.cpp {session_family or 'ASR model'} returned no speaker-attributed turns."
             )
         if req.diarization and speaker_segments:
             segments = speaker_segments
-            _attach_words(segments, words)
-        elif req.timestamps == "word" and words:
-            segments = [
-                ASRSegment(start=word.start, end=word.end, text=word.text, words=[word])
-                for word in words
-            ]
+        elif req.timestamps == "word" and transcript.segments:
+            segments = transcript.segments
         elif req.timestamps == "word" or req.diarization:
-            segments = plain_segments
+            segments = plain.segments
         else:
             segments = []
 
-        text = _merge_transcript(payload.get("text", "") for payload in payloads)
+        text = transcript.text
         if req.diarization and speaker_segments:
             text = " ".join(
                 f"[{segment.speaker}] {segment.text}" if segment.speaker else segment.text
@@ -463,7 +380,7 @@ class AudioCppASREngineAdapter:
             ).strip()
         if not text and speaker_segments:
             text = " ".join(segment.text for segment in speaker_segments if segment.text).strip()
-        if req.timestamps == "word" and not words:
+        if req.timestamps == "word" and not transcript.segments:
             warnings.append(f"audio.cpp {session_family or 'ASR model'} returned no word timestamps.")
         empty_chunks = sum(
             1 for payload in payloads if not str(payload.get("text", "")).strip()

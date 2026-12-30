@@ -12,6 +12,7 @@ from engines.gigaam_asr.runtime import (
     validate_precision,
 )
 from engines.gigaam_asr.v4_ctc import normalize_language as normalize_v4_language
+from utils.asr.chunking import chunk_ranges
 from utils.asr.types import ASRRequest, ASRResult
 
 
@@ -33,47 +34,6 @@ def _prepare_audio(audio):
 
         waveform = resample(waveform, orig_freq=sample_rate, new_freq=SAMPLE_RATE)
     return waveform.contiguous().numpy()
-
-
-def _pause_cut(audio, max_samples):
-    import numpy as np
-
-    frame_size = SAMPLE_RATE // 50
-    limit = min(audio.size, max_samples)
-    frame_count = limit // frame_size
-    frames = audio[:frame_count * frame_size].reshape(frame_count, frame_size)
-    power = np.mean(frames**2, axis=1)
-
-    # Preserve separate phrases when a sustained, nearly silent gap is available.
-    quiet = power < 0.0001**2
-    starts, ends = np.flatnonzero(np.diff(quiet, prepend=False, append=False)).reshape(-1, 2).T
-    centers = (starts + ends) * frame_size // 2
-    min_cut = min(5 * SAMPLE_RATE, max_samples // 2)
-    pauses = centers[(ends - starts >= 25) & (starts > 0) & (ends < frame_count) & (centers >= min_cut)]
-    if pauses.size:
-        return int(pauses[0])
-
-    # When a split is required, prefer a quieter 160 ms window near the limit.
-    search_frames = min(5 * SAMPLE_RATE, max_samples // 2) // frame_size
-    if audio.size > max_samples and search_frames >= 8:
-        quiet = power[-search_frames:] < 0.01**2
-        windows = np.lib.stride_tricks.sliding_window_view(quiet, 8).all(axis=1)
-        matches = np.flatnonzero(windows)
-        if matches.size:
-            return int((frame_count - search_frames + matches[-1] + 4) * frame_size)
-    return limit
-
-
-def _iter_audio_chunks(audio, max_samples):
-    if audio.size <= max_samples:
-        yield audio
-        return
-
-    start = 0
-    while start < audio.size:
-        end = start + _pause_cut(audio[start:], max_samples)
-        yield audio[start:end]
-        start = end
 
 
 def _pad_onnx_clip(clip):
@@ -192,11 +152,11 @@ class GigaAMASREngineAdapter:
         if req.chunk_size == 0 and audio.size > max_samples:
             raise ValueError("GigaAM clips are limited to 30 seconds. Set chunk_size to 1–30 to process longer audio.")
 
-        text = self._transcribe_chunks(audio, language, max_samples, precision)
+        text = self._transcribe_chunks(audio, language, max_seconds, precision)
         reported_language = None if is_ctc or language == "auto" else language
         return ASRResult(text=text, language=reported_language)
 
-    def _transcribe_chunks(self, audio, language, max_samples, precision):
+    def _transcribe_chunks(self, audio, language, max_seconds, precision):
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
         from utils.asr.progress_callback import ASRIterationProgress
@@ -206,7 +166,8 @@ class GigaAMASREngineAdapter:
         progress = ProgressBar(audio.size)
         processed_samples = 0
         with ASRIterationProgress("ONNX chunks") as console:
-            for chunk in _iter_audio_chunks(audio, max_samples):
+            for start, end in chunk_ranges(audio, SAMPLE_RATE, max_seconds, overlap=0):
+                chunk = audio[start:end]
                 throw_exception_if_processing_interrupted()
                 if chunk.any():
                     if model is None:
