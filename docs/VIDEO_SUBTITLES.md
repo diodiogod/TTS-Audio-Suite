@@ -15,13 +15,13 @@
 
 ## Try it without a model
 
-Download the [Subtitle Effects workflow](../example_workflows/Subtitle%20Effects.json), drag the JSON into ComfyUI and click **Run**. It creates a four-second silent clip with sample captions. The save node starts muted. No TTS model or input video is needed. Rendering styled subtitles requires **FFmpeg with libass**.
+Download the [Video Preview and Subtitles workflow](../example_workflows/Subtitle%20Effects.json), drag the JSON into ComfyUI and click **Run**. It creates a four-second silent clip with sample captions. The save node starts muted. No TTS model or input video is needed. Rendering styled subtitles requires **FFmpeg with libass**.
 
 1. In **Subtitle Style**, select **Karaoke**. Set **Opacity** to **0%** for text without a background box. Choose a bright highlight color and an outline around **2**.
 2. In **Subtitle Effects**, select **Typewriter** and click **Replay**. This shows a motion sample in the control panel.
 3. Click **Run** to see the rendered video in **Preview Video + SRT Overlay**. Change just the effect to **Wave** and run again to compare.
-
-For a simpler starting point, open [Preview Video and Subtitle Style](../example_workflows/Preview%20Video%20and%20Subtitle%20Style.json). To explore depth, use [Subtitle 3D Lettering](../example_workflows/Subtitle%203D%20Lettering.json).
+4. Open **Subtitle Style → 3D & depth** and choose **Gold** or **Chrome**. Run again to compare [3D lettering](#3d-lettering).
+5. For static captions, disconnect **Subtitle Effects** and turn off **highlight_words**. Clear the SRT text to preview the video without captions.
 
 ## Use your own video
 

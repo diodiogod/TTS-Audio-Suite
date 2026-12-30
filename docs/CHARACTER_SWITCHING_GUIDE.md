@@ -4,7 +4,7 @@ Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select characte
 
 [![Character switching walkthrough with the current speaker highlighted](media/character-switching/preview.png)](https://youtu.be/igeA0RDZzRA)
 
-**[Watch on YouTube (4:28)](https://youtu.be/igeA0RDZzRA)** · [English captions](media/character-switching/full-walkthrough.en.srt) · [Example workflow](../example_workflows/Character%20Switching.json)
+**[Watch on YouTube (4:28)](https://youtu.be/igeA0RDZzRA)** · [English captions](media/character-switching/full-walkthrough.en.srt) · [OmniVoice integration](../example_workflows/OmniVoice%20Engine%20Integration.json)
 
 | Time | In the walkthrough |
 | --- | --- |
@@ -22,6 +22,17 @@ Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select characte
 [Download the short walkthrough (1:59)](media/character-switching/walkthrough.mp4?raw=true) · [Short version captions](media/character-switching/walkthrough.en.srt)
 
 [One narrator (4 seconds)](media/character-switching/narrator.mp3?raw=true) · [Full scene (11 seconds)](media/character-switching/dialogue.mp3?raw=true)
+
+To reproduce the video in **TTS Text**, choose `female_02.wav` as the narrator and paste the following dialogue into the connected tag editor.
+
+```text
+The last train was about to leave.
+[female_01] Did you remember the tickets?
+[male_01] Of course. They're in my coat.
+[female_01] And where's your coat?
+There was a long pause.
+[male_01] On the train.
+```
 
 ![OmniVoice Engine connected to TTS Text and Preview Audio](../example_workflows/Character%20Switching.jpg)
 

@@ -233,7 +233,7 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
   <br>
   <strong><a href="https://youtu.be/igeA0RDZzRA">▶ Character switching in ComfyUI · Create voices and switch languages (4:28)</a></strong>
   <br>
-  <a href="docs/CHARACTER_SWITCHING_GUIDE.md">Illustrated guide</a> · <a href="docs/media/character-switching/dialogue.mp3?raw=true">Hear the scene (11s)</a> · <a href="example_workflows/Character%20Switching.json">Try the workflow</a>
+  <a href="docs/CHARACTER_SWITCHING_GUIDE.md">Illustrated guide</a> · <a href="docs/media/character-switching/dialogue.mp3?raw=true">Hear the scene (11s)</a> · <a href="example_workflows/OmniVoice%20Engine%20Integration.json">OmniVoice integration</a>
 </div>
 
 <br>
@@ -554,7 +554,7 @@ VibeVoice and KugelAudio run directly in the suite's Transformers 5 main environ
 <details>
 <summary><h3>Character and Narrator Switching</h3></summary>
 
-Use `[CharacterName]` tags in **TTS Text** or **TTS SRT** to switch between saved voices. Each new line starts with the narrator. The [example workflow](example_workflows/Character%20Switching.json) uses OmniVoice and three bundled recordings.
+Use `[CharacterName]` tags in **TTS Text** or **TTS SRT** to switch between saved voices. Each new line starts with the narrator. The [OmniVoice integration](example_workflows/OmniVoice%20Engine%20Integration.json) includes tagged dialogue.
 
 [![The highlighted line follows the active speaker](docs/media/character-switching/dialogue.gif)](https://youtu.be/igeA0RDZzRA)
 
@@ -1776,18 +1776,6 @@ Your support helps maintain and improve this project for the entire community!
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
 
-### 🎭 Character switching
-
-[Character Switching](example_workflows/Character%20Switching.json) — Run a short conversation with two speakers and a narrator using OmniVoice. [Follow the illustrated guide](docs/CHARACTER_SWITCHING_GUIDE.md) to add your own voices.
-
-### 🎬 Video subtitles
-
-Try a four-second clip without downloading a model or supplying a video. [Open the guide](docs/VIDEO_SUBTITLES.md) for timing and export options.
-
-* [Preview Video and Subtitle Style](example_workflows/Preview%20Video%20and%20Subtitle%20Style.json) — Position and style captions.
-* [Subtitle Effects](example_workflows/Subtitle%20Effects.json) — Compare ten motion presets.
-* [Subtitle 3D Lettering](example_workflows/Subtitle%203D%20Lettering.json) — Adjust depth, finish and lighting.
-
 ### ⚙️ Audio.cpp Integration
 
 | Workflow | Description | Features | Status | Files |
@@ -1808,6 +1796,7 @@ Try a four-second clip without downloading a model or supplying a video. [Open t
 
 | Workflow                               | Description                                                                                                   | Status               | Files                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **🎬 Video Preview and Subtitles** | Preview a four-second clip, [style and animate captions](docs/VIDEO_SUBTITLES.md), try 3D lettering and export ASS or MKV. No model or input video needed. | ✅ **New in v6.4** | [📁 JSON](example_workflows/Subtitle%20Effects.json) |
 | **🤐 Voice Cleaning**                  | Audio restoration & cleanup with dual tool pipeline                                                           | ✅ **New in v4.13**   | [📁 JSON](example_workflows/Voice%20Cleaning%20-%20🤐%20Noise%20or%20Vocal%20Removal%20+%20🤐%20Voice%20Fixer.json) |
 | **DramaBox LoRA 🎓 Model Training**    | DramaBox IC-LoRA training workflow from staged speech clips                                                   | ✅ **New**            | [📁 JSON](example_workflows/DramaBox%20LoRA%20🎓%20Model%20Training.json)                                           |
 | **VoxCPM2 LoRA 🎓 Model Training** | Train on a clip and transcript or JSONL, then compare the exported adapter | ✅ | [📁 JSON](example_workflows/VoxCPM2%20LoRA%20🎓%20Model%20Training.json) |

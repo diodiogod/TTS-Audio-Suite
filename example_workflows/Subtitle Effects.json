@@ -334,10 +334,10 @@
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "title": "Try the effects",
+      "title": "Preview, style and export",
       "properties": {},
       "widgets_values": [
-        "Run for a 4-second silent preview.\n\nPick a preset and click Replay for a motion sample. Run to apply the style and effects to the actual video.\n\nTiming comes from SRT. Connect ASR word timestamps to improve it.\n\nRight-click Preview Video to import SRT or ASS. ASS keeps its original effects.\n\nUnmute Save Subtitles to export editable ASS and a switchable MKV track. For a permanent burn-in, use Save Video."
+        "Run to preview a four-second clip. Clear the SRT to preview video only.\n\nSubtitle Style controls fonts, margins and 3D lettering. Try Gold under 3D & depth.\n\nPick a Subtitle Effects preset. Replay samples it here. Run applies it to the clip.\n\nRight-click Preview Video to import SRT or ASS.\n\nUnmute Save Subtitles for ASS or MKV. Use Save Video for burned-in captions."
       ],
       "color": "#432",
       "bgcolor": "#653"
