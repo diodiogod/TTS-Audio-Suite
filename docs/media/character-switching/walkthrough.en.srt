@@ -1,0 +1,161 @@
+1
+00:00:00,280 --> 00:00:02,857
+Listen to these two lines with just one voice.
+
+2
+00:00:03,760 --> 00:00:05,980
+Did you remember the tickets?
+
+3
+00:00:05,980 --> 00:00:08,030
+Of course. They're in my coat.
+
+4
+00:00:08,520 --> 00:00:09,870
+Now listen again.
+
+5
+00:00:09,870 --> 00:00:11,414
+This time, each speaker has a tag.
+
+6
+00:00:12,480 --> 00:00:14,200
+Did you remember the tickets?
+
+7
+00:00:14,200 --> 00:00:16,440
+Of course. They're in my coat.
+
+8
+00:00:16,920 --> 00:00:22,107
+Here's how to put both characters and a narrator
+in one script, using TTS Audio Suite.
+
+9
+00:00:23,080 --> 00:00:24,710
+Open the example workflow.
+
+10
+00:00:24,710 --> 00:00:29,389
+It connects OmniVoice to TTS Text, and sends the
+result to Preview Audio.
+
+11
+00:00:30,200 --> 00:00:31,590
+Start with the narrator.
+
+12
+00:00:31,590 --> 00:00:34,720
+This is the voice you'll hear on any line without
+a tag.
+
+13
+00:00:35,760 --> 00:00:38,940
+The example uses three voices that come with the
+suite.
+
+14
+00:00:38,940 --> 00:00:42,749
+Each tag is the name of an audio file, without
+its extension.
+
+15
+00:00:43,720 --> 00:00:48,010
+Put the name in square brackets before the words
+that character should say.
+
+16
+00:00:48,010 --> 00:00:50,645
+Repeat the tag whenever they start a new line.
+
+17
+00:00:52,040 --> 00:00:53,110
+Run the workflow.
+
+18
+00:00:53,110 --> 00:00:58,096
+Follow the highlighted lines and listen for the
+narrator returning near the end.
+
+19
+00:00:59,040 --> 00:01:01,440
+The last train was about to leave.
+
+20
+00:01:01,440 --> 00:01:03,160
+Did you remember the tickets?
+
+21
+00:01:03,160 --> 00:01:05,400
+Of course. They're in my coat.
+
+22
+00:01:05,400 --> 00:01:06,810
+And where's your coat?
+
+23
+00:01:06,810 --> 00:01:08,980
+There was a long pause.
+
+24
+00:01:08,980 --> 00:01:10,400
+On the train.
+
+25
+00:01:10,880 --> 00:01:12,560
+Notice the line about the pause.
+
+26
+00:01:12,560 --> 00:01:14,955
+It has no tag, so the narrator reads it.
+
+27
+00:01:15,865 --> 00:01:20,887
+To bring that same voice back in the middle of a
+line, use its file name as a tag.
+
+28
+00:01:21,360 --> 00:01:24,970
+For your own cast, save a clean recording in the
+voices folder.
+
+29
+00:01:24,970 --> 00:01:29,364
+If your engine needs a transcript, save the exact
+words alongside it.
+
+30
+00:01:30,480 --> 00:01:31,950
+Refresh the voice cache.
+
+31
+00:01:31,950 --> 00:01:35,049
+Now the file name is available as a character
+tag.
+
+32
+00:01:35,760 --> 00:01:37,730
+Prefer names like Alice and Bob?
+
+33
+00:01:37,730 --> 00:01:41,700
+Open the Character Alias Manager and point each
+name to a voice.
+
+34
+00:01:41,700 --> 00:01:44,354
+The original files can stay where they are.
+
+35
+00:01:45,720 --> 00:01:47,580
+The same tags work in TTS SRT.
+
+36
+00:01:47,580 --> 00:01:51,786
+Put them inside the subtitle text and leave the
+timestamps alone.
+
+37
+00:01:52,720 --> 00:01:57,914
+Try changing just one tag in the example, then
+run it again and listen to who answers.

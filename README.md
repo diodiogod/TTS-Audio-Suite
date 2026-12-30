@@ -227,6 +227,30 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## 🎥 Demo Videos
 
 <div align="center">
+  <a href="https://youtu.be/igeA0RDZzRA">
+    <img src="https://img.youtube.com/vi/igeA0RDZzRA/maxresdefault.jpg" width="640" alt="Character switching in ComfyUI with TTS Audio Suite">
+  </a>
+  <br>
+  <strong><a href="https://youtu.be/igeA0RDZzRA">▶ Character switching in ComfyUI · Create voices and switch languages (4:28)</a></strong>
+  <br>
+  <a href="docs/CHARACTER_SWITCHING_GUIDE.md">Illustrated guide</a> · <a href="docs/media/character-switching/dialogue.mp3?raw=true">Hear the scene (11s)</a> · <a href="example_workflows/Character%20Switching.json">Try the workflow</a>
+</div>
+
+<br>
+
+<div align="center">
+  <a href="https://youtu.be/d-Ij6r7PW6A">
+    <img src="https://img.youtube.com/vi/d-Ij6r7PW6A/maxresdefault.jpg" width="640" alt="Animated SRT subtitles in ComfyUI with TTS Audio Suite">
+  </a>
+  <br>
+  <strong><a href="https://youtu.be/d-Ij6r7PW6A">▶ Animated SRT subtitles in ComfyUI (2 min)</a></strong>
+  <br>
+  <a href="docs/VIDEO_SUBTITLES.md">Subtitle guide and animated examples</a> · <a href="example_workflows/Subtitle%20Effects.json">Try the workflow</a>
+</div>
+
+<br>
+
+<div align="center">
   <a href="https://youtu.be/aHz1mQ2bvEY">
     <img src="https://img.youtube.com/vi/aHz1mQ2bvEY/maxresdefault.jpg" width="400" alt="ChatterBox SRT Voice v3.2 - F5-TTS Integration & Features Overview">
   </a>
@@ -310,6 +334,19 @@ The **"ChatterBox SRT Voice TTS"** node allows TTS generation by processing SRT 
 * **Segment-Level Caching**: Only regenerates modified segments, significantly speeding up workflows
 
 For comprehensive technical information, refer to the [SRT_IMPLEMENTATION.md](docs/Dev%20reports/SRT_IMPLEMENTATION.md) file.
+
+</details>
+
+<details>
+<summary><h3>Preview Video + SRT Overlay, Subtitle Style and Subtitle Effects</h3></summary>
+
+[![Neon subtitle animation on a transparent background](docs/media/video-subtitles/neon.gif)](docs/VIDEO_SUBTITLES.md#motion-presets)
+
+Connect **Load Video** to **🎬 Preview Video + SRT Overlay** and run to preview without saving. Right-click the preview node to import SRT or ASS. For SRT, choose **Burn in** and connect **Subtitle Style** and **Subtitle Effects** to customize placement, 3D lettering and animation. Set background **Opacity** to **0%** to remove the box.
+
+Ordinary SRT works with estimated word timing. Connect matching ASR timestamps for closer sync. Save editable ASS, switchable MKV subtitles or a video with permanent captions.
+
+[Watch on YouTube](https://youtu.be/d-Ij6r7PW6A) · [Compare all 10 presets](docs/VIDEO_SUBTITLES.md#motion-presets) · [Try the four-second workflow](example_workflows/Subtitle%20Effects.json)
 
 </details>
 
@@ -517,7 +554,11 @@ VibeVoice and KugelAudio run directly in the suite's Transformers 5 main environ
 <details>
 <summary><h3>Character and Narrator Switching</h3></summary>
 
-Use shared `[CharacterName]` tags in TTS Text and TTS SRT to switch between saved voices. Engine and mode determine reference requirements and supported languages.
+Use `[CharacterName]` tags in **TTS Text** or **TTS SRT** to switch between saved voices. Each new line starts with the narrator. The [example workflow](example_workflows/Character%20Switching.json) uses OmniVoice and three bundled recordings.
+
+[![The highlighted line follows the active speaker](docs/media/character-switching/dialogue.gif)](https://youtu.be/igeA0RDZzRA)
+
+[Watch on YouTube](https://youtu.be/igeA0RDZzRA) · [Hear one narrator](docs/media/character-switching/narrator.mp3?raw=true) · [Hear the full cast](docs/media/character-switching/dialogue.mp3?raw=true)
 
 * **Multi-Character Support**: Use `[CharacterName]` tags to switch between different voices
 * **Voice Folder Integration**: Organized character voice management system
@@ -1734,6 +1775,18 @@ Your support helps maintain and improve this project for the entire community!
 ## 📁 Example Workflows
 
 **Ready-to-use ComfyUI workflows** - Download and drag into ComfyUI:
+
+### 🎭 Character switching
+
+[Character Switching](example_workflows/Character%20Switching.json) — Run a short conversation with two speakers and a narrator using OmniVoice. [Follow the illustrated guide](docs/CHARACTER_SWITCHING_GUIDE.md) to add your own voices.
+
+### 🎬 Video subtitles
+
+Try a four-second clip without downloading a model or supplying a video. [Open the guide](docs/VIDEO_SUBTITLES.md) for timing and export options.
+
+* [Preview Video and Subtitle Style](example_workflows/Preview%20Video%20and%20Subtitle%20Style.json) — Position and style captions.
+* [Subtitle Effects](example_workflows/Subtitle%20Effects.json) — Compare ten motion presets.
+* [Subtitle 3D Lettering](example_workflows/Subtitle%203D%20Lettering.json) — Adjust depth, finish and lighting.
 
 ### ⚙️ Audio.cpp Integration
 

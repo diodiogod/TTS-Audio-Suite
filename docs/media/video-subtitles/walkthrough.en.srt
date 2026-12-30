@@ -1,0 +1,162 @@
+1
+00:00:00,260 --> 00:00:04,060
+Here's how to add subtitles to a video in
+ComfyUI, using TTS Audio Suite.
+
+2
+00:00:04,780 --> 00:00:06,784
+Connect your video to the preview node.
+
+3
+00:00:06,784 --> 00:00:11,100
+Right click the node to import an SRT file, or
+paste the captions into the text box.
+
+4
+00:00:11,740 --> 00:00:15,431
+Connect Subtitle Style for appearance, and
+Subtitle Effects for motion.
+
+5
+00:00:15,431 --> 00:00:17,250
+Run the workflow to see the result.
+
+6
+00:00:20,060 --> 00:00:22,520
+First, listen to this clip with plain captions.
+
+7
+00:00:23,320 --> 00:00:25,010
+The water is almost still.
+
+8
+00:00:25,010 --> 00:00:26,570
+Beyond the small islands,
+
+9
+00:00:26,570 --> 00:00:29,110
+the mountains disappear into the clouds.
+
+10
+00:00:29,540 --> 00:00:30,806
+Now watch the same clip.
+
+11
+00:00:30,806 --> 00:00:32,810
+The green highlight follows the words.
+
+12
+00:00:33,320 --> 00:00:35,010
+The water is almost still.
+
+13
+00:00:35,010 --> 00:00:36,570
+Beyond the small islands,
+
+14
+00:00:36,570 --> 00:00:39,110
+the mountains disappear into the clouds.
+
+15
+00:00:39,660 --> 00:00:42,509
+With just an SRT file, the node estimates word
+timing.
+
+16
+00:00:42,509 --> 00:00:45,780
+For closer sync, connect word timestamps from a
+transcription.
+
+17
+00:00:46,620 --> 00:00:48,793
+For a solid background, raise the opacity.
+
+18
+00:00:48,793 --> 00:00:50,500
+Set it to zero to remove the box.
+
+19
+00:00:51,660 --> 00:00:53,489
+Let's change one setting at a time.
+
+20
+00:00:53,489 --> 00:00:56,780
+Increasing the font size makes the same caption
+easier to read.
+
+21
+00:00:57,620 --> 00:01:00,871
+Move the caption to the top, then increase the
+vertical margin.
+
+22
+00:01:00,871 --> 00:01:03,090
+Notice how it moves away from the top edge.
+
+23
+00:01:04,060 --> 00:01:06,227
+Next, choose a preset in Subtitle Effects.
+
+24
+00:01:06,227 --> 00:01:07,672
+Replay shows a quick sample.
+
+25
+00:01:07,672 --> 00:01:09,890
+Run the workflow to apply it to your video.
+
+26
+00:01:10,540 --> 00:01:12,740
+Typewriter reveals one letter at a time.
+
+27
+00:01:14,540 --> 00:01:16,620
+Wave moves the letters up and down.
+
+28
+00:01:18,540 --> 00:01:21,480
+Anime Opening slides the line up, then
+highlights each word.
+
+29
+00:01:22,540 --> 00:01:24,630
+Neon adds a glow around the letters.
+
+30
+00:01:26,540 --> 00:01:29,100
+Stardust adds particles and a dissolving exit.
+
+31
+00:01:30,540 --> 00:01:32,820
+Cinematic fades the whole line in and out.
+
+32
+00:01:34,540 --> 00:01:36,284
+Under 3D & depth, try Extruded.
+
+33
+00:01:36,284 --> 00:01:39,660
+The arrows change which way the sides of the
+letters extend.
+
+34
+00:01:41,100 --> 00:01:43,050
+Gold and Chrome change the finish.
+
+35
+00:01:44,590 --> 00:01:46,840
+Watch the reflections when we move the light.
+
+36
+00:01:48,340 --> 00:01:50,764
+To keep the captions editable, save an ASS file.
+
+37
+00:01:50,764 --> 00:01:53,340
+Choose MKV for a subtitle track you can switch
+off.
+
+38
+00:01:54,380 --> 00:01:58,780
+For permanent captions, select Burn in, then
+connect the video output to Save Video.

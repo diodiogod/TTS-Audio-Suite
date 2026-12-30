@@ -1,0 +1,484 @@
+{
+  "id": "8403f810-11dc-47fa-9292-27c213a26916",
+  "revision": 0,
+  "last_node_id": 7,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "EmptyImage",
+      "pos": [
+        30,
+        60
+      ],
+      "size": [
+        315,
+        158
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "batch_size",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color",
+          "name": "color",
+          "type": "INT",
+          "widget": {
+            "name": "color"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyImage"
+      },
+      "widgets_values": [
+        640,
+        360,
+        96,
+        1058880
+      ]
+    },
+    {
+      "id": 2,
+      "type": "CreateVideo",
+      "pos": [
+        445,
+        60
+      ],
+      "size": [
+        380,
+        110
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CreateVideo"
+      },
+      "widgets_values": [
+        24
+      ]
+    },
+    {
+      "id": 5,
+      "type": "TTSSubtitleOverlay",
+      "pos": [
+        925,
+        60
+      ],
+      "size": [
+        570,
+        662
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 2
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "subtitle_style",
+          "name": "subtitle_style",
+          "shape": 7,
+          "type": "TTS_SUBTITLE_STYLE",
+          "link": 3
+        },
+        {
+          "localized_name": "asr_timing_data",
+          "name": "asr_timing_data",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "subtitle_fx",
+          "name": "subtitle_fx",
+          "shape": 7,
+          "type": "TTS_SUBTITLE_FX",
+          "link": 4
+        },
+        {
+          "localized_name": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "delay_ms",
+          "name": "delay_ms",
+          "type": "INT",
+          "widget": {
+            "name": "delay_ms"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "highlight_words",
+          "name": "highlight_words",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "highlight_words"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "srt",
+          "name": "srt",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "srt"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "localized_name": "shifted_srt",
+          "name": "shifted_srt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "info",
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "ass",
+          "name": "ass",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "subtitle_export",
+          "name": "subtitle_export",
+          "type": "TTS_SUBTITLE_EXPORT",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TTSSubtitleOverlay"
+      },
+      "widgets_values": [
+        "Burn in",
+        0,
+        false,
+        "1\n00:00:00,000 --> 00:00:01,850\nThe train leaves at seven.\n\n2\n00:00:02,000 --> 00:00:03,900\nDo we have time for coffee?"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "TTSSaveSubtitles",
+      "pos": [
+        1560,
+        60
+      ],
+      "size": [
+        350,
+        130
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 2,
+      "inputs": [
+        {
+          "localized_name": "subtitle_export",
+          "name": "subtitle_export",
+          "type": "TTS_SUBTITLE_EXPORT",
+          "link": 5
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "saved_files",
+          "name": "saved_files",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TTSSaveSubtitles"
+      },
+      "widgets_values": [
+        "ASS + MKV",
+        "video/Subtitles"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "Note",
+      "pos": [
+        1560,
+        280
+      ],
+      "size": [
+        350,
+        300
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Try the effects",
+      "properties": {},
+      "widgets_values": [
+        "Run for a 4-second silent preview.\n\nPick a preset and click Replay for a motion sample. Run to apply the style and effects to the actual video.\n\nTiming comes from SRT. Connect ASR word timestamps to improve it.\n\nRight-click Preview Video to import SRT or ASS. ASS keeps its original effects.\n\nUnmute Save Subtitles to export editable ASS and a switchable MKV track. For a permanent burn-in, use Save Video."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 4,
+      "type": "TTSSubtitleEffects",
+      "pos": [
+        460,
+        267
+      ],
+      "size": [
+        390,
+        556
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "effects_json",
+          "name": "effects_json",
+          "type": "TTS_EFFECTS_EDITOR",
+          "widget": {
+            "name": "effects_json"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "subtitle_fx",
+          "name": "subtitle_fx",
+          "type": "TTS_SUBTITLE_FX",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TTSSubtitleEffects"
+      },
+      "widgets_values": [
+        "{\"entrance\":\"Slide up\",\"in_ms\":220,\"effect\":\"Karaoke sweep\",\"scale\":100,\"bounce\":22,\"glow\":55,\"double_outline\":false,\"gradient\":false,\"particles\":true,\"exit\":\"Fade\",\"out_ms\":180}"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "TTSSubtitleStyle",
+      "pos": [
+        30,
+        295
+      ],
+      "size": [
+        375,
+        510
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "style_json",
+          "name": "style_json",
+          "type": "TTS_STYLE_EDITOR",
+          "widget": {
+            "name": "style_json"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "subtitle_style",
+          "name": "subtitle_style",
+          "type": "TTS_SUBTITLE_STYLE",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TTSSubtitleStyle"
+      },
+      "widgets_values": [
+        "{\"font\":\"Arial\",\"font_size\":82,\"bold\":true,\"italic\":false,\"underline\":false,\"text_color\":\"#ffffff\",\"background_color\":\"#101820\",\"highlight_color\":\"#64ffcd\",\"background_opacity\":0.85,\"outline\":1.5,\"shadow\":0,\"position\":\"middle center\",\"horizontal_margin\":6,\"vertical_margin\":6}"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      0,
+      5,
+      0,
+      "VIDEO"
+    ],
+    [
+      3,
+      3,
+      0,
+      5,
+      2,
+      "TTS_SUBTITLE_STYLE"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      4,
+      "TTS_SUBTITLE_FX"
+    ],
+    [
+      5,
+      5,
+      4,
+      6,
+      0,
+      "TTS_SUBTITLE_EXPORT"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.84,
+      "offset": [
+        75,
+        150
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -1,0 +1,367 @@
+1
+00:00:00,280 --> 00:00:02,857
+Listen to these two lines with just one voice.
+
+2
+00:00:03,760 --> 00:00:05,980
+Did you remember the tickets?
+
+3
+00:00:05,980 --> 00:00:08,030
+Of course. They're in my coat.
+
+4
+00:00:08,520 --> 00:00:09,870
+Now listen again.
+
+5
+00:00:09,870 --> 00:00:11,414
+This time, each speaker has a tag.
+
+6
+00:00:12,480 --> 00:00:14,200
+Did you remember the tickets?
+
+7
+00:00:14,200 --> 00:00:16,440
+Of course. They're in my coat.
+
+8
+00:00:16,920 --> 00:00:22,107
+Here's how to put both characters and a narrator
+in one script, using TTS Audio Suite.
+
+9
+00:00:23,080 --> 00:00:24,710
+Open the example workflow.
+
+10
+00:00:24,710 --> 00:00:29,389
+It connects OmniVoice to TTS Text, and sends the
+result to Preview Audio.
+
+11
+00:00:30,200 --> 00:00:31,590
+Start with the narrator.
+
+12
+00:00:31,590 --> 00:00:34,720
+This is the voice you'll hear on any line without
+a tag.
+
+13
+00:00:35,760 --> 00:00:38,940
+The example uses three voices that come with the
+suite.
+
+14
+00:00:38,940 --> 00:00:42,749
+Each tag is the name of an audio file, without
+its extension.
+
+15
+00:00:43,720 --> 00:00:48,010
+Put the name in square brackets before the words
+that character should say.
+
+16
+00:00:48,010 --> 00:00:50,645
+Repeat the tag whenever they start a new line.
+
+17
+00:00:52,040 --> 00:00:53,110
+Run the workflow.
+
+18
+00:00:53,110 --> 00:00:58,096
+Follow the highlighted lines and listen for the
+narrator returning near the end.
+
+19
+00:00:59,040 --> 00:01:01,440
+The last train was about to leave.
+
+20
+00:01:01,440 --> 00:01:03,160
+Did you remember the tickets?
+
+21
+00:01:03,160 --> 00:01:05,400
+Of course. They're in my coat.
+
+22
+00:01:05,400 --> 00:01:06,810
+And where's your coat?
+
+23
+00:01:06,810 --> 00:01:08,980
+There was a long pause.
+
+24
+00:01:08,980 --> 00:01:10,400
+On the train.
+
+25
+00:01:10,880 --> 00:01:12,560
+Notice the line about the pause.
+
+26
+00:01:12,560 --> 00:01:14,955
+It has no tag, so the narrator reads it.
+
+27
+00:01:15,865 --> 00:01:20,887
+To bring that same voice back in the middle of a
+line, use its file name as a tag.
+
+28
+00:01:21,320 --> 00:01:24,244
+Now let's build a voice right inside ComfyUI.
+
+29
+00:01:24,244 --> 00:01:27,850
+Open Character Voices and choose a recording
+from the library.
+
+30
+00:01:28,400 --> 00:01:30,580
+Read the transcript as you listen.
+
+31
+00:01:30,580 --> 00:01:33,846
+For this character, let's keep just the first
+sentence.
+
+32
+00:01:34,400 --> 00:01:38,457
+Sometimes in life things can come across as
+rather odd or often peculiar.
+
+33
+00:01:38,457 --> 00:01:44,071
+A little like the way you decide to tune into
+other radio stations other than ours.
+
+34
+00:01:44,600 --> 00:01:47,683
+Drag the right edge of the selection back to
+the pause.
+
+35
+00:01:47,683 --> 00:01:48,815
+Then play it again.
+
+36
+00:01:49,360 --> 00:01:54,180
+Sometimes in life things can come across as
+rather odd or often peculiar.
+
+37
+00:01:54,720 --> 00:01:57,283
+Delete the words you cut from the recording.
+
+38
+00:01:57,283 --> 00:02:00,393
+The remaining text should match exactly what
+you just heard.
+
+39
+00:02:00,920 --> 00:02:03,112
+These edits stay in the workflow.
+
+40
+00:02:03,112 --> 00:02:07,487
+Clearing the whole field brings back the saved
+text when you run the node.
+
+41
+00:02:08,040 --> 00:02:11,914
+So why can a voice work in a tag, but be
+missing from this list?
+
+42
+00:02:12,440 --> 00:02:15,453
+The list needs a matching text file with
+content.
+
+43
+00:02:15,453 --> 00:02:18,862
+If both files exist, the reference file takes
+priority.
+
+44
+00:02:19,400 --> 00:02:23,822
+For voice cloning, OmniVoice and Fish Audio
+need the exact transcript.
+
+45
+00:02:23,822 --> 00:02:26,603
+ChatterBox and Zonos can use the audio alone.
+
+46
+00:02:27,160 --> 00:02:30,265
+To bring in your own recording, set the voice
+to none.
+
+47
+00:02:30,265 --> 00:02:33,772
+Connect Load Audio to the audio input on
+Character Voices.
+
+48
+00:02:34,320 --> 00:02:36,906
+Type what the speaker actually said here.
+
+49
+00:02:36,906 --> 00:02:41,404
+This is the transcript of your sample, not the
+new dialogue you want to generate.
+
+50
+00:02:41,960 --> 00:02:44,969
+For a longer recording, you can use speech
+recognition.
+
+51
+00:02:44,969 --> 00:02:48,883
+Send the same audio to the transcription node
+and connect an engine.
+
+52
+00:02:49,440 --> 00:02:54,602
+Check the result for mistakes, then copy the
+corrected text into Character Voices.
+
+53
+00:02:54,602 --> 00:02:57,292
+You can also connect the text output directly.
+
+54
+00:02:57,840 --> 00:03:01,848
+To keep the voice, connect the narrator output
+to Save Character Voice.
+
+55
+00:03:01,848 --> 00:03:04,946
+Give it a name, like RadioHost, and run the
+workflow.
+
+56
+00:03:05,480 --> 00:03:07,560
+Saving always needs a transcript.
+
+57
+00:03:07,560 --> 00:03:09,514
+Leave overwrite off to protect existing
+voices.
+
+58
+00:03:09,514 --> 00:03:13,477
+If the name is taken, the new one gets a
+number.
+
+59
+00:03:14,000 --> 00:03:16,544
+Use the saved name in square brackets.
+
+60
+00:03:16,544 --> 00:03:19,870
+To check the recording, refresh the voice list
+and select it.
+
+61
+00:03:20,400 --> 00:03:24,053
+Now let's hear our new character read a line
+that wasn't in the recording.
+
+62
+00:03:24,600 --> 00:03:27,120
+The last train leaves in five minutes.
+
+63
+00:03:27,640 --> 00:03:29,742
+Want a shorter name in your script?
+
+64
+00:03:29,742 --> 00:03:32,677
+Open the alias manager right from Character
+Voices.
+
+65
+00:03:33,200 --> 00:03:37,656
+An alias lets you give a voice a familiar name
+without renaming the file.
+
+66
+00:03:37,656 --> 00:03:40,836
+You can also set a default language for each
+character.
+
+67
+00:03:41,360 --> 00:03:42,694
+Look at these two entries.
+
+68
+00:03:42,694 --> 00:03:45,728
+Alice is already set to German, and Bob to
+French.
+
+69
+00:03:45,728 --> 00:03:48,425
+So the first two lines only need their names.
+
+70
+00:03:48,960 --> 00:03:51,680
+On the last line, the English tag
+
+71
+00:03:51,680 --> 00:03:54,147
+overrides Alice's German setting for that line
+alone.
+
+72
+00:03:54,147 --> 00:03:56,624
+Listen to the same voice switch languages.
+
+73
+00:03:57,160 --> 00:03:58,360
+Guten Morgen!
+
+74
+00:03:58,360 --> 00:04:00,160
+Bonjour, Alice !
+
+75
+00:04:00,160 --> 00:04:01,370
+How are you today?
+
+76
+00:04:01,920 --> 00:04:03,536
+OmniVoice changes a language setting.
+
+77
+00:04:03,536 --> 00:04:07,888
+Other engines may need to download a separate
+model for each language.
+
+78
+00:04:07,888 --> 00:04:11,373
+The tags don't translate the words, so write
+
+79
+00:04:11,373 --> 00:04:14,393
+each line in the language you want to hear.
+
+80
+00:04:14,960 --> 00:04:16,820
+The same tags work in TTS SRT.
+
+81
+00:04:16,820 --> 00:04:21,026
+Put them inside the subtitle text and leave the
+timestamps alone.
+
+82
+00:04:21,960 --> 00:04:27,154
+Try changing just one tag in the example, then
+run it again and listen to who answers.

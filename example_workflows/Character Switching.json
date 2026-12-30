@@ -1,0 +1,456 @@
+{
+  "id": "4157ec19-59b6-46ec-aad7-b7be659ae79c",
+  "revision": 0,
+  "last_node_id": 3,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "OmniVoiceEngineNode",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        390,
+        690
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model_variant",
+          "name": "model_variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_variant"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "device",
+          "name": "device",
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "language",
+          "name": "language",
+          "type": "STRING",
+          "widget": {
+            "name": "language"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "num_step",
+          "name": "num_step",
+          "type": "INT",
+          "widget": {
+            "name": "num_step"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "guidance_scale",
+          "name": "guidance_scale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance_scale"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "t_shift",
+          "name": "t_shift",
+          "type": "FLOAT",
+          "widget": {
+            "name": "t_shift"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed",
+          "name": "speed",
+          "type": "FLOAT",
+          "widget": {
+            "name": "speed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "duration",
+          "name": "duration",
+          "type": "FLOAT",
+          "widget": {
+            "name": "duration"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "dtype",
+          "name": "dtype",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "dtype"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "instruct",
+          "name": "instruct",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "instruct"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "layer_penalty_factor",
+          "name": "layer_penalty_factor",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "layer_penalty_factor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "position_temperature",
+          "name": "position_temperature",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "position_temperature"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "class_temperature",
+          "name": "class_temperature",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "class_temperature"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "denoise",
+          "name": "denoise",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "preprocess_prompt",
+          "name": "preprocess_prompt",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "preprocess_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "postprocess_output",
+          "name": "postprocess_output",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "postprocess_output"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio_chunk_duration",
+          "name": "audio_chunk_duration",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "audio_chunk_duration"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio_chunk_threshold",
+          "name": "audio_chunk_threshold",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "audio_chunk_threshold"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "mode",
+          "name": "mode",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "mode"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "TTS_engine",
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "OmniVoiceEngineNode"
+      },
+      "widgets_values": [
+        "OmniVoice",
+        "auto",
+        "English",
+        32,
+        2,
+        0.1,
+        1,
+        0,
+        "auto",
+        "",
+        5,
+        5,
+        0,
+        true,
+        true,
+        true,
+        15,
+        30,
+        "Text to Speech"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "UnifiedTTSTextNode",
+      "pos": [
+        478,
+        0
+      ],
+      "size": [
+        635,
+        575
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "TTS_engine",
+          "name": "TTS_engine",
+          "type": "TTS_ENGINE",
+          "link": 1
+        },
+        {
+          "localized_name": "opt_narrator",
+          "name": "opt_narrator",
+          "shape": 7,
+          "type": "*",
+          "link": null
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "narrator_voice",
+          "name": "narrator_voice",
+          "type": "COMBO",
+          "widget": {
+            "name": "narrator_voice"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enable_chunking",
+          "name": "enable_chunking",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enable_chunking"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "max_chars_per_chunk",
+          "name": "max_chars_per_chunk",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "max_chars_per_chunk"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chunk_combination_method",
+          "name": "chunk_combination_method",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "chunk_combination_method"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "silence_between_chunks_ms",
+          "name": "silence_between_chunks_ms",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "silence_between_chunks_ms"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "enable_audio_cache",
+          "name": "enable_audio_cache",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enable_audio_cache"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "batch_size",
+          "name": "batch_size",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "generation_info",
+          "name": "generation_info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UnifiedTTSTextNode"
+      },
+      "widgets_values": [
+        "The last train was about to leave.\n[female_01] Did you remember the tickets?\n[male_01] Of course. They're in my coat.\n[female_01] And where's your coat?\nThere was a long pause.\n[male_01] On the train.",
+        "voices_examples/female/female_02.wav",
+        42,
+        "fixed",
+        true,
+        400,
+        "auto",
+        100,
+        true,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PreviewAudio",
+      "pos": [
+        1200,
+        0
+      ],
+      "size": [
+        330,
+        180
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 2
+        },
+        {
+          "localized_name": "audioUI",
+          "name": "audioUI",
+          "type": "AUDIO_UI",
+          "widget": {
+            "name": "audioUI"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewAudio"
+      },
+      "widgets_values": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "TTS_ENGINE"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "AUDIO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.96,
+      "offset": [
+        120.83333333333334,
+        228.125
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -914,6 +914,19 @@ if STEP_AUDIO_EDITX_EDITOR_AVAILABLE:
     NODE_CLASS_MAPPINGS["StepAudioEditXAudioEditorNode"] = StepAudioEditXAudioEditorNode
     NODE_DISPLAY_NAME_MAPPINGS["StepAudioEditXAudioEditorNode"] = "🎨 Step Audio EditX - Audio Editor"
 
+try:
+    subtitle_overlay = load_node_module("subtitle_overlay_node", "video/subtitle_overlay_node.py")
+    NODE_CLASS_MAPPINGS["TTSSubtitleOverlay"] = subtitle_overlay.SubtitleOverlayNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleOverlay"] = "🎬 Preview Video + SRT Overlay"
+    NODE_CLASS_MAPPINGS["TTSSubtitleStyle"] = subtitle_overlay.SubtitleStyleNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleStyle"] = "🎨 Subtitle Style"
+    NODE_CLASS_MAPPINGS["TTSSubtitleEffects"] = subtitle_overlay.SubtitleEffectsNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSubtitleEffects"] = "✨ Subtitle Effects"
+    NODE_CLASS_MAPPINGS["TTSSaveSubtitles"] = subtitle_overlay.SaveSubtitleNode
+    NODE_DISPLAY_NAME_MAPPINGS["TTSSaveSubtitles"] = "💾 Save Subtitles (ASS / MKV)"
+except Exception as e:
+    print(f"❌ Subtitle Overlay failed: {e}")
+
 # Load video analysis nodes
 try:
     mouth_movement_module = load_node_module("mouth_movement_analyzer_node", "video/mouth_movement_analyzer_node.py")
