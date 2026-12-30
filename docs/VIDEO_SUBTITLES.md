@@ -1,8 +1,8 @@
 # Video subtitles in ComfyUI
 
-[![Subtitle Effects beside a rendered Neon caption](media/video-subtitles/preview.jpg)](https://youtu.be/d-Ij6r7PW6A)
+<a href="https://youtu.be/d-Ij6r7PW6A"><img src="https://img.youtube.com/vi/d-Ij6r7PW6A/maxresdefault.jpg" width="640" alt="Watch Animated SRT subtitles in ComfyUI on YouTube"></a>
 
-**[Watch on YouTube (2 min)](https://youtu.be/d-Ij6r7PW6A)** · [Download MP4](media/video-subtitles/walkthrough.mp4?raw=true) · [English captions](media/video-subtitles/walkthrough.en.srt) · [Preset gallery](#motion-presets) · [Export options](#choose-an-output)
+**[Watch on YouTube (2 min)](https://youtu.be/d-Ij6r7PW6A)** · [English captions](media/video-subtitles/walkthrough.en.srt) · [Preset gallery](#motion-presets) · [Export options](#choose-an-output)
 
 | Time | In the walkthrough |
 | --- | --- |

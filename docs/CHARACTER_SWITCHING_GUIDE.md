@@ -2,7 +2,7 @@
 
 Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select character voices. This is shared TTS Audio Suite syntax; reference requirements, languages, and native multi-speaker modes depend on the selected engine.
 
-[![Character switching walkthrough with the current speaker highlighted](media/character-switching/preview.png)](https://youtu.be/igeA0RDZzRA)
+<a href="https://youtu.be/igeA0RDZzRA"><img src="https://img.youtube.com/vi/igeA0RDZzRA/maxresdefault.jpg" width="640" alt="Watch Character switching in ComfyUI on YouTube"></a>
 
 **[Watch on YouTube (4:28)](https://youtu.be/igeA0RDZzRA)** · [English captions](media/character-switching/full-walkthrough.en.srt) · [OmniVoice integration](../example_workflows/OmniVoice%20Engine%20Integration.json)
 
@@ -18,8 +18,6 @@ Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select characte
 
 <details>
 <summary>Follow along with the OmniVoice example and compare the voices</summary>
-
-[Download the short walkthrough (1:59)](media/character-switching/walkthrough.mp4?raw=true) · [Short version captions](media/character-switching/walkthrough.en.srt)
 
 [One narrator (4 seconds)](media/character-switching/narrator.mp3?raw=true) · [Full scene (11 seconds)](media/character-switching/dialogue.mp3?raw=true)
 
