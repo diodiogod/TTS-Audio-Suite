@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.0] - 2026-12-30
+
+### Added
+
+- **Preview Video + SRT Overlay** plays a video in ComfyUI without saving it. Import SRT or ASS, adjust subtitle timing, and burn captions into the picture or add a selectable text track.
+- **Subtitle Style** and **Subtitle Effects** let you adjust fonts, colors, placement and margins, preview animations, and add karaoke highlights or 3D lettering. Ordinary SRT files work with estimated word and letter timing. Connect matching ASR word timestamps for closer synchronization.
+- **Save Subtitles (ASS / MKV)** exports an editable ASS script or a switchable subtitle track in an MKV. Long scripts show a short excerpt in text previews while exports retain the full timeline.
+- Follow the [animated subtitle walkthrough](https://youtu.be/d-Ij6r7PW6A) with the example workflows and preset gallery. The [character switching walkthrough](https://youtu.be/igeA0RDZzRA) includes an OmniVoice dialogue, voice trimming, transcript requirements and per-character language defaults.
+
 ## [6.3.9] - 2026-12-30
 
 ### Fixed
