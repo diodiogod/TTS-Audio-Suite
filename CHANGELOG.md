@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.2] - 2026-12-31
+
+### Fixed
+
+- Higgs Audio v3 no longer retains about 400 MB of VRAM per reload when using reference audio and Release TTS Models from RAM. Thanks to [@GitHubStig](https://github.com/GitHubStig) for tracking down the cause in [#391](https://github.com/diodiogod/TTS-Audio-Suite/issues/391).
+
 ## [6.4.1] - 2026-12-31
 
 ### Fixed

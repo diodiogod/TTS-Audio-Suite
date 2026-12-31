@@ -207,10 +207,17 @@ class HiggsAudioV3Engine:
             self.bundle.codec.model.to("cpu")
         except Exception:
             pass
-        self.bundle = None
+        self.release()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
     def release(self):
         """Drop the model and codec without first copying their weights to RAM."""
+        if self.bundle is None:
+            return
+        # Transformers caches the codec itself in the LRU key after reference encoding.
+        layers = getattr(self.bundle.codec.model, "_get_conv1d_layers", None)
+        clear_cache = getattr(layers, "cache_clear", None)
+        if callable(clear_cache):
+            clear_cache()
         self.bundle = None
