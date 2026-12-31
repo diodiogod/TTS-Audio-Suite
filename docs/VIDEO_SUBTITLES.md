@@ -1,5 +1,7 @@
 # Video subtitles in ComfyUI
 
+[All guides](HUB.md) · [Example workflows](../README.md#-example-workflows)
+
 <a href="https://youtu.be/d-Ij6r7PW6A"><img src="https://img.youtube.com/vi/d-Ij6r7PW6A/maxresdefault.jpg" width="640" alt="Watch Animated SRT subtitles in ComfyUI on YouTube"></a>
 
 **[Watch on YouTube (2 min)](https://youtu.be/d-Ij6r7PW6A)** · [English captions](media/video-subtitles/walkthrough.en.srt) · [Preset gallery](#motion-presets) · [Export options](#choose-an-output)

@@ -1,5 +1,7 @@
 # Character and Narrator Switching
 
+[All guides](HUB.md) · [Example workflows](../README.md#-example-workflows)
+
 Use `[Alice]` and `[Bob]` tags in **TTS Text** or **TTS SRT** to select character voices. This is shared TTS Audio Suite syntax; reference requirements, languages, and native multi-speaker modes depend on the selected engine.
 
 <a href="https://youtu.be/igeA0RDZzRA"><img src="https://img.youtube.com/vi/igeA0RDZzRA/maxresdefault.jpg" width="640" alt="Watch Character switching in ComfyUI on YouTube"></a>
