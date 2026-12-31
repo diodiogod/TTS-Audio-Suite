@@ -5,6 +5,7 @@ Common audio operations and processing functions
 
 import torch
 import torchaudio
+from io import BytesIO
 import tempfile
 import os
 import numpy as np
@@ -17,7 +18,7 @@ class AudioProcessingUtils:
     """
 
     @staticmethod
-    def safe_load_audio(audio_path: str) -> Tuple[torch.Tensor, int]:
+    def safe_load_audio(audio_path: Union[str, BytesIO]) -> Tuple[torch.Tensor, int]:
         """
         Load audio file with automatic fallback support.
 
@@ -28,7 +29,7 @@ class AudioProcessingUtils:
         4. scipy.io.wavfile as a last resort for plain WAV only
 
         Args:
-            audio_path: Path to audio file
+            audio_path: Audio file path or in-memory file
 
         Returns:
             (float32 waveform tensor, sample_rate)
@@ -36,18 +37,24 @@ class AudioProcessingUtils:
         Raises:
             Exception: If all loading methods fail
         """
+        def source():
+            # A failed decoder may have consumed part of the reference audio.
+            if isinstance(audio_path, BytesIO):
+                audio_path.seek(0)
+            return audio_path
+
         load_errors = []
 
         try:
             # Try torchaudio first (supports multiple formats)
-            waveform, sr = torchaudio.load(audio_path)
+            waveform, sr = torchaudio.load(source())
         except Exception as e:
             load_errors.append(f"torchaudio: {e}")
 
             try:
                 import soundfile as sf
 
-                waveform_np, sample_rate = sf.read(audio_path, always_2d=True, dtype="float32")
+                waveform_np, sample_rate = sf.read(source(), always_2d=True, dtype="float32")
                 waveform = torch.from_numpy(waveform_np).transpose(0, 1)
                 sr = int(sample_rate)
             except Exception as soundfile_error:
@@ -56,7 +63,7 @@ class AudioProcessingUtils:
                 try:
                     from utils.audio.librosa_fallback import safe_load as librosa_safe_load
 
-                    waveform_np, sample_rate = librosa_safe_load(audio_path, sr=None, mono=False)
+                    waveform_np, sample_rate = librosa_safe_load(source(), sr=None, mono=False)
                     waveform = torch.from_numpy(np.asarray(waveform_np, dtype=np.float32))
                     if waveform.ndim == 1:
                         waveform = waveform.unsqueeze(0)
@@ -67,7 +74,9 @@ class AudioProcessingUtils:
                     try:
                         # WAV-only fallback for environments where every richer decoder is broken.
                         from scipy.io import wavfile as scipy_wavfile
-                        sample_rate, waveform_np = scipy_wavfile.read(audio_path)
+                        sample_rate, waveform_np = scipy_wavfile.read(source())
+                        if not waveform_np.flags.writeable:
+                            waveform_np = waveform_np.copy()
                         waveform = torch.from_numpy(waveform_np)
                         if waveform.ndim == 1:
                             waveform = waveform.unsqueeze(0)

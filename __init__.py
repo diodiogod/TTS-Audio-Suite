@@ -132,7 +132,7 @@ if sys.version_info < (3, 13):
         print("⚠️ TTS Audio Suite: Numba JIT crash detected at startup — disabling JIT (NUMBA_DISABLE_JIT=1)")
 
 # TorchCodec note: Removed torchcodec dependency to eliminate FFmpeg system requirement
-# torchaudio.load() works fine with fallback backends (soundfile, scipy)
+# AudioProcessingUtils.safe_load_audio() provides decoder fallbacks on TorchAudio 2.9+.
 import warnings
 import sys
 import os

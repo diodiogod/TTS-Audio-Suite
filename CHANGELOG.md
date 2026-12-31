@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.1] - 2026-12-31
+
+### Fixed
+
+- Fish Audio S2 voice cloning can now load supported reference audio when TorchCodec is missing or fails to load. This fixes a case where TTS Text returned one second of silence.
+
+### Changed
+
+- The character switching and subtitle guides now link to YouTube walkthroughs. The examples use the OmniVoice integration and a single Subtitle Effects workflow.
+
 ## [6.4.0] - 2026-12-30
 
 ### Added

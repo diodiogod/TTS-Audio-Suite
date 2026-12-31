@@ -112,21 +112,16 @@ def _patch_fish_reference_loader_backend() -> None:
     so the old backend-selection code is stale and emits warnings.
     """
     import io
-    from pathlib import Path
-
-    import torch
     import torchaudio
     from fish_speech.inference_engine.reference_loader import ReferenceLoader
+    from utils.audio.processing import AudioProcessingUtils
 
     if getattr(ReferenceLoader, "_tts_suite_backend_patch_applied", False):
         return
 
     def load_audio_without_legacy_backend(self, reference_audio: bytes | str, sr: int):
-        if len(reference_audio) > 255 or not Path(reference_audio).exists():
-            audio_data = reference_audio
-            reference_audio = io.BytesIO(audio_data)
-
-        waveform, original_sr = torchaudio.load(reference_audio)
+        source = io.BytesIO(reference_audio) if isinstance(reference_audio, bytes) else reference_audio
+        waveform, original_sr = AudioProcessingUtils.safe_load_audio(source)
 
         if waveform.shape[0] > 1:
             waveform = torch.mean(waveform, dim=0, keepdim=True)
