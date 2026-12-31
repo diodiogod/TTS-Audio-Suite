@@ -227,6 +227,18 @@ Start with the **[New Engine Guide Hub](docs/New%20Engines%20Guides/README.md)**
 ## 🎥 Demo Videos
 
 <div align="center">
+  <a href="https://youtu.be/1SSkK3uTn6A">
+    <img src="https://img.youtube.com/vi/1SSkK3uTn6A/maxresdefault.jpg" width="640" alt="Multiline TTS Tag Editor in ComfyUI with TTS Audio Suite">
+  </a>
+  <br>
+  <strong><a href="https://youtu.be/1SSkK3uTn6A">▶ How to edit TTS scripts in ComfyUI · Voices, languages, emotions and SRT (12:49)</a></strong>
+  <br>
+  <a href="docs/MULTILINE_TTS_TAG_EDITOR_GUIDE.md">Illustrated guide</a> · <a href="https://youtu.be/1SSkK3uTn6A?t=465">Emotion steering</a> · <a href="https://youtu.be/1SSkK3uTn6A?t=667">SRT editing</a>
+</div>
+
+<br>
+
+<div align="center">
   <a href="https://youtu.be/igeA0RDZzRA">
     <img src="https://img.youtube.com/vi/igeA0RDZzRA/maxresdefault.jpg" width="640" alt="Character switching in ComfyUI with TTS Audio Suite">
   </a>
@@ -1285,6 +1297,10 @@ Use **📝 Text Normalization & Phonemization** under **TTS Audio Suite → Text
 
 <details>
 <summary><h3>Multiline TTS Tag Editor and Per-Segment Parameter Switching</h3></summary>
+
+[![Changing one speaker’s speed in the Multiline TTS Tag Editor](docs/media/tag-editor/speed.gif)](https://youtu.be/1SSkK3uTn6A?t=258)
+
+[Watch on YouTube (12:49)](https://youtu.be/1SSkK3uTn6A) · [Illustrated guide](docs/MULTILINE_TTS_TAG_EDITOR_GUIDE.md) · [English captions](docs/media/tag-editor/full-walkthrough.en.srt)
 
 **NEW in v4.12.0**: Fine-grained per-segment control over TTS generation parameters across all engines with an interactive tag editor!
 

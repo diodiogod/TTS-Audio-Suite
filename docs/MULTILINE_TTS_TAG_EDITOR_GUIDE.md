@@ -2,6 +2,21 @@
 
 This guide covers the practical user-facing workflow for the `🏷️ Multiline TTS Tag Editor` node.
 
+<a href="https://youtu.be/1SSkK3uTn6A"><img src="https://img.youtube.com/vi/1SSkK3uTn6A/maxresdefault.jpg" width="640" alt="Watch How to Edit TTS Scripts in ComfyUI on YouTube"></a>
+
+**[Watch on YouTube (12:49)](https://youtu.be/1SSkK3uTn6A)** · [English captions](media/tag-editor/full-walkthrough.en.srt)
+
+| Time | In the walkthrough |
+| --- | --- |
+| [0:00](https://youtu.be/1SSkK3uTn6A) | Connect the editor and switch languages with the globe |
+| [1:29](https://youtu.be/1SSkK3uTn6A?t=89) | Change one speaker or recast a role with Find/Replace |
+| [3:03](https://youtu.be/1SSkK3uTn6A?t=183) | Add pauses, format tags and validate the script |
+| [4:18](https://youtu.be/1SSkK3uTn6A?t=258) | Adjust one line’s speed and add a sigh with OmniVoice |
+| [6:06](https://youtu.be/1SSkK3uTn6A?t=366) | Write dialogue and stage directions with DramaBox |
+| [7:45](https://youtu.be/1SSkK3uTn6A?t=465) | Blend emotions in IndexTTS-2 and emphasize words in ZONOS3-Mini |
+| [9:42](https://youtu.be/1SSkK3uTn6A?t=582) | Reuse presets, restore a previous edit and browse the Library |
+| [11:07](https://youtu.be/1SSkK3uTn6A?t=667) | Retime, split and merge SRT cues |
+
 For related topics, also see:
 
 - [Character Switching Guide](CHARACTER_SWITCHING_GUIDE.md)
@@ -24,6 +39,8 @@ It supports:
 - Presets and edit history
 - SRT-aware highlighting and timing editing
 
+![The Multiline TTS Tag Editor sends its text to TTS Text, which connects to Preview Audio](media/tag-editor/workflow.png)
+
 ## Main Views
 
 The top bar includes four views:
@@ -32,6 +49,13 @@ The top bar includes four views:
 - `History` for restoring earlier snapshots
 - `Presets` for quick saved snippets or character setups
 - `Library` for built-in reference material
+
+<details>
+<summary>Insert a saved speaker tag with Alt+1</summary>
+
+![Inserting the language, speaker and seed from preset P1 at the start of a reply](media/tag-editor/preset.gif)
+
+</details>
 
 ## Basic Tag Editing
 
@@ -56,6 +80,30 @@ Useful behavior:
 - Keep pauses separate and before the tag they precede: `[pause:1s] [Alice|temperature:0.7]`
 - `Format` moves a pause nested with character or parameter parts into that standalone form
 - Presets can store either quick snippets or reusable speaker setups
+
+*Click the language code to change the language for one line.*
+
+![Selecting Brazil on the globe changes the first tag to pt-br while Alice remains the speaker](media/tag-editor/language.gif)
+
+<details>
+<summary>Change the speaker while keeping the language</summary>
+
+![Clicking Alice's name on the second line and selecting Bob keeps the English language code](media/tag-editor/speaker.gif)
+
+</details>
+
+<details>
+<summary>Adjust one line’s speed or blend emotions</summary>
+
+*OmniVoice — click the number in the speed tag to pick a new value.*
+
+![Changing Bob’s speed from 1 to 0.75](media/tag-editor/speed.gif)
+
+*IndexTTS-2 — click the vector tag to open the radar.*
+
+![Dragging the Happy and Surprised points updates the values in the vector tag](media/tag-editor/emotion.gif)
+
+</details>
 
 ## Inline Tags
 
@@ -98,6 +146,8 @@ OmniVoice examples:
 
 Use the dedicated inline tag controls in the sidebar when you do not want to type these by hand.
 
+![Selecting OmniVoice in Inline Tags and inserting a sigh before Alice’s first word](media/tag-editor/sigh.gif)
+
 The Step sound menu includes the original sounds plus the expanded sounds for the `2026-01-23` checkpoint: `inhale`, `exhale`, `laugh`, `chuckle`, `clears throat`, `snort`, `giggle`, `cough`, `breath`, `Surprise-yo`, `Question-ah`, `Question-en`, `Question-yi`, and `Question-oh`. Select `Step-Audio-EditX-2026-01-23` in the engine node to use these sounds. The `2025-11-28` checkpoint supports the original vocabulary; see the [checkpoint guide](STEP_AUDIO_EDITX_CHECKPOINTS.md).
 
 Validation, highlighting, and the tag-swap menu recognize these sounds. Names are case-insensitive, and `<clears_throat>` is accepted as an alias for `<clears throat>`. The insertion controls preserve the existing iteration syntax, such as `<giggle:2>`, and pipe combinations, such as `<giggle:2|emotion:happy>`. The emotion menu also includes `fear` and `humour`.
@@ -139,6 +189,8 @@ Modifiers:
 - Hold `Shift` while dragging start or end to move the neighboring cue boundary by the same delta and preserve the existing gap
 - Hold `Alt` while dragging for finer timing adjustment
 
+![Dragging the middle arrow moves both timestamps of cue 2 together and keeps its duration at four seconds](media/tag-editor/move-cue.gif)
+
 ### Merge Cues
 
 Sometimes TTS sounds better when two short subtitles are spoken as one longer chunk.
@@ -154,6 +206,13 @@ Merge behavior:
 - Keeps the second cue end time
 - Combines the text into one subtitle body
 - Renumbers the remaining cues
+
+<details>
+<summary>Watch Alt+click merge a question and reply</summary>
+
+![Alt-clicking cue 2 joins it with cue 3 and renumbers the following subtitle](media/tag-editor/merge.gif)
+
+</details>
 
 ### Split Cues
 
@@ -171,6 +230,8 @@ Split behavior:
 - Gives a small bias to the left side when the split happens after punctuation
 - Enforces a minimum duration for both resulting cues
 - Renumbers following cues
+
+![Placing the cursor before the reply and pressing Ctrl+Shift+Enter gives each speaker a separate cue](media/tag-editor/split.gif)
 
 ## Shortcuts
 

@@ -1,0 +1,1200 @@
+1
+00:00:00,360 --> 00:00:02,790
+One station announcement. Two languages.
+
+2
+00:00:02,790 --> 00:00:05,730
+And I want the same person to read both lines.
+
+3
+00:00:06,190 --> 00:00:10,500
+Here's how I'd set that up in the Multiline
+TTS Tag Editor, inside ComfyUI.
+
+4
+00:00:11,000 --> 00:00:13,180
+Start with a working speech workflow.
+
+5
+00:00:13,180 --> 00:00:16,480
+I'm using ChatterBox 23-Lang,
+
+6
+00:00:16,480 --> 00:00:19,890
+connected to the text-to-speech node, and then
+Preview Audio.
+
+7
+00:00:20,370 --> 00:00:22,910
+Now take the text output from the editor
+
+8
+00:00:22,910 --> 00:00:25,400
+and plug it into the text input here.
+
+9
+00:00:25,400 --> 00:00:28,110
+That's the only connection the editor needs.
+
+10
+00:00:28,530 --> 00:00:31,110
+I'm going to paste both versions of the
+announcement.
+
+11
+00:00:31,110 --> 00:00:33,260
+I wrote the translation myself.
+
+12
+00:00:33,260 --> 00:00:35,620
+The editor won't translate it for me.
+
+13
+00:00:36,110 --> 00:00:38,080
+If the script is hard to read,
+
+14
+00:00:38,080 --> 00:00:40,540
+hold Control and scroll over the text.
+
+15
+00:00:40,540 --> 00:00:42,730
+Notice how the letters get bigger,
+
+16
+00:00:42,730 --> 00:00:45,100
+while the rest of the workflow stays put.
+
+17
+00:00:45,700 --> 00:00:48,860
+Look at the first tag. Alice is the voice.
+
+18
+00:00:48,860 --> 00:00:52,340
+The two letters before the colon tell the
+engine to speak English.
+
+19
+00:00:52,740 --> 00:00:54,600
+That's right for the second line.
+
+20
+00:00:54,600 --> 00:00:56,500
+But the first one is in Portuguese.
+
+21
+00:00:56,500 --> 00:00:58,830
+Let's change just that line.
+
+22
+00:00:59,230 --> 00:01:01,830
+Click the language code inside the brackets.
+
+23
+00:01:01,830 --> 00:01:03,980
+As you move across the choices,
+
+24
+00:01:03,980 --> 00:01:06,820
+the globe shows you which language you're
+pointing at.
+
+25
+00:01:07,360 --> 00:01:09,990
+I'll choose Brazil. Watch the first tag.
+
+26
+00:01:09,990 --> 00:01:12,740
+The language changes, but Alice stays in
+place.
+
+27
+00:01:13,160 --> 00:01:15,470
+Language support varies by engine.
+
+28
+00:01:15,470 --> 00:01:18,350
+Test a short line with the voice you plan to
+use.
+
+29
+00:01:18,800 --> 00:01:21,420
+Let's run it and hear both lines together.
+
+30
+00:01:22,090 --> 00:01:23,450
+O trem sai às sete.
+
+31
+00:01:23,870 --> 00:01:25,170
+The train leaves at seven.
+
+32
+00:01:26,050 --> 00:01:29,270
+Now, what if the second line belongs to
+somebody else?
+
+33
+00:01:30,060 --> 00:01:31,790
+Let's give that line to Bob.
+
+34
+00:01:32,200 --> 00:01:35,550
+This time, click the name,
+just to the right of the colon.
+
+35
+00:01:35,960 --> 00:01:38,820
+These are the characters
+available in my installation.
+
+36
+00:01:38,820 --> 00:01:39,830
+I'll pick Bob.
+
+37
+00:01:40,240 --> 00:01:44,380
+The language is still English,
+and Alice still has the first line.
+
+38
+00:01:44,790 --> 00:01:46,790
+Here's a quick way to check the edit.
+
+39
+00:01:46,790 --> 00:01:48,810
+Ctrl+Z brings Alice back.
+
+40
+00:01:48,810 --> 00:01:50,880
+Ctrl+Y puts Bob in her place.
+
+41
+00:01:51,290 --> 00:01:54,090
+Listen for the change when
+we get to the English line.
+
+42
+00:01:54,990 --> 00:01:56,510
+O trem sai às sete.
+
+43
+00:01:56,720 --> 00:01:58,410
+The train leaves at seven.
+
+44
+00:01:59,330 --> 00:02:01,110
+That works for one line.
+
+45
+00:02:01,110 --> 00:02:03,230
+But what if you're
+halfway through a script,
+
+46
+00:02:03,230 --> 00:02:06,000
+and you want to recast an entire part?
+
+47
+00:02:06,410 --> 00:02:08,790
+Here, Alice asks Sam about the tickets.
+
+48
+00:02:08,790 --> 00:02:10,130
+Sam answers twice.
+
+49
+00:02:10,540 --> 00:02:13,120
+I want Bob to read both of Sam's lines.
+
+50
+00:02:13,120 --> 00:02:15,260
+But I still want Alice to call him Sam.
+
+51
+00:02:15,670 --> 00:02:17,050
+Open Find and Replace,
+
+52
+00:02:17,050 --> 00:02:20,160
+and watch what happens if I
+search for just the name.
+
+53
+00:02:20,570 --> 00:02:21,730
+Three matches.
+
+54
+00:02:21,730 --> 00:02:23,270
+Two are speaker tags.
+
+55
+00:02:23,270 --> 00:02:25,770
+The other one is a word
+Alice actually says.
+
+56
+00:02:26,180 --> 00:02:28,980
+So I'll search for the whole tag instead,
+
+57
+00:02:28,980 --> 00:02:31,940
+including the square brackets
+and the language code.
+
+58
+00:02:32,350 --> 00:02:34,590
+Now there are just two matches.
+
+59
+00:02:34,590 --> 00:02:36,260
+Those are the two lines we want.
+
+60
+00:02:36,670 --> 00:02:40,870
+In the second field, I'll put Bob's tag,
+with the same English prefix.
+
+61
+00:02:40,870 --> 00:02:42,550
+Then click Replace All.
+
+62
+00:02:42,960 --> 00:02:44,300
+Look at the first line.
+
+63
+00:02:44,300 --> 00:02:45,500
+It still says Sam.
+
+64
+00:02:45,500 --> 00:02:46,810
+Let's hear who answers.
+
+65
+00:02:47,710 --> 00:02:49,470
+Sam, did you get the tickets?
+
+66
+00:02:49,620 --> 00:02:50,920
+They’re in my bag.
+
+67
+00:02:51,000 --> 00:02:52,170
+Which platform?
+
+68
+00:02:52,280 --> 00:02:54,500
+Platform nine. We’d better run!
+
+69
+00:02:55,290 --> 00:02:57,190
+We've changed who's speaking.
+
+70
+00:02:57,190 --> 00:02:59,250
+Next, let's change the timing.
+
+71
+00:02:59,250 --> 00:03:02,620
+I want a beat between platform nine,
+and we'd better run.
+
+72
+00:03:03,383 --> 00:03:05,473
+Here's Bob's last line again.
+
+73
+00:03:05,943 --> 00:03:07,323
+Platform nine.
+
+74
+00:03:07,333 --> 00:03:08,313
+We’d better run!
+
+75
+00:03:08,883 --> 00:03:11,283
+I want him to read the platform number,
+
+76
+00:03:11,283 --> 00:03:14,283
+look up at the clock,
+and then realize they're late.
+
+77
+00:03:14,753 --> 00:03:18,343
+I’ll put the cursor just before
+“We’d better run” and press Enter.
+
+78
+00:03:18,813 --> 00:03:23,143
+That gives me room to work.
+The actual timing comes from a pause tag.
+
+79
+00:03:23,613 --> 00:03:26,021
+I'll type pause, a colon, and one second.
+
+80
+00:03:26,021 --> 00:03:29,333
+Then I'll put Bob's tag
+back in front of his words.
+
+81
+00:03:29,803 --> 00:03:33,693
+Let's play it from platform nine.
+Watch the gap in the waveform.
+
+82
+00:03:34,163 --> 00:03:35,543
+Platform nine.
+
+83
+00:03:36,623 --> 00:03:37,943
+We’d better run!
+
+84
+00:03:38,513 --> 00:03:41,033
+That's a little long
+for someone in a hurry.
+
+85
+00:03:41,033 --> 00:03:42,993
+Let's try 0.4 seconds.
+
+86
+00:03:43,463 --> 00:03:44,843
+Platform nine.
+
+87
+00:03:45,323 --> 00:03:46,643
+We’d better run!
+
+88
+00:03:47,213 --> 00:03:51,613
+Same words. Now the second thought
+comes almost on the heels of the first.
+
+89
+00:03:52,083 --> 00:03:56,033
+Here's a handy fix if you've already
+put the pause inside a character tag.
+
+90
+00:03:56,503 --> 00:03:58,445
+See that vertical bar after Bob?
+
+91
+00:03:58,445 --> 00:04:02,653
+That's where a voice setting can go.
+A pause needs its own brackets.
+
+92
+00:04:03,123 --> 00:04:06,398
+Click Format. The editor
+moves the pause out in front,
+
+93
+00:04:06,398 --> 00:04:08,363
+and keeps Bob with his line.
+
+94
+00:04:08,833 --> 00:04:11,773
+Validate checks the tags
+against the selected engine.
+
+95
+00:04:11,773 --> 00:04:14,713
+You'll still want to
+listen for the timing.
+
+96
+00:04:15,183 --> 00:04:17,683
+What if Bob needs to speak faster, too?
+
+97
+00:04:18,500 --> 00:04:21,323
+For this example,
+I've switched to OmniVoice.
+
+98
+00:04:21,323 --> 00:04:24,550
+It supports a speed setting
+for individual lines.
+
+99
+00:04:25,020 --> 00:04:29,800
+Alice asks how much time they have.
+Listen to Bob's answer at normal speed.
+
+100
+00:04:30,590 --> 00:04:32,110
+How much time do we have?
+
+101
+00:04:32,180 --> 00:04:34,420
+The train leaves in two minutes.
+
+102
+00:04:34,470 --> 00:04:35,700
+Then let us go!
+
+103
+00:04:36,190 --> 00:04:38,670
+Open Parameters. Put the
+cursor inside Bob's tag.
+
+104
+00:04:38,670 --> 00:04:43,010
+If it's in the middle of a word,
+the editor can split that word.
+
+105
+00:04:43,480 --> 00:04:47,320
+Choose Speed. I'll leave the slider
+at one and click Add to Tag.
+
+106
+00:04:47,790 --> 00:04:50,301
+See how speed sits inside the brackets,
+
+107
+00:04:50,301 --> 00:04:53,170
+separated from Bob's
+name by a vertical bar?
+
+108
+00:04:53,640 --> 00:04:56,305
+Click the number to see
+the available shortcuts.
+
+109
+00:04:56,305 --> 00:04:58,970
+Let's go down to 0.75.
+
+110
+00:04:59,440 --> 00:05:02,430
+The train leaves in two minutes.
+
+111
+00:05:02,900 --> 00:05:06,290
+Now click that same value
+and try 1.25.
+
+112
+00:05:06,760 --> 00:05:10,470
+Listen to the whole exchange.
+Only Bob has a speed setting.
+
+113
+00:05:11,260 --> 00:05:12,780
+How much time do we have?
+
+114
+00:05:12,850 --> 00:05:14,700
+The train leaves in two minutes.
+
+115
+00:05:14,750 --> 00:05:15,970
+Then let us go!
+
+116
+00:05:16,460 --> 00:05:20,790
+Click the word speed instead,
+and you get a menu of parameter names.
+
+117
+00:05:21,260 --> 00:05:23,756
+I'll leave speed alone,
+open the number again,
+
+118
+00:05:23,756 --> 00:05:25,940
+and click the cross to remove it.
+
+119
+00:05:26,410 --> 00:05:28,850
+Bob's name and language are still there.
+
+120
+00:05:29,320 --> 00:05:31,619
+There's another way to
+change a performance.
+
+121
+00:05:31,619 --> 00:05:33,590
+Let's say they missed the train.
+
+122
+00:05:34,060 --> 00:05:36,130
+Here's Alice, with just the words.
+
+123
+00:05:36,600 --> 00:05:37,920
+We missed the train.
+
+124
+00:05:38,390 --> 00:05:42,470
+Now open Inline Tags, and choose
+OmniVoice from the engine list.
+
+125
+00:05:42,940 --> 00:05:45,124
+I’ll choose “sigh,” place the cursor
+
+126
+00:05:45,124 --> 00:05:47,620
+just before the first word,
+and add the tag.
+
+127
+00:05:48,090 --> 00:05:51,410
+This time, listen to what
+happens before she speaks.
+
+128
+00:05:51,880 --> 00:05:53,800
+[sighs] We missed the train.
+
+129
+00:05:54,270 --> 00:05:56,152
+Speed belongs inside the speaker tag.
+
+130
+00:05:56,152 --> 00:06:00,230
+The sigh goes right into the dialogue,
+where you want to hear it.
+
+131
+00:06:00,700 --> 00:06:02,982
+The choices here depend on the engine,
+
+132
+00:06:02,982 --> 00:06:05,590
+so make sure the menu
+matches your workflow.
+
+133
+00:06:06,417 --> 00:06:07,867
+We missed the train.
+
+134
+00:06:07,867 --> 00:06:11,687
+Which words should the actor say,
+and which words are directions?
+
+135
+00:06:12,157 --> 00:06:15,697
+With DramaBox, you can write
+both in the same paragraph.
+
+136
+00:06:16,167 --> 00:06:18,567
+Start with a direction. “She whispers.”
+
+137
+00:06:18,567 --> 00:06:21,297
+Then put the words you
+want spoken in quotes.
+
+138
+00:06:21,767 --> 00:06:24,917
+Watch what happens when I
+close the quotation marks.
+
+139
+00:06:24,917 --> 00:06:26,997
+The dialogue changes color.
+
+140
+00:06:27,467 --> 00:06:29,837
+That highlighting comes from the editor.
+
+141
+00:06:29,837 --> 00:06:32,877
+DramaBox is what interprets the direction.
+
+142
+00:06:33,347 --> 00:06:36,957
+Halfway through the scene,
+she figures out what went wrong.
+
+143
+00:06:37,427 --> 00:06:40,697
+I'll add an action,
+then a second piece of dialogue.
+
+144
+00:06:40,697 --> 00:06:43,147
+“I was looking at yesterday’s timetable!”
+
+145
+00:06:43,617 --> 00:06:46,197
+See how the text wraps onto three rows?
+
+146
+00:06:46,197 --> 00:06:48,317
+There's still only one line number.
+
+147
+00:06:48,787 --> 00:06:51,797
+If I press Enter,
+the suite starts a new segment.
+
+148
+00:06:51,797 --> 00:06:55,637
+Keep the action and dialogue
+together for one continuous take.
+
+149
+00:06:56,107 --> 00:06:58,707
+When Bob gets the punch line instead,
+
+150
+00:06:58,707 --> 00:07:01,417
+give him his own line and
+his own character tag.
+
+151
+00:07:01,887 --> 00:07:04,997
+For a script you've already written,
+there's a shortcut.
+
+152
+00:07:04,997 --> 00:07:08,287
+Look at the prompt template
+on the DramaBox engine.
+
+153
+00:07:08,757 --> 00:07:12,467
+The part inside the braces stands
+for the text of the segment.
+
+154
+00:07:12,467 --> 00:07:16,387
+The quotes around it make plain
+lines into dialogue by default.
+
+155
+00:07:16,857 --> 00:07:19,647
+Let's give just the first
+line a different reading.
+
+156
+00:07:19,647 --> 00:07:22,757
+Open Parameters,
+and choose Prompt Template.
+
+157
+00:07:23,227 --> 00:07:25,787
+I'll change the direction to she whispers,
+
+158
+00:07:25,787 --> 00:07:28,467
+keeping the placeholder inside the quotes.
+
+159
+00:07:28,937 --> 00:07:33,017
+Put the cursor inside Alice's first tag,
+then click Add to Tag.
+
+160
+00:07:33,487 --> 00:07:36,487
+The editor puts the template
+right beside her name.
+
+161
+00:07:36,487 --> 00:07:39,287
+The next line goes back
+to the engine setting.
+
+162
+00:07:39,757 --> 00:07:41,577
+Now let's look at two engines
+
+163
+00:07:41,577 --> 00:07:44,807
+that let you adjust the strength
+of an emotion directly.
+
+164
+00:07:45,633 --> 00:07:48,593
+Good news. There's another
+train in ten minutes.
+
+165
+00:07:48,593 --> 00:07:50,763
+How relieved should that sound?
+
+166
+00:07:51,233 --> 00:07:52,833
+In Parameters, find Steering Engine.
+
+167
+00:07:52,833 --> 00:07:55,523
+I'll start with IndexTTS-2.
+
+168
+00:07:55,993 --> 00:07:58,483
+This menu changes the editing tools.
+
+169
+00:07:58,483 --> 00:08:01,433
+You still connect the matching
+engine in your workflow.
+
+170
+00:08:01,903 --> 00:08:04,823
+For a single emotion, press and hold here.
+
+171
+00:08:04,823 --> 00:08:06,103
+Drag toward happy,
+
+172
+00:08:06,103 --> 00:08:09,633
+and watch the strength increase
+as you move away from the center.
+
+173
+00:08:10,103 --> 00:08:12,023
+Release to choose the value.
+
+174
+00:08:12,023 --> 00:08:14,783
+Scroll down, then click Add Named Emotion
+
+175
+00:08:14,783 --> 00:08:16,183
+to put it in the script.
+
+176
+00:08:16,653 --> 00:08:19,523
+For a blend, I'll start from
+the same sentence again.
+
+177
+00:08:19,523 --> 00:08:23,053
+Click Add Vector Tag,
+and then click the tag itself.
+
+178
+00:08:23,523 --> 00:08:25,143
+Each spoke is an emotion.
+
+179
+00:08:25,143 --> 00:08:28,363
+I'll bring up happy,
+then mix in a little surprise.
+
+180
+00:08:28,363 --> 00:08:30,483
+Watch the numbers change in the tag.
+
+181
+00:08:30,953 --> 00:08:33,123
+You can also describe a feeling in words.
+
+182
+00:08:33,123 --> 00:08:36,423
+Here, I'd use relieved,
+but still out of breath.
+
+183
+00:08:36,423 --> 00:08:39,203
+These are alternative
+ways to steer the line.
+
+184
+00:08:39,673 --> 00:08:42,123
+Now let's switch to ZONOS3-Mini.
+
+185
+00:08:42,123 --> 00:08:45,013
+Here's the same sentence
+with the default voice.
+
+186
+00:08:45,603 --> 00:08:47,843
+There’s another train in ten minutes.
+
+187
+00:08:48,403 --> 00:08:50,423
+Choose ZONOS3-Mini in the editor,
+
+188
+00:08:50,423 --> 00:08:52,653
+and open Edit Emotion Vector.
+
+189
+00:08:53,123 --> 00:08:55,143
+This radar has six directions.
+
+190
+00:08:55,143 --> 00:08:57,803
+I'll set happy to three
+and apply the vector.
+
+191
+00:08:58,273 --> 00:09:00,973
+Listen to the same voice
+with that setting.
+
+192
+00:09:01,563 --> 00:09:03,803
+There’s another train in ten minutes.
+
+193
+00:09:04,363 --> 00:09:07,913
+For a single emotion,
+happy:3 sets the value directly.
+
+194
+00:09:07,913 --> 00:09:10,793
+A plus sign adds to the existing strength.
+
+195
+00:09:11,263 --> 00:09:14,653
+If you just want to stress one word,
+start with the plain line.
+
+196
+00:09:14,653 --> 00:09:17,553
+Select ten, and click Emphasize Text.
+
+197
+00:09:18,023 --> 00:09:21,693
+The braces show exactly which word
+we're asking the engine to stress.
+
+198
+00:09:21,693 --> 00:09:23,053
+Listen for ten.
+
+199
+00:09:23,643 --> 00:09:25,883
+There’s another train in ten minutes.
+
+200
+00:09:26,443 --> 00:09:30,283
+For a starting point across the script,
+here's the ZONOS setup.
+
+201
+00:09:30,283 --> 00:09:34,843
+Voice Characteristics and Emotion &
+Delivery both connect to the engine.
+
+202
+00:09:35,313 --> 00:09:38,093
+You can set the voice here,
+shape the delivery here,
+
+203
+00:09:38,093 --> 00:09:42,393
+and use the editor for the changes
+that belong to individual lines.
+
+204
+00:09:43,217 --> 00:09:45,717
+Alice has the first line,
+and the last one.
+
+205
+00:09:45,717 --> 00:09:48,137
+I want the same voice settings on both.
+
+206
+00:09:48,607 --> 00:09:51,147
+Here's a shortcut for the
+next time she speaks.
+
+207
+00:09:51,617 --> 00:09:55,927
+Select the entire tag, from the opening
+bracket to the closing bracket.
+
+208
+00:09:55,927 --> 00:09:57,817
+Leave her dialogue out.
+
+209
+00:09:58,287 --> 00:10:01,217
+On the Character panel,
+click Save under P1.
+
+210
+00:10:01,687 --> 00:10:04,867
+Open Presets and you can
+see exactly what you saved.
+
+211
+00:10:04,867 --> 00:10:08,497
+In this case, it's the language,
+the character, and the seed.
+
+212
+00:10:08,967 --> 00:10:10,197
+There are three slots.
+
+213
+00:10:10,197 --> 00:10:13,057
+You can save a whole piece
+of text this way, too.
+
+214
+00:10:13,527 --> 00:10:17,247
+Back in the editor, I'll put the
+cursor at the start of her reply.
+
+215
+00:10:17,717 --> 00:10:18,837
+Press Alt+1.
+
+216
+00:10:18,837 --> 00:10:22,527
+There's the complete tag,
+and the words I wrote are still there.
+
+217
+00:10:22,997 --> 00:10:24,557
+Alt+2 and Alt+3
+
+218
+00:10:24,557 --> 00:10:26,807
+work the same way for the other slots.
+
+219
+00:10:27,277 --> 00:10:28,797
+Now let's try a different ending.
+
+220
+00:10:28,797 --> 00:10:30,897
+If we run. Otherwise, no.
+
+221
+00:10:31,367 --> 00:10:32,917
+I liked the shorter version.
+
+222
+00:10:32,917 --> 00:10:36,147
+Open History, and compare
+the last two entries.
+
+223
+00:10:36,617 --> 00:10:38,177
+The newest one is at the top.
+
+224
+00:10:38,177 --> 00:10:40,897
+The one below it ends
+right where I want it to.
+
+225
+00:10:41,367 --> 00:10:43,387
+Click Restore on that version.
+
+226
+00:10:43,387 --> 00:10:46,527
+Alice keeps her settings,
+and the extra words are gone.
+
+227
+00:10:46,997 --> 00:10:50,387
+There's one more tab up
+here that's easy to miss.
+
+228
+00:10:50,387 --> 00:10:53,867
+The Library is a quick reference
+built right into the editor.
+
+229
+00:10:54,337 --> 00:10:56,557
+If you forget how to write a parameter,
+
+230
+00:10:56,557 --> 00:10:59,307
+or which inline tags go with an engine,
+
+231
+00:10:59,307 --> 00:11:00,757
+the examples are here.
+
+232
+00:11:01,227 --> 00:11:03,617
+And this last section is for subtitles.
+
+233
+00:11:03,617 --> 00:11:06,967
+Let's try those shortcuts
+on the same conversation.
+
+234
+00:11:07,783 --> 00:11:10,413
+Here's the conversation
+as a subtitle file.
+
+235
+00:11:10,413 --> 00:11:12,673
+I'll paste it straight into the editor.
+
+236
+00:11:13,143 --> 00:11:16,533
+The cue numbers turn red,
+and the time codes turn gold.
+
+237
+00:11:16,533 --> 00:11:18,583
+You can drag those times directly.
+
+238
+00:11:19,053 --> 00:11:21,463
+Let's say the first line
+comes in too early.
+
+239
+00:11:21,463 --> 00:11:23,363
+Drag the start time to the right.
+
+240
+00:11:23,833 --> 00:11:24,953
+The end stays put.
+
+241
+00:11:24,953 --> 00:11:28,463
+To shorten the other side,
+drag the end time to the left.
+
+242
+00:11:28,933 --> 00:11:31,733
+Now watch the second cue.
+It's four seconds long.
+
+243
+00:11:32,203 --> 00:11:35,513
+Drag the arrow in the middle,
+and both times move together.
+
+244
+00:11:35,513 --> 00:11:37,693
+It's still four seconds long.
+
+245
+00:11:38,163 --> 00:11:41,323
+For a smaller adjustment,
+hold Alt while you drag.
+
+246
+00:11:41,793 --> 00:11:43,963
+Here's where Shift comes in handy.
+
+247
+00:11:43,963 --> 00:11:46,013
+Let's give the first speaker more time
+
+248
+00:11:46,013 --> 00:11:48,733
+without losing the gap before the reply.
+
+249
+00:11:49,203 --> 00:11:52,343
+Hold Shift and drag the
+end of the first cue.
+
+250
+00:11:52,343 --> 00:11:55,133
+The start of the second
+moves by the same amount.
+
+251
+00:11:55,603 --> 00:11:57,563
+Now we have a different problem.
+
+252
+00:11:57,563 --> 00:12:00,653
+The question and the answer
+share a single subtitle.
+
+253
+00:12:01,123 --> 00:12:03,083
+Place the cursor just before the answer,
+
+254
+00:12:03,083 --> 00:12:05,493
+and press Ctrl+Shift+Enter.
+
+255
+00:12:05,963 --> 00:12:07,753
+The editor splits the text,
+
+256
+00:12:07,753 --> 00:12:10,523
+estimates the timing from
+the words on each side,
+
+257
+00:12:10,523 --> 00:12:12,723
+and renumbers the following cues.
+
+258
+00:12:13,193 --> 00:12:14,473
+That's an estimate.
+
+259
+00:12:14,473 --> 00:12:15,973
+Check it against the recording,
+
+260
+00:12:15,973 --> 00:12:18,573
+and drag the boundary if you need to.
+
+261
+00:12:19,043 --> 00:12:21,923
+If those two lines belong
+together after all,
+
+262
+00:12:21,923 --> 00:12:24,833
+hold Alt and click the
+number on the first one.
+
+263
+00:12:25,303 --> 00:12:28,483
+The combined cue keeps the
+original start and end.
+
+264
+00:12:28,483 --> 00:12:30,623
+The following numbers update again.
+
+265
+00:12:31,093 --> 00:12:32,823
+You can also merge backwards.
+
+266
+00:12:32,823 --> 00:12:36,563
+Hold Alt and Shift, then click
+the second number in the pair.
+
+267
+00:12:37,033 --> 00:12:39,393
+I'll keep the question
+and answer separate.
+
+268
+00:12:39,393 --> 00:12:42,543
+That gives each speaker
+a cue of their own.
+
+269
+00:12:43,337 --> 00:12:45,357
+Oh, and in case you were wondering…
+
+270
+00:12:45,727 --> 00:12:46,927
+They made the train.
+
+271
+00:12:46,927 --> 00:12:48,137
+Thanks for watching!
