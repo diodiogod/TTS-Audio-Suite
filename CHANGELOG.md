@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.3] - 2027-01-02
+
+### Fixed
+
+- Voice Changer now respects the maximum chunk duration in smart and fixed modes. CosyVoice3 keeps source chunks within its 30-second limit across refinement passes, preventing long conversions from returning one second of fallback audio. Thanks to [@atani12](https://github.com/atani12) for the report and logs in [#413](https://github.com/diodiogod/TTS-Audio-Suite/issues/413).
+
+### Added
+
+- The [Multiline TTS Tag Editor guide](docs/MULTILINE_TTS_TAG_EDITOR_GUIDE.md) now includes animated examples and a [captioned walkthrough](https://youtu.be/1SSkK3uTn6A).
+
 ## [6.4.2] - 2026-12-31
 
 ### Fixed

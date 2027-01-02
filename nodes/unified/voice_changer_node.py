@@ -78,7 +78,7 @@ class UnifiedVoiceChangerNode(BaseVCNode):
                 }),
                 "max_chunk_duration": ("INT", {
                     "default": 30, "min": 0, "max": 300, "step": 5,
-                    "tooltip": "Maximum duration (in seconds) for each audio chunk. Prevents OOM on long audio. Set to 0 to disable chunking entirely. Chunks are rejoined with timing-preserving concatenation, so smart splitting is recommended for cleaner joins."
+                    "tooltip": "Maximum duration (in seconds) for each audio chunk. Prevents OOM on long audio. Set to 0 to disable optional chunking. CosyVoice3 always enforces its 30s limit. Chunks are rejoined with timing-preserving concatenation, so smart splitting is recommended for cleaner joins."
                 }),
                 "chunk_method": (["smart", "fixed"], {
                     "default": "smart",
@@ -650,137 +650,42 @@ class UnifiedVoiceChangerNode(BaseVCNode):
 
         print(f"📊 Audio duration: {duration:.1f}s - splitting into chunks (max {max_duration}s each)")
 
+        silent_regions = []
         if method == "smart":
-            return self._smart_chunk_audio(audio, sample_rate, max_duration)
-        else:
-            return self._fixed_chunk_audio(audio, sample_rate, max_duration)
+            silent_regions = AudioProcessingUtils.detect_silence(audio, 0.01, 0.1, sample_rate)
+            print(f"🔍 Silence detection: Found {len(silent_regions)} silent regions")
 
-    def _smart_chunk_audio(self, audio: torch.Tensor, sample_rate: int,
-                          max_duration: int) -> List[torch.Tensor]:
-        """
-        Split audio at silence points near target chunk boundaries.
-
-        Args:
-            audio: Audio tensor [batch, channels, samples]
-            sample_rate: Audio sample rate
-            max_duration: Target chunk duration in seconds
-
-        Returns:
-            List of audio chunk tensors
-        """
-        # Detect silences
-        silence_threshold = 0.01
-        min_silence_duration = 0.1
-
-        silent_regions = AudioProcessingUtils.detect_silence(
-            audio, silence_threshold, min_silence_duration, sample_rate
-        )
-
-        print(f"🔍 Silence detection: Found {len(silent_regions)} silent regions")
-        if silent_regions:
-            print(f"   First silence: {silent_regions[0][0]:.2f}s - {silent_regions[0][1]:.2f}s")
-            print(f"   Last silence: {silent_regions[-1][0]:.2f}s - {silent_regions[-1][1]:.2f}s")
-
-        if not silent_regions:
-            print("⚠️ No silences detected - falling back to fixed chunking")
-            return self._fixed_chunk_audio(audio, sample_rate, max_duration)
-
-        # Find optimal split points
+        limit = int(max_duration * sample_rate)
+        if limit <= 0:
+            raise ValueError("Chunk duration must be positive or zero to disable chunking")
         chunks = []
-        current_pos = 0
-        total_samples = audio.shape[-1]
-        search_window = 5.0  # ±5 seconds search window
+        start = 0
+        while total_samples - start > limit:
+            # Leave at least one second for the tail when possible. Merging it
+            # afterwards can push an otherwise valid chunk over the limit.
+            end = min(start + limit, total_samples - sample_rate)
+            if end - start < sample_rate:
+                end = start + limit
 
-        while current_pos < total_samples:
-            target_end = min(current_pos + int(max_duration * sample_rate), total_samples)
+            best_duration = 0
+            if silent_regions:
+                # Prefer the longest pause in the last five seconds before the cap.
+                earliest = max(start + sample_rate, end - 5 * sample_rate)
+                split = end
+                for left, right in silent_regions:
+                    midpoint = int((left + right) * sample_rate / 2)
+                    if earliest <= midpoint <= end and right - left > best_duration:
+                        split = midpoint
+                        best_duration = right - left
+                end = split
 
-            # Find best silence within search window
-            search_start = max(0, (target_end / sample_rate) - search_window)
-            search_end = min(total_samples / sample_rate, (target_end / sample_rate) + search_window)
+            chunks.append(audio[..., start:end])
+            kind = "Smart" if best_duration else "Fixed"
+            print(f"  ✂️ {kind} split at {end / sample_rate:.2f}s ({(end - start) / sample_rate:.2f}s chunk)")
+            start = end
 
-            best_silence = None
-            best_silence_duration = 0
-
-            for silence_start, silence_end in silent_regions:
-                silence_mid = (silence_start + silence_end) / 2
-                silence_duration = silence_end - silence_start
-
-                # Check if silence midpoint is within search window AND after current position
-                if search_start <= silence_mid <= search_end and silence_mid > (current_pos / sample_rate):
-                    # Prefer longer silences (more natural pauses)
-                    if silence_duration > best_silence_duration:
-                        best_silence = silence_mid
-                        best_silence_duration = silence_duration
-
-            if best_silence:
-                # Split at silence midpoint
-                split_sample = int(best_silence * sample_rate)
-
-                # Ensure we're making progress (split point must be after current position)
-                if split_sample <= current_pos:
-                    # Silence is behind us or at current position - use target instead
-                    chunks.append(audio[:, :, current_pos:target_end])
-                    current_pos = target_end
-                    print(f"  ✂️ Fixed split at {target_end/sample_rate:.2f}s (silence too early)")
-                else:
-                    chunks.append(audio[:, :, current_pos:split_sample])
-                    current_pos = split_sample
-                    print(f"  ✂️ Smart split at {best_silence:.2f}s (silence: {best_silence_duration:.2f}s)")
-            else:
-                # No suitable silence found - use target position
-                chunks.append(audio[:, :, current_pos:target_end])
-                current_pos = target_end
-                print(f"  ✂️ Fixed split at {target_end/sample_rate:.2f}s (no silence found)")
-
-        # Post-process: merge last chunk if too short (prevents RVC errors)
-        if len(chunks) > 1:
-            last_chunk_duration = chunks[-1].shape[-1] / sample_rate
-            if last_chunk_duration < 1.0:
-                print(f"⚠️ Last chunk too short ({last_chunk_duration:.2f}s), merging with previous chunk")
-                chunks[-2] = torch.cat([chunks[-2], chunks[-1]], dim=-1)
-                chunks.pop()
-
-        chunks = [chunk for chunk in chunks if chunk is not None and chunk.shape[-1] > 0]
-        print(f"📦 Created {len(chunks)} smart chunks")
-        return chunks
-
-    def _fixed_chunk_audio(self, audio: torch.Tensor, sample_rate: int,
-                          max_duration: int) -> List[torch.Tensor]:
-        """
-        Split audio at fixed time intervals.
-
-        Args:
-            audio: Audio tensor [batch, channels, samples]
-            sample_rate: Audio sample rate
-            max_duration: Chunk duration in seconds
-
-        Returns:
-            List of audio chunk tensors
-        """
-        chunk_samples = int(max_duration * sample_rate)
-        total_samples = audio.shape[-1]
-
-        # Minimum chunk size: 1 second (prevents RVC RMS calculation errors)
-        min_chunk_samples = sample_rate
-
-        chunks = []
-        for start_sample in range(0, total_samples, chunk_samples):
-            end_sample = min(start_sample + chunk_samples, total_samples)
-            chunk = audio[:, :, start_sample:end_sample]
-
-            if chunk.shape[-1] == 0:
-                continue
-
-            # Check if this is the last chunk and it's too small
-            chunk_duration = chunk.shape[-1] / sample_rate
-            if chunk_duration < 1.0 and len(chunks) > 0:
-                # Merge with previous chunk instead of creating tiny chunk
-                print(f"⚠️ Last chunk too short ({chunk_duration:.2f}s), merging with previous chunk")
-                chunks[-1] = torch.cat([chunks[-1], chunk], dim=-1)
-            else:
-                chunks.append(chunk)
-
-        print(f"📦 Created {len(chunks)} fixed-duration chunks")
+        chunks.append(audio[..., start:])
+        print(f"📦 Created {len(chunks)} {method} chunks")
         return chunks
 
     def _process_chunks_with_conversion(self, source_chunks: List[torch.Tensor],
@@ -960,6 +865,10 @@ class UnifiedVoiceChangerNode(BaseVCNode):
             source_waveform = processed_source_audio.get("waveform")
             if source_waveform is None:
                 raise ValueError("Source audio missing waveform data")
+
+            if engine_type == "cosyvoice":
+                limit = engine_instance.MAX_INPUT_SECONDS
+                max_chunk_duration = min(max_chunk_duration or limit, limit)
 
             # Split source audio into chunks if needed
             source_chunks = self._split_audio_into_chunks(

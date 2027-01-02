@@ -31,6 +31,7 @@ class CosyVoiceVCProcessor:
     Uses CosyVoice3's native inference_vc method for voice conversion.
     """
 
+    MAX_INPUT_SECONDS = 30  # CosyVoice speech tokenizer limit
     SAMPLE_RATE = 24000  # CosyVoice3 native sample rate
 
     def __init__(self, engine_config: Dict[str, Any], existing_adapter=None):
@@ -147,18 +148,21 @@ class CosyVoiceVCProcessor:
             if refinement_passes > 1:
                 print(f"  🔄 VC pass {iteration_num}/{refinement_passes}...")
 
-            # Save current audio to temp file for this iteration
-            source_path = self._save_audio_to_temp(current_audio, f"source_iter{iteration_num}")
+            # Refinement can lengthen a valid chunk (speed or token rounding).
+            # Split only when necessary, balancing pieces to avoid a tiny tail.
+            waveform = current_audio["waveform"]
+            limit = self.MAX_INPUT_SECONDS * current_audio["sample_rate"]
+            count = (waveform.shape[-1] + limit - 1) // limit
+            outputs = []
+            for part in waveform.chunk(count, dim=-1):
+                source_path = self._save_audio_to_temp(
+                    {**current_audio, "waveform": part}, f"source_iter{iteration_num}"
+                )
+                outputs.append(self.adapter.inference_vc(
+                    source_wav=source_path, prompt_wav=prompt_path, speed=self.speed
+                ))
 
-            # Use CosyVoice's inference_vc method via adapter
-            # Returns tensor at 24kHz
-            converted_wav = self.adapter.inference_vc(
-                source_wav=source_path,
-                prompt_wav=prompt_path,
-                speed=self.speed
-            )
-
-            # Convert output to ComfyUI format for next iteration or final result
+            converted_wav = outputs[0] if count == 1 else torch.cat(outputs, dim=-1)
             current_audio = self._convert_to_comfyui_format(converted_wav)
 
             # Cache this iteration result (only up to 10 iterations)
