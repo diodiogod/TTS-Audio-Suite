@@ -199,11 +199,14 @@ class SRTParser:
                 else: # len(lines) == 2, implies no text or only whitespace lines that were filtered out
                     text = ""
                 
-                # Clean up text (remove HTML tags but preserve Step Audio EditX edit tags, normalize whitespace but preserve newlines)
-                # This will also handle the case where text is already ""
-                # Preserve Step Audio EditX edit tags: <Laughter:2>, <style:whisper>, <emotion:happy>, <speed:faster>, <restore@1>, etc.
-                # Pattern matches HTML tags but NOT edit tags (edit tags have alphanumeric+colon+pipe+@ structure)
-                text = re.sub(r'<(?![a-zA-Z][a-zA-Z0-9_\-\s:|\d@]*>)[^>]+>', '', text)  # Remove HTML tags only
+                # Keep Higgs v3 controls and existing letter-led tags (Step Audio EditX,
+                # Higgs aliases, etc.) when stripping subtitle markup.
+                text = re.sub(
+                    r'<(?!\|(?:emotion|style|prosody|sfx):[a-zA-Z0-9_-]+\|>)'
+                    r'(?![a-zA-Z][a-zA-Z0-9_\-\s:|\d@]*>)[^>]+>',
+                    '',
+                    text,
+                )
                 # Normalize whitespace but preserve newlines for character parsing
                 text = re.sub(r'[ \t]+', ' ', text)  # Normalize spaces and tabs only
                 text = re.sub(r'\n+', '\n', text)   # Normalize multiple newlines to single

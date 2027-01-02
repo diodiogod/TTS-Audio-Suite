@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.4] - 2027-01-02
+
+### Fixed
+
+- TTS SRT now passes Higgs Audio v3 emotion, style, prosody and sound effect tags through to the engine. Previously, the subtitle parser silently removed native tags such as `<|style:shouting|>`, so the voice read the words without the requested delivery.
+
 ## [6.4.3] - 2027-01-02
 
 ### Fixed

@@ -113,6 +113,26 @@ class TestSRTParserContent:
         assert subtitles[0].start_time == 1.0
         assert subtitles[0].end_time == 4.0
     
+    def test_preserve_higgs_native_tags_with_character_and_markup(self):
+        content = """1
+00:00:02,680 --> 00:00:03,980
+[male_01] <|emotion:fear|><|style:shouting|><font color="red">Cuidado!</font>
+<|prosody:speed_fast|>Um preso fugiu!<|sfx:sigh|>Ah!
+"""
+        cue, = SRTParser.parse_srt_content(content, allow_overlaps=True)
+        assert cue.text == (
+            "[male_01] <|emotion:fear|><|style:shouting|>Cuidado!\n"
+            "<|prosody:speed_fast|>Um preso fugiu!<|sfx:sigh|>Ah!"
+        )
+
+    def test_keep_aliases_and_edit_tags_without_passing_arbitrary_control_tokens(self):
+        content = """1
+00:00:00,000 --> 00:00:02,000
+<emotion:fear><style:shouting>Stop!<Laughter:2><restore@1><|im_end|>
+"""
+        cue, = SRTParser.parse_srt_content(content)
+        assert cue.text == "<emotion:fear><style:shouting>Stop!<Laughter:2><restore@1>"
+
     def test_parse_multiline_subtitle(self):
         """Test parsing subtitle with multiple lines"""
         content = """1
